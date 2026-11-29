@@ -41,7 +41,8 @@ export function echoDocsLoader(): Loader {
         for (const page of pages) {
           const abs = path.join(repoRoot, page.file);
           const source = await fs.readFile(abs, "utf8");
-          const { title, body } = splitTitle(source, page.file);
+          const { title: sourceTitle, body } = splitTitle(source, page.file);
+          const title = page.id === "index" ? "Echo docs" : sourceTitle;
           // HTML keeps relative images so Astro bundles them; the Markdown alternate
           // (View as Markdown, llms-full.txt) needs a URL that fetches on its own.
           const forHtml = rewriteLinks(body, (target, image) =>
