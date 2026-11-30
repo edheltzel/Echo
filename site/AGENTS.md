@@ -21,6 +21,7 @@ one static [Nimbus](https://nimbus-docs.com) (Astro) build. Migrated from `edhel
 - `src/pages/docs/[...slug].astro` - the docs route. The rest of `src/` (layouts,
   `components/ui/`, `pages/`, `styles/globals.css`) is the Nimbus starter, branded.
 - `public/_redirects` - Cloudflare Pages redirects for URLs from the earlier site.
+  `public/_headers` adds the HSTS policy and the hashed-asset cache rule.
 - `scripts/check-links.mjs`, `scripts/check-dist.mjs`, `scripts/lint-docs.mjs`,
   `scripts/{contrast,flash,install-box}.mjs`, and `scripts/mobile-toc.mjs` (browser checks served
   by `scripts/serve-dist.mjs`) - link-rewrite examples, docs lint, and post-build checks.
