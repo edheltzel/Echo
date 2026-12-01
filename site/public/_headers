@@ -2,3 +2,8 @@
 # asking again. Hosts that don't read _headers ignore this file.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The whole site is HTTPS, so tell browsers to stay there. Cloudflare Pages
+# applies this file; hosts that don't read it ignore it.
+/*
+  Strict-Transport-Security: max-age=15552000
