@@ -32,8 +32,6 @@ and does not announce that an agent is waiting.
   machine-only scratch data.
 - `.agents/atlas/` may hold disposable local artifacts and worktrees only. Promote anything a
   future contributor needs into `docs/` and link it from the owning plan or handoff.
-- Preserve historical content when archiving, but repair broken links and remove stale location
-  mandates that conflict with the current DOX contract.
 - Name handoffs `YYYY-MM-DD-HHMMSS-handoff-<slug>.md` and report the final repository path.
 - Guides listed in `site/src/docs.ts` are published at https://echo.edheltzel.codes/docs/ straight
   from these files at build time; the file here is the only copy. Keep them GitHub-friendly (no
@@ -44,14 +42,13 @@ and does not announce that an agent is waiting.
 ## Work Guidance
 
 - Read the root `AGENTS.md` and `docs/dox.md` before editing documentation.
-- Keep active material easy to discover at the directory root; move it to `archive/` once it no
-  longer directs current work.
-- When moving a plan, handoff, or supporting document, update every repository reference in the
-  same change.
+- Keep active material easy to discover at the directory root.
+- When moving or deleting a plan, handoff, or supporting document, update its repository
+  references in the same change. Link to a specific revision when the historical text is needed.
 
 ## Verification
 
-- Search the repository for stale references to the previous location after moving documents.
+- Search the repository for stale references after moving or deleting documents.
 - After changing a published guide, run `npm run lint:docs`, `npm run build`, and
   `npm run check:dist` from `site/` (link and anchor checks over the built site).
 - Run link or documentation checks when the repository provides them; otherwise inspect changed

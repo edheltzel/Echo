@@ -23,6 +23,8 @@ open source · local daemon · macOS · Bun
 
 Requires macOS and [Bun](https://bun.sh/). The guided tutorial, including "I heard nothing," is [Hear your first spoken notification](docs/getting-started.md).
 
+Echo listens on `localhost:3246`. The default provider, Microsoft Edge TTS, sends notification text to Microsoft for synthesis. To keep speech on your Mac, disable the cloud providers and use macOS `say` or a local Kokoro server. [Provider settings for local speech](docs/providers-observability.md#provider-egress-gating)
+
 **1. Install the core**
 
 ```bash
@@ -53,7 +55,7 @@ Then check the install:
 cli/echo doctor          # one row per check, ends in Result: READY
 ```
 
-Installed with npx? Replace `cli/echo` with `npx agent-echo` in every command on this page.
+Installed with npm? Run `npx agent-echo doctor`.
 
 ## Wire your agent
 
@@ -66,17 +68,20 @@ Wiring a host is optional. Pick yours and run its command:
 | Pi | `cli/echo install --adapter pi` |
 | Empryo | `cli/echo install --adapter empryo` |
 
+For an npm install, use `npx agent-echo install --adapter <id>` with the same adapter ID.
+
 All hosts, with what each one installs, are in [How to install Echo](docs/install-human.md). See [what gets installed](docs/install-human.md#what-gets-installed) for the full list of [supported hosts](docs/install-human.md#what-gets-installed).
 
 ## Commands after that
 
 ```bash
 cli/echo doctor          # one row per check, ends in Result: READY
-cli/echo mute on         # also: off | toggle | status | 30m | until 15:30 | on tts | on mic
-cli/echo dashboard       # local control page: snooze, Wake now, mode, replay
+cli/echo mute on         # also: off | toggle | status | 30m | on tts | on mic
 cli/echo replay          # last spoken line; `replay 3` for last three
 curl -fsS http://localhost:3246/health
 ```
+
+For those CLI commands, npm users can use `npx agent-echo` in place of `cli/echo`. With `agent-echo` 0.13.3, `cli/echo mute until 15:30` and `cli/echo dashboard` require a checkout install.
 
 `doctor` is the "did my install work" check. Mute is the shared-office switch (`tts` speaker, `mic` capture, `all` both). Replay re-speaks lines that actually played. The same `curl` you just ran is the notify path every adapter uses.
 
@@ -85,8 +90,6 @@ You can also run the aliases in [package.json](package.json) from the repo root 
 Bun is still required for Echo's TypeScript execution. See the
 [runner flag rules and install script name](AGENTS.md#quick-commands) before passing options.
 For service restarts, see [Restart](docs/operations.md#restart).
-
-Echo binds `localhost:3246`. The default voice provider is Microsoft edge-tts, an online service. Kokoro and macOS `say` stay on the machine. Read [What Echo does](docs/what-echo-does.md) for when it speaks and when it stays quiet.
 
 ## Without Echo / with Echo
 

@@ -29,12 +29,16 @@ usage() {
   cat <<EOF
 echo - control & diagnostics for the Echo voice daemon (${SERVICE_NAME} on :${ECHO_PORT})
 
-Usage: echo <command> [args]
+Usage from the repository root: cli/echo <command> [args]
 
 Start here:
-  echo install --adapter none
-  echo doctor
-  Installed with npx? Use: npx agent-echo <command>
+  cli/echo install --adapter none
+  cli/echo doctor
+
+From npm:
+  npx agent-echo install --adapter none
+  npx agent-echo doctor
+  With agent-echo 0.13.3, dashboard and mute until require a checkout.
 
 Set up:
   install [--adapter none|claudecode|jcode|grok|codex|mcp|pi|omp|opencode|empryo] [--check]
@@ -66,11 +70,11 @@ Maintenance:
   uninstall [--check]  Unload ${SERVICE_NAME} and remove its payload (logs + config kept).
 
 Examples:
-  echo mute 30m
-  echo mute until 15:30
-  echo mode sounds
-  echo replay 3
-  echo install --adapter claudecode
+  cli/echo mute 30m
+  cli/echo mute until 15:30
+  cli/echo mode sounds
+  cli/echo replay 3
+  cli/echo install --adapter claudecode
 EOF
 }
 
