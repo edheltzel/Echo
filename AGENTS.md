@@ -176,7 +176,7 @@ source tree.
 | Adapter rules + package boundary + registration contract (#77) + extension surface (add harness / add feature) + Pi #15 + oh-my-pi #18/#109 | [docs/adapters.md](docs/adapters.md) |
 | One-shot voice ask: TCC process topology, the turn, endpoints, capture tiers, v1 limits | [docs/converse.md](docs/converse.md) |
 | Shipped design decisions | [docs/design-docs/index.md](docs/design-docs/index.md) |
-| Implementation plans · session handoffs | [docs/plans/](docs/plans/) · [docs/handoffs/](docs/handoffs/) |
+| Implementation plans · session handoff rules | [docs/plans/](docs/plans/) · [docs/AGENTS.md](docs/AGENTS.md#ownership) |
 | Documentation ownership contract · DOX procedure | [docs/AGENTS.md](docs/AGENTS.md) · [docs/dox.md](docs/dox.md) |
 | Getting started (first install → first spoken notification) | [docs/getting-started.md](docs/getting-started.md) |
 | What Echo does (when it speaks, when it stays quiet, mute layers, states, HIL current truth) | [docs/what-echo-does.md](docs/what-echo-does.md) |

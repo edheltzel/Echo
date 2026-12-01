@@ -2,7 +2,7 @@
 
 ## Goal
 
-Echo stays silent while you are in a video call on Google Meet, Microsoft Teams, Zoom, Webex, or FaceTime, and speaks again when the call ends. No setup beyond a one-time install.
+Echo stays silent during video calls on Google Meet, Microsoft Teams, Zoom, Webex, or FaceTime. After the call, speech can resume once the meeting lease expires and any manual speaker mute clears. No setup beyond a one-time install.
 
 ## Prior art: Fluid Meet
 
@@ -31,19 +31,20 @@ A small signed Swift helper, `EchoMeet`, not the daemon:
 - CoreAudio and NSWorkspace are not reachable from Bun, and `core/` stays host-neutral.
 - It runs as a login item in the user session, so it can later hold Accessibility for browser-tab detection; a LaunchAgent daemon cannot.
 - It never opens the microphone. It reads whether the mic is in use, which needs no TCC grant, so the "no always-on process opens the mic" invariant holds.
-- It talks to Echo only through the existing `POST /mute` API on `localhost:3246`. No new endpoint, no `/notify` contract change.
+- It talks to Echo through a meeting-lease operation on the local mute API. The existing manual mute and `/notify` contracts still apply.
 - The same helper can carry the ATL-633 notice later, so one native app covers both.
 
 ## Mute or hold
 
-Mute, scope `all`, as a renewing lease:
+The daemon keeps the meeting lease separate from manual mute state. An active meeting lease mutes both speaker and mic. When it expires, the current manual mute determines which outputs remain muted. Manual controls continue to set their own scope and deadline while the meeting lease is active.
 
-1. Meeting starts: read `mute` from `GET /health`. If you already muted Echo yourself, do nothing.
-2. Otherwise `POST /mute {"muted": true, "scope": "all", "duration_minutes": 5}` and renew every 2 minutes while the meeting lasts. Before each renewal, compare `muted_until` with the value the helper last set; if it differs, you changed the mute, so the helper stops touching it.
-3. Meeting ends: stop renewing; the timed mute expires on its own. No explicit unmute, so the helper never undoes a mute you set.
-4. If the helper crashes, the lease still expires within 5 minutes; Echo never stays muted forever.
+1. When a meeting starts, the helper acquires a five-minute lease (`all`) and receives a lease ID.
+2. Every two minutes during the meeting, the helper renews that ID. The daemon checks the ID and expiry in the same operation that extends the lease. A renewal for an expired or replaced lease leaves the current state intact.
+3. When the meeting ends or the helper crashes, renewals stop and the lease expires within five minutes. The helper never writes the manual mute state.
 
-Notifications are still processed and logged while muted (existing mute behaviour), so `cli/echo replay` recovers anything missed.
+Verify that a manual mute set before or during lease renewal retains its scope and deadline, including an indefinite mute. Also verify that a stale renewal leaves the current lease intact and that lease expiration restores the effective manual mute state.
+
+Echo still processes and logs notifications during a meeting. `cli/echo replay` only replays lines that reached the speaker. Check `~/Library/Logs/echo.log` for notifications received while muted. [Replay contract](../http-api.md#post-replay)
 
 ## Phases
 

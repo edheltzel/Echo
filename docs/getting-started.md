@@ -23,7 +23,6 @@ You need:
 - A Mac. Echo installs as a LaunchAgent.
 - [Bun](https://bun.sh/). Install it with `curl -fsSL https://bun.sh/install | bash`.
 - Node.js, for `npx`. Any current version works.
-- edge-tts for Homebrew Python. Without it Echo falls back to the macOS "Daniel" voice.
 
 You do not need git or a copy of the repository.
 
@@ -35,18 +34,7 @@ bun --version
 
 You should see a version number, for example `1.2.4`.
 
-Check edge-tts:
-
-```bash
-/opt/homebrew/bin/python3 -m pip show edge-tts
-```
-
-You should see a `Name: edge-tts` block. If you see `No such file or directory` or `WARNING: Package(s) not found`, fix it:
-
-```bash
-brew install python
-/opt/homebrew/bin/python3 -m pip install edge-tts
-```
+The built-in macOS `say` voice can speak your first notification. Edge TTS is optional and sends notification text to Microsoft when it synthesizes speech. For Edge setup, including Homebrew Python's installation requirements, see [Installing optional providers](dependencies.md#installing-optional-providers). For local-only speech, see [Provider egress gating](providers-observability.md#provider-egress-gating).
 
 ## Step 1: Install Echo
 
@@ -82,7 +70,7 @@ Then run the full check:
 npx agent-echo doctor
 ```
 
-It ends with `Result: READY`. Any failing row prints the command that fixes it.
+It ends with `Result: READY` when the required checks pass. If Edge TTS is unavailable, `doctor` may warn about it while macOS `say` still covers speech.
 
 ## Step 3: Hear Hello from Echo
 
@@ -94,7 +82,7 @@ curl -X POST http://localhost:3246/notify \
   -d '{"message":"Hello from Echo"}'
 ```
 
-You should hear a British male voice say "Hello from Echo" and see:
+You should hear "Hello from Echo" in the Edge identity voice or the macOS fallback voice and see:
 
 ```json
 {"status":"accepted","message":"Notification queued","request_id":"..."}
@@ -118,14 +106,14 @@ curl -X POST http://localhost:3246/notify \
   -d '{"message":"Kai here. Ready to help.","voice_id":"kai"}'
 ```
 
-You should hear a faster, livelier voice than in step 3.
+With Edge TTS available, Kai uses a different voice from step 3. The macOS fallback uses the same `say` voice for both requests.
 
 ## If you hear nothing, or the wrong voice
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | No sound, but curl returned `"status":"accepted"` | Output device or volume, or every provider failed | Check the output device and volume. Run check 3 below: if the last line has `"success":false`, the `attempts` array names the provider that failed. |
-| You hear the macOS "Daniel" voice | Echo fell back to the built-in `say` voice because edge-tts synthesis failed. Usually edge-tts is missing for `/opt/homebrew/bin/python3` | Run `brew install python` if that path is missing, then `/opt/homebrew/bin/python3 -m pip install edge-tts`. [Restart Echo](operations.md#restart) and repeat step 3. |
+| You hear the macOS "Daniel" voice | Echo used the built-in `say` voice because Edge TTS was unavailable or disabled | You can continue with this voice. To use Edge voices, follow [Installing optional providers](dependencies.md#installing-optional-providers), then repeat step 3. |
 | Wrong voice on the smoke | Omitting `voice_id` uses the `identity` voice in `voices.json`, edge `en-GB-RyanNeural` (a British male). That is not a fallback. If check 3 shows `"resolution":"fallback"` and `en-US-AvaNeural`, that is the edge provider `defaultVoice`. | Check 3 should show `"resolution":"identity-default"` and `"voice":"en-GB-RyanNeural"`. To change the identity voice, see [voices.md](voices.md). |
 | Daemon not running | The LaunchAgent is not loaded | Run `npx agent-echo status`. If it says `not running`, rerun `npx agent-echo install --adapter none`. |
 | Installer says port 3246 is occupied | Another process holds the port without answering Echo's `/health` | Run `npx agent-echo doctor`. It names each degraded check and the fix. Echo never kills the port owner. |

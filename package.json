@@ -58,7 +58,6 @@
     "precache-catchphrases": "bun scripts/precache-catchphrases.ts"
   },
   "devDependencies": {
-    "@plannotator/sem-jiff": "^0.2.0",
     "@types/bun": "^1.3.14"
   }
 }
