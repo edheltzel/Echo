@@ -57,7 +57,7 @@ export function echoDocsLoader(): Loader {
           const lastUpdated = fullHistory
             ? gitOutput("log", "-1", "--format=%aI", "--", abs) || undefined
             : undefined;
-          const data = await context.parseData({ id: page.id, data: { title, lastUpdated }, filePath });
+          const data = await context.parseData({ id: page.id, data: { title, description: page.description, lastUpdated }, filePath });
           const rendered = await context.renderMarkdown(forHtml, { fileURL: pathToFileURL(abs) });
           context.store.set({
             id: page.id,

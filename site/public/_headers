@@ -6,4 +6,11 @@
 # The whole site is HTTPS, so tell browsers to stay there. Cloudflare Pages
 # applies this file; hosts that don't read it ignore it.
 /*
-  Strict-Transport-Security: max-age=15552000
+  Strict-Transport-Security: max-age=31536000
+
+# The Markdown copies of the docs are for agents and View as Markdown; keep them
+# out of search results so they never compete with the HTML pages.
+/docs/index.md
+  X-Robots-Tag: noindex
+/docs/*/index.md
+  X-Robots-Tag: noindex

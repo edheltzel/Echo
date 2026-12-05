@@ -13,7 +13,8 @@ one static [Nimbus](https://nimbus-docs.com) (Astro) build. Migrated from `edhel
   `src/styles/landing/`, `src/scripts/`, `src/site.ts`, `public/loop/`, `public/og.png`,
   `public/favicon.svg` - the landing page, its design and artwork. `scripts/og.py` regenerates
   `public/og.png`.
-- `src/docs.ts` - the only list of published docs: repo file, URL, sidebar group and label.
+- `src/docs.ts` - the only list of published docs: repo file, URL, sidebar group, label
+  and meta description.
 - `src/lib/docs-loader.ts` - reads those files from the repository at build time (title from the
   first `#` heading, relative images bundled). `src/lib/markdown-links.ts` rewrites
   GitHub-relative links to site or GitHub URLs from CommonMark tokens; its worked examples are
@@ -21,7 +22,8 @@ one static [Nimbus](https://nimbus-docs.com) (Astro) build. Migrated from `edhel
 - `src/pages/docs/[...slug].astro` - the docs route. The rest of `src/` (layouts,
   `components/ui/`, `pages/`, `styles/globals.css`) is the Nimbus starter, branded.
 - `public/_redirects` - Cloudflare Pages redirects for URLs from the earlier site.
-  `public/_headers` adds the HSTS policy and the hashed-asset cache rule.
+  `public/_headers` adds the HSTS policy, the hashed-asset cache rule, and `noindex` on the docs'
+  Markdown copies.
 - `scripts/check-links.mjs`, `scripts/check-dist.mjs`, `scripts/lint-docs.mjs`,
   `scripts/{contrast,flash,install-box}.mjs`, and `scripts/mobile-toc.mjs` (browser checks served
   by `scripts/serve-dist.mjs`) - link-rewrite examples, docs lint, and post-build checks.
