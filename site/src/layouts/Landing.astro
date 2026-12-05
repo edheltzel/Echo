@@ -2,7 +2,7 @@
 import '../styles/landing/tokens.css';
 import '../styles/landing/base.css';
 import ThemeScript from '../components/landing/ThemeScript.astro';
-import { ogImage, siteDescription, siteName } from '../site';
+import { ogImage, repoHref, siteDescription, siteName, siteUrl } from '../site';
 
 interface Props {
   title?: string;
@@ -12,6 +12,22 @@ interface Props {
 const { title = `${siteName}: voice for coding agents`, description = siteDescription } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImageUrl = new URL(ogImage.path, Astro.site).href;
+const structuredData = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'SoftwareApplication',
+      name: siteName,
+      description: siteDescription,
+      url: `${siteUrl}/`,
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'macOS',
+      downloadUrl: repoHref,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    { '@type': 'WebSite', name: siteName, url: `${siteUrl}/` },
+  ],
+});
 ---
 
 <!doctype html>
@@ -37,6 +53,7 @@ const ogImageUrl = new URL(ogImage.path, Astro.site).href;
     <meta name="twitter:image" content={ogImageUrl} />
     <meta name="twitter:image:alt" content={ogImage.alt} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="application/ld+json" set:html={structuredData} />
     <slot name="head" />
   </head>
   <body>
