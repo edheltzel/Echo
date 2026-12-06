@@ -51,16 +51,16 @@ private func present(
 @Suite struct Status {
     @Test func aHealthyEckoIsOn() throws {
         let p = try present()
-        #expect(p.status.text == "On")
+        #expect(p.status.text == "Speaking")
         #expect(p.status.tone == .on)
-        #expect(p.status.action == nil)
+        #expect(p.status.action == .snooze)
     }
 
     @Test func snoozingShowsTheDeadlineInPlace() throws {
         let p = try present("snooze")
         #expect(p.status.text.hasPrefix("Snoozed"))
         #expect(p.status.tone == .paused)
-        #expect(p.switches.first { $0.id == .snooze }?.on == true)
+        #expect(p.quiet.snoozeLabel == p.status.text)
     }
 
     @Test func aMutedVoiceOffersUnmuteInTheStatusLine() throws {
@@ -71,12 +71,13 @@ private func present(
     }
 
     @Test func aSnoozeIsNotAlsoAVoiceMute() throws {
-        #expect(try present("snooze").status.action == nil)
+        #expect(try present("snooze").status.action == .resumeSnooze)
     }
 
     @Test func anEnabledEckoThatDoesNotAnswerSaysHowToCheck() throws {
         let p = try present(nil)
-        #expect(p.status.text == "Not answering. Run: cli/ecko doctor")
+        #expect(p.status.text == "Not answering")
+        #expect(p.status.detail.hasSuffix("Run: cli/ecko doctor"))
         #expect(p.status.tone == .problem)
     }
 
@@ -88,7 +89,8 @@ private func present(
 
     @Test func aMissingEckoSaysHowToInstall() throws {
         let p = try present(nil, service: .notInstalled)
-        #expect(p.status.text == "Not installed. Run: cli/ecko install")
+        #expect(p.status.text == "Not installed")
+        #expect(p.status.detail == "Run: cli/ecko install")
         #expect(p.status.tone == .off)
     }
 
@@ -109,20 +111,15 @@ private func present(
         let p = try present("mute-mic")
         let state = MenuState(health: try Fixtures.health("mute-mic"), preferences: .init())
         #expect(row(p, .notifications).on == state.notifications)
-        #expect(row(p, .audio).on == state.audio)
-        #expect(row(p, .textToSpeech).on == state.textToSpeech)
-        #expect(row(p, .feedback).on == state.feedback)
+        #expect(row(p, .feedback).on == (state.audio && state.feedback))
         #expect(row(p, .microphone).on == state.microphone)
-        #expect(row(p, .snooze).on == state.snoozed)
     }
 
     @Test func dependentAudioSwitchesFollowTheCanToggleRules() throws {
         for fixture in ["baseline", "mode-sounds", "mode-silent", "feedback-on"] {
             let p = try present(fixture)
             let state = MenuState(health: try Fixtures.health(fixture), preferences: .init())
-            #expect(row(p, .textToSpeech).enabled == state.canToggleTextToSpeech)
             #expect(row(p, .feedback).enabled == state.canToggleFeedback)
-            #expect(row(p, .textToSpeech).indented && row(p, .feedback).indented)
         }
     }
 
@@ -151,20 +148,15 @@ private func present(
     @Test func eachSwitchSendsWhatTheMenuStateDescribes() throws {
         let s = try state("feedback-on")
         #expect(MenuPresentation.toggle(.notifications, in: s) == .init(requests: s.toggleNotifications()))
-        let audio = s.toggleAudio()
-        #expect(MenuPresentation.toggle(.audio, in: s) == .init(requests: audio.0, preferences: audio.1))
-        let speech = s.toggleTextToSpeech()
-        #expect(MenuPresentation.toggle(.textToSpeech, in: s) == .init(requests: speech.0, preferences: speech.1))
         let feedback = s.toggleFeedback()
         #expect(MenuPresentation.toggle(.feedback, in: s) == .init(requests: feedback.0, preferences: feedback.1))
         #expect(MenuPresentation.toggle(.microphone, in: s) == .init(requests: s.toggleMicrophone()))
-        #expect(MenuPresentation.toggle(.snooze, in: s) == .init(requests: s.toggleSnooze()))
     }
 
     @Test func snoozingOffResumes() throws {
         let s = try state("snooze-over-mic")
-        #expect(MenuPresentation.toggle(.snooze, in: s).requests == s.toggleSnooze())
-        #expect(MenuPresentation.toggle(.snooze, in: s).requests.first?.body.contains("duration_minutes") == false)
+        #expect(MenuPresentation.requests(for: .resumeSnooze, in: s) == s.toggleSnooze())
+        #expect(MenuPresentation.requests(for: .resumeSnooze, in: s).first?.body.contains("duration_minutes") == false)
     }
 }
 
@@ -196,7 +188,7 @@ private func present(
         #expect(try present(nil).iconQuiet)
         #expect(try present(nil, service: .disabled).iconQuiet)
         #expect(try present("silent-banner-off-snooze").iconQuiet)
-        #expect(try present("baseline", service: .disabled).iconQuiet)
+        #expect(!(try present("baseline", service: .disabled).iconQuiet))
     }
 
     @Test func theTooltipCarriesTheStatus() throws {

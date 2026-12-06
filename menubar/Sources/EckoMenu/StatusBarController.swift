@@ -1,221 +1,152 @@
 import AppKit
 import EckoMenuCore
+import SwiftUI
 
 @MainActor
-final class StatusBarController: NSObject, NSMenuDelegate {
+final class StatusBarController: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let menu = NSMenu()
-    private let service = ServiceControl()
-    private let commandLineTool = CommandLineToolControl()
-    private var toolStatus: CommandLineTool.Status = .unavailable
-    private var client = DaemonClient(port: EckoPort.resolve())
-    private var serviceState: ServiceState = .disabled
-    private var state: MenuState?
-    private var lastError: MenuNotice?
-    private var pollTask: Task<Void, Never>?
-    private var streamTask: Task<Void, Never>?
-    private let header = StatusHeaderView()
-    private var rows: [MenuPresentation.SwitchID: SwitchRowView] = [:]
-    private var rowItems: [MenuPresentation.SwitchID: NSMenuItem] = [:]
-    private let dashboardItem = NSMenuItem(title: "Open dashboard…", action: #selector(openDashboard), keyEquivalent: "")
-    private let toolMenuItem = NSMenuItem(title: "Install Command Line Tool…", action: nil, keyEquivalent: "")
+    private let model = AppModel()
+    private lazy var panel = EckoPanel(model: model)
+    private var outsideClicks: Any?
+    private var spaceChanges: NSObjectProtocol?
 
     override init() {
         super.init()
-        menu.delegate = self
-        menu.autoenablesItems = false
-        statusItem.menu = menu
-        build()
-        render()
-        pollTask = Task { [weak self] in
-            while !Task.isCancelled {
-                await self?.refresh()
-                try? await Task.sleep(for: .seconds(5))
-            }
+        if let button = statusItem.button {
+            button.target = self
+            button.action = #selector(togglePanel)
+            button.sendAction(on: [.leftMouseDown, .rightMouseDown])
+            button.setAccessibilityLabel("Ecko")
         }
-        streamTask = Task { [weak self] in
-            while !Task.isCancelled {
-                for await health in DaemonClient(port: EckoPort.resolve()).states() {
-                    self?.apply(DaemonOutcome(health: health))
-                }
-                try? await Task.sleep(for: .seconds(2))
-            }
+        model.onChange = { [weak self] in self?.renderIcon() }
+        model.onDismiss = { [weak self] in self?.close() }
+        panel.onClose = { [weak self] in self?.close() }
+        renderIcon()
+    }
+
+    @objc private func togglePanel() {
+        panel.isVisible ? close() : open()
+    }
+
+    private func open() {
+        guard let button = statusItem.button, let window = button.window else { return }
+        model.opened()
+        panel.show(below: window.convertToScreen(button.convert(button.bounds, to: nil)))
+        button.highlight(true)
+        outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
+        }
+        spaceChanges = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
         }
     }
 
-    func menuWillOpen(_ menu: NSMenu) {
-        Task {
-            toolStatus = await commandLineTool.status()
-            await refresh()
-        }
+    private func close() {
+        model.stopRecording()
+        panel.orderOut(nil)
+        statusItem.button?.highlight(false)
+        if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
+        if let spaceChanges { NSWorkspace.shared.notificationCenter.removeObserver(spaceChanges) }
+        outsideClicks = nil
+        spaceChanges = nil
     }
 
-    func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
-        header.needsDisplay = true
-        for row in rows.values { row.needsDisplay = true }
-    }
-
-    private func refresh() async {
-        client = DaemonClient(port: EckoPort.resolve())
-        serviceState = await service.state()
-        apply(await client.health())
-    }
-
-    private func apply(_ outcome: DaemonOutcome) {
-        if let current = outcome.health {
-            let next = MenuState(health: current, preferences: Preferences.load())
-            Preferences.save(next.preferences)
-            state = next
-        } else {
-            state = nil
-        }
-        lastError = MenuError.shown(previous: lastError, now: Date(), after: outcome)
-        render()
-    }
-
-    private func build() {
-        let headerItem = NSMenuItem()
-        headerItem.view = header
-        header.onEcko = { [weak self] on in self?.setEcko(on) }
-        header.onAction = { [weak self] action in
-            switch action {
-            case .unmuteVoice: self?.unmuteVoice()
-            }
-        }
-        menu.addItem(headerItem)
-        menu.addItem(.separator())
-
-        for id in MenuPresentation.SwitchID.allCases {
-            if id == .snooze { menu.addItem(.separator()) }
-            let row = SwitchRowView()
-            row.onToggle = { [weak self] _ in self?.toggle(id) }
-            let item = NSMenuItem()
-            item.view = row
-            rows[id] = row
-            rowItems[id] = item
-            menu.addItem(item)
-        }
-
-        menu.addItem(.separator())
-        dashboardItem.target = self
-        menu.addItem(dashboardItem)
-
-        menu.addItem(.separator())
-        toolMenuItem.target = self
-        menu.addItem(toolMenuItem)
-        let about = NSMenuItem(title: "About Ecko Menu", action: #selector(showAbout), keyEquivalent: "")
-        about.target = self
-        menu.addItem(about)
-        let quit = NSMenuItem(title: "Quit Ecko Menu", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        quit.target = NSApp
-        menu.addItem(quit)
-    }
-
-    private var presentation: MenuPresentation {
-        MenuPresentation(service: EckoService(serviceState), state: state, error: lastError, tool: toolStatus)
-    }
-
-    private func render() {
-        let presented = presentation
-        header.render(presented.status, ecko: presented.ecko)
-        for row in presented.switches {
-            rows[row.id]?.render(row)
-            rowItems[row.id]?.isEnabled = row.enabled
-        }
-        dashboardItem.isEnabled = presented.dashboardEnabled
-        toolMenuItem.title = presented.tool.title
-        toolMenuItem.toolTip = presented.tool.help
-        toolMenuItem.isEnabled = presented.tool.action != nil
-        toolMenuItem.action = switch presented.tool.action {
-        case .install: #selector(installTool)
-        case .uninstall: #selector(uninstallTool)
-        case nil: nil
-        }
-
-        let image = NSImage(systemSymbolName: presented.iconQuiet ? "waveform.slash" : "waveform", accessibilityDescription: "Ecko")
+    private func renderIcon() {
+        let presented = model.presentation
+        let quiet = presented.iconQuiet
+        let image = NSImage(systemSymbolName: model.iconStyle.symbol(quiet: quiet), accessibilityDescription: "Ecko")
         image?.isTemplate = true
         statusItem.button?.image = image
-        statusItem.button?.appearsDisabled = presented.iconQuiet
+        statusItem.button?.appearsDisabled = quiet && model.dimWhenQuiet
         statusItem.button?.toolTip = presented.tooltip
-    }
-
-    private func toggle(_ id: MenuPresentation.SwitchID) {
-        guard let state else { return render() }
-        let change = MenuPresentation.toggle(id, in: state)
-        perform(change.requests, preferences: change.preferences)
-    }
-
-    @objc private func installTool() {
-        changeTool("install", title: "Install Command Line Tool")
-    }
-
-    @objc private func uninstallTool() {
-        changeTool("uninstall", title: "Uninstall Command Line Tool")
-    }
-
-    private func changeTool(_ verb: String, title: String) {
-        Task {
-            let run = await commandLineTool.change(verb)
-            toolStatus = await commandLineTool.status()
-            render()
-            let alert = NSAlert()
-            alert.messageText = run.code == 0 ? "\(title): done" : "\(title) failed"
-            alert.informativeText = run.output
-            alert.alertStyle = run.code == 0 ? .informational : .warning
-            NSApp.activate()
-            alert.runModal()
-        }
-    }
-
-    private func perform(_ requests: [DaemonRequest], preferences: AudioPreferences? = nil) {
-        guard !requests.isEmpty else { return render() }
-        Task {
-            let outcome = await client.perform(requests, preferences: preferences)
-            if let preferences = outcome.preferences { Preferences.save(preferences) }
-            if let error = outcome.error { lastError = MenuNotice("Could not change Ecko: \(error)", at: Date()) }
-            await refresh()
-        }
-    }
-
-    private func unmuteVoice() {
-        guard let state else { return }
-        perform(state.unmuteVoice())
-    }
-
-    private func setEcko(_ on: Bool) {
-        header.holdEckoSwitch()
-        Task {
-            do {
-                if on {
-                    try await service.enable()
-                } else {
-                    try await service.disable()
-                }
-                lastError = nil
-            } catch {
-                lastError = MenuNotice(error.localizedDescription, at: Date())
-            }
-            if on { try? await Task.sleep(for: .seconds(2)) }
-            await refresh()
-        }
-    }
-
-    @objc private func showAbout() {
-        NSApp.activate()
-        NSApp.orderFrontStandardAboutPanel(nil)
-    }
-
-    @objc private func openDashboard() {
-        NSWorkspace.shared.open(client.baseURL.appending(path: ""))
+        statusItem.button?.setAccessibilityValue(presented.status.text)
     }
 }
 
-private extension EckoService {
-    init(_ state: ServiceState) {
-        switch state {
-        case .enabled: self = .enabled
-        case .disabled: self = .disabled
-        case .notInstalled: self = .notInstalled
+@MainActor
+final class EckoPanel: NSPanel {
+    var onClose: (() -> Void)?
+    private let model: AppModel
+
+    init(model: AppModel) {
+        self.model = model
+        super.init(contentRect: NSRect(x: 0, y: 0, width: Metrics.width, height: Metrics.height), styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView], backing: .buffered, defer: true)
+        isFloatingPanel = true
+        level = .statusBar
+        hidesOnDeactivate = false
+        isMovable = false
+        isReleasedWhenClosed = false
+        backgroundColor = .clear
+        isOpaque = false
+        hasShadow = true
+        animationBehavior = .utilityWindow
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
+        setAccessibilityLabel("Ecko")
+
+        let background = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: Metrics.width, height: Metrics.height))
+        background.material = .menu
+        background.blendingMode = .behindWindow
+        background.state = .active
+        background.wantsLayer = true
+        background.layer?.cornerRadius = 12
+        background.layer?.masksToBounds = true
+        let host = NSHostingView(rootView: PanelView(model: model))
+        host.frame = background.bounds
+        host.autoresizingMask = [.width, .height]
+        background.addSubview(host)
+        contentView = background
+    }
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+
+    func show(below anchor: NSRect) {
+        let screen = NSScreen.screens.first { $0.frame.intersects(anchor) } ?? NSScreen.main
+        let visible = screen?.visibleFrame ?? anchor
+        var x = anchor.midX - Metrics.width / 2
+        x = min(max(x, visible.minX + 8), visible.maxX - Metrics.width - 8)
+        setFrame(NSRect(x: x, y: anchor.minY - Metrics.height - 6, width: Metrics.width, height: Metrics.height), display: false)
+        makeKeyAndOrderFront(nil)
+        invalidateShadow()
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown {
+            if model.recording {
+                model.record(event)
+                return
+            }
+            if command(event) { return }
         }
+        super.sendEvent(event)
+    }
+
+    override func cancelOperation(_ sender: Any?) {
+        if model.page == .settings {
+            model.back()
+        } else {
+            onClose?()
+        }
+    }
+
+    private func command(_ event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        if flags.isEmpty, event.keyCode == 53 {
+            cancelOperation(nil)
+            return true
+        }
+        guard flags == .command, let key = event.charactersIgnoringModifiers else { return false }
+        switch key {
+        case ",": model.showSettings()
+        case "[": model.back()
+        case "w": onClose?()
+        case "q": NSApp.terminate(nil)
+        case "1", "2", "3", "4":
+            guard let n = Int(key), let tab = AppModel.Tab(rawValue: n - 1) else { return false }
+            model.showSettings(tab)
+        default:
+            return false
+        }
+        return true
     }
 }
