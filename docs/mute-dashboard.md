@@ -60,40 +60,70 @@ cli/ecko menubar status
 cli/ecko menubar uninstall
 ```
 
-The menu bar app is a client of the daemon. Every switch calls an endpoint the CLI also calls,
-and the menu follows changes made anywhere else (dashboard, CLI, another session) as they
+The menu bar app is a client of the daemon. Every control calls an endpoint the CLI also calls,
+and the panel follows changes made anywhere else (dashboard, CLI, another session) as they
 happen, through [`GET /events`](http-api.md#get-events).
 
-| Normal | Voice muted | Snoozed | Ecko not answering |
+| Speaking | Voice muted | Snoozed | Ecko down |
 | --- | --- | --- | --- |
-| ![Ecko menu: the Ecko switch on with a green dot and the status On, then switches for Notifications, Audio, Text-to-speech, Audio feedback, Voice-ask microphone, and Snooze 30 minutes](assets/screenshots/menubar.png) | ![Ecko menu with an orange dot, the status Voice muted, and an Unmute button in the header](assets/screenshots/menubar-voice-muted.png) | ![Ecko menu with an orange dot, the status Snoozed until 7:37 AM, and the Snooze 30 minutes switch on](assets/screenshots/menubar-snoozed.png) | ![Ecko menu with a red dot and the status Not answering. Run: cli/ecko doctor, with every switch greyed out](assets/screenshots/menubar-ecko-down.png) |
+| ![Ecko panel: a status card reading Speaking with a Snooze 30 min button, then Sound, Alerts, Quiet time and Replay cards and a footer with the version and Live](assets/screenshots/menubar.png) | ![Ecko panel with an orange dot, the status Voice muted, and an Unmute button](assets/screenshots/menubar-voice-muted.png) | ![Ecko panel with the status Snoozed until a time, a Resume button, and the Quiet time row showing the same deadline](assets/screenshots/menubar-snoozed.png) | ![Ecko panel with a grey dot, every control greyed out, and Offline in the footer](assets/screenshots/menubar-ecko-down.png) |
 
-The menu has a fixed width and the same rows in every state. At the top, the **Ecko** switch turns
-the service on or off, and a coloured dot with one status line says what Ecko is doing: On, Voice
-muted (with an **Unmute** button), Snoozed until a time, Off, or Not answering. A failed change shows
-its error on that line. Every toggle below is a switch, and flipping one leaves the menu open.
+Click the icon to open a panel; click outside it, press Esc, or click the icon again to close
+it. The panel keeps the app you were using in front, so typing goes back there as soon as it
+closes. It has a fixed size and the same rows in every state.
 
-| Item | On | Off | Calls |
-| --- | --- | --- | --- |
-| Ecko switch | LaunchAgent `com.ecko` is loaded | the service is unloaded; the status reads Off and the icon stays in place | `launchctl load` / `unload` of `com.ecko.plist` |
-| Status: Not answering | the service is loaded but the daemon does not reply; the line reads "Not answering. Run: cli/ecko doctor" and every switch is greyed out | | `GET /health` |
-| Notifications | macOS banners show | no banner | `POST /banner` |
-| Audio | speech or sounds | silent mode | `POST /mode` |
-| Text-to-speech | notifications are spoken | sounds only | `POST /mode` |
-| Audio feedback | the notification sound plays (before the speech when text-to-speech is on) | no sound | `POST /feedback`, `POST /mode` |
-| Voice-ask microphone | an agent can ask you a question and hear your answer (macOS permission is separate) | `mic` mute | `POST /mute` |
-| Status: Voice muted, Unmute button | | | `POST /mute`; keeps a microphone mute |
-| Snooze 30 minutes | mutes everything for 30 minutes; the status shows when it ends | resumes now | `POST /mute` scope `all`; ends back on any standing mute |
-| Open dashboard… | | | opens the [dashboard](#dashboard) |
-| Install / Uninstall Command Line Tool… | | | see [Command line tool](#command-line-tool) |
-| About Ecko Menu | | | shows the app's version |
+At the top, a status card says what Ecko is doing and offers one action for that state:
 
-The last audible choice cannot be turned off: with only text-to-speech or only audio feedback on,
-that switch is greyed out, and Audio is the switch for no sound at all. While Audio is off the app
-remembers which of the two were on and restores them. A snooze over a mute you already had on
+| Status | Action | Calls |
+| --- | --- | --- |
+| Speaking, Sounds only | Snooze 30 min | `POST /mute` scope `all`, 30 minutes |
+| Silent | Turn sound on | `POST /mode` `speech` |
+| Voice muted, Muted | Unmute | `POST /mute`; keeps a microphone mute |
+| Snoozed until a time | Resume | `POST /mute`; returns to any standing mute |
+| Off (the service is unloaded) | Turn on | `launchctl load` of `com.ecko.plist` |
+| Not answering | Run doctor | runs `cli/ecko doctor` and shows the result under Settings, Advanced |
+| Not installed | | says to run `cli/ecko install` |
+
+A failed change takes the title line for at least a minute, with the state below it.
+
+| Card | Row | Calls |
+| --- | --- | --- |
+| Sound | How Ecko sounds: Speak, Sounds or Silent | `POST /mode` |
+| Sound | Audio feedback: the notification sound before speech. On and locked in Sounds, off and locked in Silent | `POST /feedback` |
+| Sound | Voice-ask microphone: an agent can ask you a question and hear your answer (macOS permission is separate) | `POST /mute` scope `mic` |
+| Alerts | Banners, and when the last banner was sent or failed | `POST /banner`, `GET /health` `visual` |
+| Quiet time | Snooze for 30 min, 1 hour, 2 hours, or until 9 AM tomorrow; while snoozed, the deadline and Resume | `POST /mute` scope `all` |
+| Replay | How many recent lines are saved, and Replay last line (or last N) | `POST /replay` |
+
+The footer shows the version, whether the live link to the daemon is up (Live, Reconnecting,
+Offline), and a **…** menu: Open Dashboard, Settings (⌘,), About Ecko, Quit Ecko (⌘Q).
+
+### Settings
+
+| General | Advanced |
+| --- | --- |
+| ![Ecko settings, General tab: Launch at Login, menu bar icon style, Dim when quiet, and a Mute everything shortcut set to Control Option K](assets/screenshots/menubar-settings-general.png) | ![Ecko settings, Advanced tab: the Ecko service switch, the ecko command with Uninstall, Doctor with its last result, Log and Config](assets/screenshots/menubar-settings-advanced.png) |
+
+Settings opens in the same panel, with a back arrow and four tabs (⌘1 to ⌘4):
+
+- **General.** Launch at Login (`launchctl enable` / `disable` of `com.ecko.menu`), the menu bar
+  icon (waveform, speaker or bell), whether it dims while Ecko is quiet, and a **Mute everything**
+  shortcut that works in any app. The shortcut is off until you record one; Esc cancels and
+  Delete clears. It mutes everything, and pressing it again unmutes.
+- **Voice.** How many voices `voices.json` defines and the first speech provider (`GET /voices`),
+  and how many lines Replay speaks.
+- **Alerts.** Banners, the last banner, audio feedback, and a button that opens `config.json`,
+  where terminal notifications are set per harness.
+- **Advanced.** The Ecko service switch (`launchctl load` / `unload` of `com.ecko.plist`), the
+  [command line tool](#command-line-tool), Run doctor with a Copy button for the full report,
+  and buttons that open the log and `config.json`.
+
+Esc or ⌘[ goes back from Settings. Every control has a VoiceOver label, the (i) next to a row
+explains it, and with Full Keyboard Access on, Tab reaches every control.
+
+A snooze over a mute you already had on
 quiets everything while it runs, then returns to that mute: a microphone mute survives a
-30-minute snooze, and so does a voice mute. When Ecko stops answering, the menu says so and
-points to `cli/ecko doctor`; an error from a change stays visible for at least a minute. Quitting the menu bar app leaves the
+30-minute snooze, and so does a voice mute. Quitting the menu bar app leaves the
 daemon running. Turning Ecko off leaves the icon in place, with the status Off. The app is ad-hoc
 signed for this Mac only and lives at `~/Library/Application Support/ecko/Ecko.app`, started
 by LaunchAgent `com.ecko.menu`. `cli/ecko uninstall` removes it too.
