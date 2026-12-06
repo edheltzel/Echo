@@ -336,6 +336,10 @@ cli/echo mode status     # Mode: speech|sounds|silent
 cli/echo mode sounds     # play notification sounds, no speech
 cli/echo mode silent     # banners only, no speech and no sounds
 cli/echo mode speech     # speak again (default)
+cli/echo banner off      # no macOS banner; speech or sounds still follow the mode
+cli/echo banner on
+cli/echo feedback on     # speech mode: play the notification sound, then speak
+cli/echo feedback off    # speak only (default)
 ```
 
 `mute tts` also swaps speech for sounds; `mute all` stays silent. What plays when, and how

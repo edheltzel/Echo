@@ -42,6 +42,7 @@ mock.module("node:child_process", () => ({
 const TMP = mkdtempSync(join(tmpdir(), "slot-sound-"));
 const MUTE_PATH = join(TMP, "mute.json");
 const MODE_PATH = join(TMP, "mode.json");
+const FEEDBACK_PATH = join(TMP, "feedback.json");
 process.env.ECHO_MUTE_STATE_PATH = MUTE_PATH;
 process.env.ECHO_MODE_STATE_PATH = MODE_PATH;
 process.env.ECHO_FEEDBACK_STATE_PATH = FEEDBACK_PATH;
@@ -57,6 +58,7 @@ process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
 // must load after they are set (static imports are hoisted above them).
 const { writeMuteState } = await import("../../core/mute.ts");
 const { writeOutputMode } = await import("../../core/output-mode.ts");
+const { feedbackSwitch } = await import("../../core/switches.ts");
 const { releaseCaptureReservationById } = await import("../../core/playback-reservation.ts");
 const { server, voicesConfig, drainNotifications } = await import("../../core/server.ts");
 const PORT = server.port;

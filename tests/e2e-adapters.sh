@@ -51,6 +51,8 @@ export ECHO_CONFIG_FILE="${SCRATCH}/config.json"
 # cache, lifecycle log, or voice config.
 export ECHO_MUTE_STATE_PATH="${SCRATCH}/mute.json"
 export ECHO_MODE_STATE_PATH="${SCRATCH}/mode.json"
+export ECHO_BANNER_STATE_PATH="${SCRATCH}/banner.json"
+export ECHO_FEEDBACK_STATE_PATH="${SCRATCH}/feedback.json"
 export ECHO_CAPTURE_STATE_PATH="${SCRATCH}/recording-state.json"
 export ECHO_PLAYBACK_STATE_PATH="${SCRATCH}/playback-state.json"
 export ECHO_AUDIO_CACHE_DIR="${SCRATCH}/audio-cache"

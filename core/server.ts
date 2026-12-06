@@ -28,6 +28,7 @@ import { edgeRateFromSpeed } from "./edge-rate";
 import { echoConfigStatus, parseBoundedInt, resolveEchoEnv } from "./env";
 import { formatMuteUntilLocal, isMicMuted, isMuteScope, isTtsMuted, readMuteState, setMuteState, setMuteUntil, toggleMuteState } from "./mute";
 import { isOutputMode, readOutputMode, writeOutputMode } from "./output-mode";
+import { bannerSwitch, feedbackSwitch } from "./switches";
 import { isCaptureActive, readCaptureState, resolveCaptureStatePath } from "./capture-guard";
 import { PlayQueue } from "./play-queue";
 import {
@@ -221,7 +222,8 @@ const PORT = parseBoundedInt(resolveEchoEnv("PORT"), 3246, 0, 65535);
 const CONFIG_STATUS = echoConfigStatus();
 const DASHBOARD_HTML_PATH = join(import.meta.dir, 'dashboard.html');
 const DASHBOARD_PATHS = new Set(["/", "/dashboard", "/dashboard/config"]);
-const GUARDED_WRITE_PATHS = new Set(["/mute", "/mode", "/replay"]);
+const GUARDED_WRITE_PATHS = new Set(["/mute", "/mode", "/banner", "/feedback", "/replay"]);
+const CONTROL_WRITE_PATHS = new Set(["/mute", "/mode", "/banner", "/feedback"]);
 const ECHO_VERSION: string | null = (() => {
   // Staged payload carries manifest.json; a checkout run has package.json.
   for (const f of ['manifest.json', 'package.json']) {
@@ -1439,6 +1441,14 @@ export async function speakWithFallback(
     }
   }
 
+  // Audio feedback: in speech mode, a notify line plays its slot sound first,
+  // then speaks. A failed cue never blocks the speech.
+  if (soundSlot && feedbackSwitch.read()) {
+    try {
+      await playSlotSound(soundSlot);
+    } catch {}
+  }
+
   // Build provider order: primary first, then fallback order
   const providerOrder = [
     voicesConfig.defaultProvider,
@@ -2017,6 +2027,8 @@ export const server = serve({
       : healthGet ? `health:${clientIp}`
       : url.pathname === "/mute" ? `mute:${clientIp}`
       : url.pathname === "/mode" ? `mode:${clientIp}`
+      : url.pathname === "/banner" ? `banner:${clientIp}`
+      : url.pathname === "/feedback" ? `feedback:${clientIp}`
       : url.pathname === "/replay" ? `replay:${clientIp}`
       : url.pathname === "/voices" ? `voices:${clientIp}`
       : COMPLETION_PATH.test(url.pathname) ? `notify-status:${clientIp}`
@@ -2377,6 +2389,33 @@ export const server = serve({
 
     // Output mode (speech | sounds). Body `{mode}`; response is the resulting
     // `{mode}`. Status is read through GET /health.
+    const switchEndpoint = req.method === "POST"
+      ? [bannerSwitch, feedbackSwitch].find((s) => url.pathname === `/${s.name}`)
+      : undefined;
+    if (switchEndpoint) {
+      const reqId = generateRequestId();
+      let data: unknown;
+      try {
+        data = await req.json();
+      } catch {
+        data = undefined;
+      }
+      const enabled = typeof data === "object" && data !== null && "enabled" in data ? data.enabled : undefined;
+      if (typeof enabled !== "boolean") {
+        log('error', `${switchEndpoint.name} error: Invalid body: 'enabled' must be true or false`, { requestId: reqId });
+        return new Response(
+          JSON.stringify({ status: "error", message: "Invalid body: 'enabled' must be true or false", request_id: reqId }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 },
+        );
+      }
+      switchEndpoint.write(enabled);
+      log('info', `🎚️  ${switchEndpoint.name} ${enabled ? "on" : "off"}`, { requestId: reqId });
+      return new Response(JSON.stringify({ enabled }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+
     if (url.pathname === "/mode" && req.method === "POST") {
       const reqId = generateRequestId();
       try {
@@ -2508,6 +2547,8 @@ export const server = serve({
       "POST /notify/personality",
       "POST /mute",
       "POST /mode",
+      "POST /banner",
+      "POST /feedback",
       "POST /replay",
       "GET /health",
       "GET /voices",
