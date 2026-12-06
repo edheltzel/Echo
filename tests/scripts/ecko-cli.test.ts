@@ -44,6 +44,19 @@ describe("ecko CLI dispatch", () => {
     }
   });
 
+  test("the deprecated cli/echo warns once and runs cli/ecko with the same arguments", async () => {
+    const proc = Bun.spawn(["/bin/bash", join(import.meta.dir, "../../cli/echo"), "frobnicate"], {
+      env: { HOME: "/tmp", PATH: `${bunDir}:/bin:/usr/bin`, ECKO_SKIP_WORKSPACE_LINK: "1" },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [exitCode, stderr] = await Promise.all([proc.exited, new Response(proc.stderr).text()]);
+    expect(exitCode).toBe(2);
+    expect(stderr).toContain("cli/echo is deprecated");
+    expect(stderr).toContain("use cli/ecko");
+    expect(stderr).toContain("Unknown command");
+  });
+
   test("unknown command exits 2", async () => {
     const r = await runCli(["frobnicate"], { HOME: "/tmp", PATH: `${bunDir}:/bin:/usr/bin` });
     expect(r.exitCode).toBe(2);

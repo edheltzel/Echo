@@ -1,0 +1,3 @@
+#!/bin/bash
+echo "cli/echo is deprecated and will be removed in the next release; use cli/ecko." >&2
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ecko" "$@"
