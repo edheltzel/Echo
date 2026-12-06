@@ -1605,6 +1605,33 @@ export async function speakWithFallback(
 // Notification handlers — banner at accept time, speech via the play queue
 // =============================================================================
 
+// Last visual-delivery attempt since startup. /health reads it; nothing is
+// invented before the first accepted notification. `posted` means osascript
+// exited 0, which is not proof Notification Center displayed the banner.
+type VisualDelivery = {
+    route: "osascript" | "native";
+    outcome: "posted" | "failed" | "spawn-error" | "skipped" | "disabled";
+  at: string;
+    detail: string;
+  };
+  let lastVisualDelivery: VisualDelivery | null = null;
+
+  function recordVisualDelivery(
+    route: VisualDelivery["route"],
+  outcome: VisualDelivery["outcome"],
+    detail: string,
+): void {
+  const row: VisualDelivery = {
+    route,
+    outcome,
+    at: new Date().toISOString(),
+    detail: detail.slice(0, 200),
+  };
+  lastVisualDelivery = row;
+  log(outcome === "failed" || outcome === "spawn-error" ? "error" : "info",
+    `🖼️  Banner ${route} ${outcome}${row.detail ? `: ${row.detail}` : ""}`);
+}
+
 // Fire the legacy macOS banner immediately, OUTSIDE the play queue: a banner
 // is not audio, must never wait behind playback, and a superseded/dropped voice
 // line keeps its visual notification. Adapters that already delivered a native
@@ -1618,7 +1645,15 @@ function showBanner(sanitizedTitle: string, sanitizedMessage: string): void {
     script = `display notification "${escapeForAppleScript(visible)}" with title "${escapeForAppleScript(sanitizedTitle)}" sound name ""`;
   } catch (error) {
     console.error("Notification display error:", error);
+    recordVisualDelivery("osascript", "spawn-error", error instanceof Error ? error.message : String(error));
+    return;
   }
+  void spawnSafe(MACOS_OSASCRIPT_BIN, ['-e', script])
+    .then(() => recordVisualDelivery("osascript", "posted", ""))
+    .catch((error) => {
+      console.error("Notification display error:", error);
+      recordVisualDelivery("osascript", "failed", error instanceof Error ? error.message : String(error));
+    });
 }
 
 // The play queue's injected player: speak one line and record its resolution
@@ -1914,7 +1949,11 @@ function acceptNotification(
   // the queue so it shows immediately and survives supersede/age-drop. The
   // exact native marker is the only opt-out; absent/unknown values preserve
   // raw HTTP compatibility and the macOS fallback.
-  if (!opts.nativeVisualShown) {
+  if (opts.nativeVisualShown) {
+    recordVisualDelivery("native", "skipped", "");
+  } else if (!bannerSwitch.read()) {
+    recordVisualDelivery("osascript", "disabled", "");
+  } else {
     showBanner(titleValidation.sanitized!, messageValidation.sanitized!);
   }
 

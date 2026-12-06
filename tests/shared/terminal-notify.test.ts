@@ -42,6 +42,7 @@ describe("native terminal visual routing", () => {
       herdr: { show: async () => ({ shown: false, reason: "no_foreground_client" }) },
       writer: { isTTY: true, write: (value) => { bytes.push(value); } },
       env: { TERM_PROGRAM: "Ghostty", TERM_PROGRAM_VERSION: "1" },
+      terminalNotifications: true,
     });
     expect(result).toMatchObject({ status: "shown", route: "terminal", terminal: "ghostty" });
     expect(bytes[0]).toBe(encodeOsc777(notification));
@@ -70,6 +71,16 @@ describe("native terminal visual routing", () => {
     expect(bytes).toEqual([]);
   });
 
+  test("terminal notifications are off by default: no bytes, the daemon banner stays", async () => {
+    const bytes: string[] = [];
+    const result = await tryNativeVisual(notification, {
+      writer: { isTTY: true, write: (value) => { bytes.push(value); } },
+      env: { TERM_PROGRAM: "Ghostty", TERM_PROGRAM_VERSION: "1" },
+    });
+    expect(result).toMatchObject({ status: "unavailable" });
+    expect(bytes).toEqual([]);
+  });
+
   test("adapter context never adopts arbitrary stdout as a protocol writer", () => {
     const stdout = { isTTY: true, write: () => {} };
     expect(nativeContextFromAdapterContext({ stdout }, {}).writer).toBeUndefined();
@@ -82,6 +93,7 @@ describe("native terminal visual routing", () => {
       writer: { isTTY: true, write: (value) => { bytes.push(value); } },
       env: { TMUX: "/tmp/tmux", TERM_PROGRAM: "WezTerm", TERM_PROGRAM_VERSION: "1" },
       tmux: { allowPassthrough: "unknown" },
+      terminalNotifications: true,
     });
     expect(unavailable.status).toBe("unavailable");
     expect(bytes).toEqual([]);
@@ -90,6 +102,7 @@ describe("native terminal visual routing", () => {
       writer: { isTTY: true, write: (value) => { bytes.push(value); } },
       env: { TMUX: "/tmp/tmux", TERM_PROGRAM: "WezTerm", TERM_PROGRAM_VERSION: "1" },
       tmux: { allowPassthrough: "all" },
+      terminalNotifications: true,
     });
     expect(shown.status).toBe("shown");
     expect(bytes.at(-1)).toBe(wrapTmuxPassthrough(encodeOsc777(notification)));
@@ -101,12 +114,14 @@ describe("native terminal visual routing", () => {
       writer: { isTTY: true, write: () => {} },
       env: { TERM: "xterm-kitty" },
       kitty: { query: () => false },
+      terminalNotifications: true,
     });
     expect(result.status).toBe("unavailable");
 
     const failed = await tryNativeVisual(notification, {
       writer: { isTTY: true, write: () => { throw new Error("write failed"); } },
       env: { TERM_PROGRAM: "Ghostty", TERM_PROGRAM_VERSION: "1" },
+      terminalNotifications: true,
     });
     expect(failed).toMatchObject({ status: "failed", route: "terminal" });
   });

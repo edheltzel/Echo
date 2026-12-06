@@ -159,8 +159,8 @@ A `POST /notify` runs through `core/server.ts` roughly in this order:
 3. **Banner + enqueue + ack `202`** - the macOS banner fires immediately at accept
    (outside the queue; a superseded/dropped line keeps its banner, and a
    `voice_enabled: false` request is banner-only and never queued), unless the request's
-   exact `visual_delivery: "native"` marker says an adapter already showed the notification
-   through a native terminal route. The validated VOICE
+   exact `visual_delivery: "native"` marker says Herdr confirmed it showed the
+   notification. A terminal OSC write does not set that marker. The validated VOICE
    line joins the global serial play queue (`core/play-queue.ts`) and the request returns
    immediately (`{status: "accepted", request_id}`). The queue's single consumer runs
    steps 4-6 one line at a time - a new line never plays over an in-flight one; queued

@@ -75,6 +75,7 @@ console.log([
   g("config", "valid"),
   (h.config?.ignored_keys ?? []).join(","),
   (h.config?.retired_keys ?? []).join(","),
+  h.visual && h.visual.route ? [h.visual.route, h.visual.outcome ?? "", h.visual.at ?? ""].join(" ") : "",
   ...Object.entries(h.providers ?? {}).map(([name, info]) =>
     name + "\t" + (info.enabled ? (info.healthy ? "ok" : "unhealthy") : "off")),
 ].join("\n"));
@@ -92,6 +93,7 @@ status_v="$(val 1)"; provider="$(val 2)"; mode_v="$(val 3)"
 muted="$(val 4)"; scope="$(val 5)"; muted_until="$(val 6)"
 queue="$(val 7)"; capture="$(val 8)"
 config_valid="$(val 9)"; ignored="$(val 10)"; retired="$(val 11)"
+visual="$(val 12)"
 
 # --- output ---------------------------------------------------------------
 echo
@@ -109,6 +111,7 @@ row "Provider" "${provider:-$unknown}"
 if [ -n "$queue" ]; then row "Queue" "$queue waiting";
 else row "Queue" "$unknown"; fi
 row "Capture" "${capture:-$unknown}"
+row "Last banner" "${visual:-$unknown}"
 
 # --- providers ------------------------------------------------------------
 echo
@@ -123,7 +126,7 @@ else
       unhealthy) row "$name" "$(bad "$state")" ;;
       *) row "$name" "$(dim "$state")" ;;
     esac
-  done < <(printf '%s\n' "$fields" | tail -n +12)
+  done < <(printf '%s\n' "$fields" | tail -n +13)
 fi
 
 # --- harnesses ------------------------------------------------------------

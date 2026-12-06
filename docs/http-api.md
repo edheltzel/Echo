@@ -71,7 +71,7 @@ Primary host-neutral endpoint. Body (every field optional):
 | `session_id`, `source` | - | Echoed into the daemon log for correlation |
 | `speak_mode` | - (today's density) | Optional notify density borrowed from VoiceLayer's speak names, not a fifth TTS taxonomy. `announce` (short ping, speed ×1.10), `brief` (longer explanation, ×0.90), `consult` (checkpoint/question, ×1.05), `think` (banner only, no TTS). Omitted keeps the resolved persona speed. Invalid is `400`. Adapters fill a mode when they shape a notify; they never infer `think` (silence is already `voice_enabled: false`). Converse stays out of this field. Needs-input announcements also use ordinary `/notify`; supported hosts and behavior: [`what-echo-does.md`](what-echo-does.md#when-an-agent-needs-you). |
 | `slot` | `generic` | Which notification sound this line earns when Echo plays sounds instead of speech: `request` (an agent needs a response, approval, or attention), `done` (an agent finished its turn), or `generic` (everything else). Adapters set it; omitted means `generic`. Invalid is `400`. In speech mode it changes nothing. See [`POST /mode`](#post-mode) |
-| `visual_delivery` | - | Only the exact value `"native"` is recognized; an adapter sets it after it has already shown the notification through a native terminal route (Herdr, or a supported terminal's OSC sequence - see `shared/terminal-notify.ts`), and the daemon skips its own macOS banner for that request. Any other value, or omitting the field, keeps the legacy banner - raw HTTP callers are unaffected |
+| `visual_delivery` | - | Only the exact value `"native"` is recognized. An adapter sets it after Herdr's `notification.show` replies `shown: true`, or after an OSC write when terminal notifications are opted in (`ECHO_TERMINAL_NOTIFICATIONS`); the daemon then skips its own macOS banner for that request. Any other value, or omitting the field, keeps the legacy banner - raw HTTP callers are unaffected |
 | `capture_reservation` | - | Optional converse-only reservation: client-known `reservation_id`, positive `owner_pid`, and positive `lease_ms` (at most 300000, five minutes - a completed reservation holds every later voice line, so the daemon rejects a lease that could silence it indefinitely). It opts this request into exact completion tracking and holds the play queue for the capture owner after playback completes. Ordinary callers should omit it |
 
 ### Native terminal visual delivery
@@ -82,20 +82,26 @@ host adapters attempt visual delivery before they POST to `/notify`, in this ord
 1. Herdr's `notification.show` route, when the adapter has a documented Herdr session or
    socket context and Herdr returns `shown: true`.
 2. The adapter's explicitly owned controlling TTY, using the terminal protocol selected from
-   its environment.
+   its environment. Only when `ECHO_TERMINAL_NOTIFICATIONS` is true in config.json (default
+   false); otherwise no bytes are written (`reason: "terminal-notifications-off"`).
 3. The normal `/notify` request without `visual_delivery: "native"`; the daemon then uses its
    macOS `osascript` notification as the final visual fallback.
 
 Herdr is one socket call: method `notification.show`, params `{title, body, sound: "none"}` (no `position`). Installed protocol 22 (`herdr api schema --json`, schema_version 1) defines `NotificationShowParams` as required `title` plus optional `body`, `position`, and `sound` (`none`, `done`, `request`). The success result is `{type: "notification_show", shown, reason}`. `NotificationShowReason` is `shown`, `disabled`, `rate_limited`, `no_foreground_client`, or `busy`. No pane, workspace, tab, or click field exists.
 
-`tryHerdr` (`shared/terminal-notify.ts`) maps that result as follows. `shown: true` is native success (`route: "herdr"`) and stops the chain. Any other result is `unavailable`, with `reason` set to Herdr's reason string, or `"not-shown"` when the reason is missing. A socket or parse error is `failed` with the error message. No Herdr session or socket context never calls Herdr (`reason: "no-herdr-context"`). Unavailable and failed both continue to the terminal route. A terminal `shown` replaces the Herdr result. A terminal `failed` is returned alone (the Herdr reason is dropped). If the terminal route is also unavailable, the reason is `"<herdr reason>; <terminal reason>"` and the daemon still shows the AppleScript banner.
+`tryHerdr` (`shared/terminal-notify.ts`) maps that result as follows. `shown: true` is native success (`route: "herdr"`) and stops the chain. Any other result is `unavailable`, with `reason` set to Herdr's reason string, or `"not-shown"` when the reason is missing. A socket or parse error is `failed` with the error message. No Herdr session or socket context never calls Herdr (`reason: "no-herdr-context"`). Unavailable and failed both continue to the terminal route. An opted-in terminal `shown` replaces the Herdr result. A terminal `failed` is returned alone (the Herdr reason is dropped). If the terminal route is also unavailable, the reason is `"<herdr reason>; <terminal reason>"` and the daemon still shows the AppleScript banner.
 
 Click-to-focus is not available on this route. `notification.show` cannot name a target, and Echo does not focus panes itself. Herdr's `keys.open_notification_target` only focuses a target Herdr already attached; Echo cannot set it.
 
-The native marker is an exact success contract. It is added only after route 1 or 2 reports
-`status: "shown"`; the daemon then suppresses its own AppleScript banner, so one native
-success produces one visual notification. A failed, unavailable, unsupported, headless, or
-unproven route never receives the marker and preserves the legacy fallback.
+The native marker is an exact success contract. It is added after Herdr reports
+`status: "shown"`, or after an opted-in terminal write; the daemon then suppresses its
+own AppleScript banner, so each notification appears once. With terminal notifications
+off (the default), the daemon banner is the one surface, and its outcome is recorded in
+`/health` `visual`. Opting in trades that record for the terminal's own notification:
+a terminal that accepts the bytes but shows nothing (for example, its notification
+permission is off) means no notification, so turn it on only after checking your
+terminal shows one. A failed, unavailable, unsupported, headless, or unproven route
+preserves the daemon banner.
 
 Supported terminal protocols and limits:
 
@@ -103,7 +109,7 @@ Supported terminal protocols and limits:
 | --- | --- | --- |
 | Ghostty | OSC 777 | Requires Ghostty terminal identity. |
 | WezTerm | OSC 777 | Requires `TERM_PROGRAM_VERSION` as well as WezTerm identity. |
-| Kitty | OSC 99 | Recognized route; delivery counts as `shown` on a successful write, with no capability-query negotiation (verified live against Kitty 0.48.1). |
+| Kitty | OSC 99 | Recognized route; with terminal notifications on, a successful write counts as `shown`, with no capability-query negotiation (verified live against Kitty 0.48.1). |
 | iTerm2 | OSC 9 | Uses iTerm2 identity or `ITERM_SESSION_ID`; delivery is terminal-native but less structured than OSC 777/99. |
 | Alacritty | Unsupported | Echo deliberately refuses the route, even if another environment variable looks supported. |
 
@@ -120,15 +126,14 @@ tmux show-options -p -t "${TMUX_PANE:?}" -v allow-passthrough
 SSH or headless runs normally have no safe local TTY and therefore use the fallback path. Native
 delivery never focuses a pane or terminal: Kitty uses `a=-focus`, and the other protocols do
 not send focus actions. To inspect an adapter-level result, inspect its `NotifyResult.visual`
-value; it reports `shown` plus `route` (`herdr` or `terminal`) and, for terminal delivery, the
-terminal name. The daemon's `/health`, `~/Library/Logs/echo.log`, and the audio lifecycle and
+value; it reports `shown` for a confirmed Herdr delivery or an opted-in terminal
+write, plus `route` (`herdr` or `terminal`) and, for terminal delivery, the terminal name. The daemon's `/health`, `~/Library/Logs/echo.log`, and the audio lifecycle and
 voice-resolution logs remain the authoritative service diagnostics.
 
-When the fallback appears as a macOS notification from **Script Editor**, that is the daemon's
-final AppleScript route, not a WezTerm notification. It means the adapter did not establish a
-native-success marker for that request. Conversely, a native route that reports `shown` adds
-the exact marker and suppresses AppleScript, even if a host compositor or Herdr UI later fails to
-render the visual toast; that latter case is a host-display boundary, not duplicate Echo delivery.
+A macOS notification from **Script Editor** is the daemon's banner. Each notification
+shows once: the daemon banner by default, Herdr when it confirms `shown: true`, or the
+terminal when `ECHO_TERMINAL_NOTIFICATIONS` is on. If Herdr's UI then fails to render the
+toast, that is a host-display boundary, not duplicate Echo delivery.
 For focused WezTerm diagnostics, `notification_handling="AlwaysShow"` can be supplied as a
 temporary command-line override. Do not change the user's global WezTerm configuration merely
 to make an acceptance screenshot pass.
@@ -347,7 +352,14 @@ cli/echo replay 3    # last three, oldest first
 Returns `status`, `port`, `activeProvider` (= `defaultProvider`), `fallbackOrder`, provider
 status, `macos_fallback_voice`, pronunciation rule count, emotional preset count, live
 `play_queue` (`{depth, in_flight_ms, stalled}` - backlog, how long the current line has
-been playing (null when idle), and whether the consumer has outlived its own watchdog), live
+been playing (null when idle), and whether the consumer has outlived its own watchdog),
+`banner` (`{enabled}` - see [`POST /banner`](#post-banner)),
+`feedback` (`{enabled}` - see [`POST /feedback`](#post-feedback)),
+`visual` (`{route, outcome, at}` | `null` - the most recent banner attempt;
+`route` is `osascript` or `native`, `outcome` is `posted`, `failed`, `spawn-error`,
+`skipped`, or `disabled` (banners are off); `posted` means `osascript` exited 0, not that Notification Center
+displayed it; `skipped` means the request carried `visual_delivery: "native"` so the
+daemon did not try; `null` until the first accepted notification), live
 `circuit_breakers` state (per-provider `open`/`failures`, plus `threshold` and
 `reset_after_ms`), the current mute state (`mute: {muted, muted_until, scope, resume?}` - `muted` is the speaker flag; `scope` is `tts` | `mic` | `all`; `resume` is the standing mute a snooze returns to), the output mode (`mode`: `speech` | `sounds` | `silent`), the capture
 guard (`capture_guard: {path, state}` - the resolved recording-state file and its current

@@ -10,6 +10,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { createConnection, type Socket } from "node:net";
 import { isatty } from "node:tty";
+import { loadEchoConfiguration, parseEchoBoolean } from "./echo-env";
 
 const ESC = "\x1b";
 const ST = `${ESC}\\`;
@@ -39,6 +40,11 @@ export interface HerdrShowResult {
 
 export interface TerminalNotificationContext {
   env?: Record<string, string | undefined>;
+  /**
+   * Show notifications through the terminal (OSC) instead of the daemon's macOS
+   * banner. Unset reads ECHO_TERMINAL_NOTIFICATIONS from config.json (default off).
+   */
+  terminalNotifications?: boolean;
   writer?: NativeTerminalWriter;
   notificationId?: string;
   herdr?: {
@@ -314,6 +320,10 @@ async function tryTerminal(
   const writer = context.writer;
   if (!writer || writer.isTTY !== true) return { status: "unavailable", reason: "no-safe-tty", route: "terminal" };
 
+  const enabled = context.terminalNotifications
+    ?? parseEchoBoolean(loadEchoConfiguration().ECHO_TERMINAL_NOTIFICATIONS, false);
+  if (!enabled) return { status: "unavailable", reason: "terminal-notifications-off", route: "terminal" };
+
   const env = context.env ?? process.env;
   const terminal = detectTerminal(env);
   if (!terminal) return { status: "unavailable", reason: "unsupported-terminal", route: "terminal" };
@@ -339,6 +349,8 @@ async function tryTerminal(
     }
 
     await writer.write(sequence);
+    // The user opted the terminal in as the notification surface, so a write
+    // replaces the daemon banner: one notification, not two.
     return { status: "shown", route: "terminal", terminal };
   } catch (error) {
     return { status: "failed", reason: error instanceof Error ? error.message : String(error), route: "terminal" };
@@ -360,11 +372,10 @@ export async function tryNativeVisual(
     if (herdr.status === "shown") return herdr;
 
     const terminal = await tryTerminal(normalized, context);
-    if (terminal.status === "shown") return terminal;
-    return terminal.status === "failed" ? terminal : {
-      status: "unavailable",
-      reason: `${herdr.reason}; ${terminal.reason}`,
-    };
+    if (terminal.status === "unavailable") {
+        return { status: "unavailable", reason: `${herdr.reason}; ${terminal.reason}` };
+      }
+      return terminal;
   } finally {
     context.writer?.close?.();
   }

@@ -128,6 +128,8 @@ async function postNotification(
   }
 
   const shaped = withDetectedSpeakMode(payload);
+  // "shown" is Herdr's confirmed reply, or an opted-in terminal write
+  // (ECHO_TERMINAL_NOTIFICATIONS). Either replaces the daemon banner.
   const requestPayload = nativeResult?.status === "shown"
     ? { ...shaped, visual_delivery: "native" as const }
     : shaped;
