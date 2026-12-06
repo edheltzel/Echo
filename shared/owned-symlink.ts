@@ -1,5 +1,5 @@
 import { lstatSync, mkdirSync, readlinkSync, realpathSync, rmSync, symlinkSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 export type OwnedLinkKind = "current" | "create" | "replace";
 export type OwnedLinkPlan = {
@@ -59,4 +59,40 @@ export function ownedLinkLog(plan: OwnedLinkPlan, filename: string): string {
   if (plan.kind === "current") return `= ${filename} already current -> ${plan.source}`;
   if (plan.kind === "replace") return `~ ${filename} ${plan.target} -> ${plan.source}`;
   return `+ ${filename} -> ${plan.source}`;
+}
+
+export type LegacyLinkPlan = { destination: string; target: string };
+
+/** Plan removal of a pre-rename Echo symlink. Only a symlink whose target has the legacy spelling is ours to remove. */
+export function planLegacySymlinkPrune(
+  destination: string,
+  isLegacySpelling: (target: string) => boolean,
+): LegacyLinkPlan | null {
+  let stat: ReturnType<typeof lstatSync>;
+  try {
+    stat = lstatSync(destination);
+  } catch {
+    return null;
+  }
+  if (!stat.isSymbolicLink()) return null;
+  const target = readlinkSync(destination);
+  return isLegacySpelling(target) ? { destination, target } : null;
+}
+
+export function applyLegacySymlinkPrune(plan: LegacyLinkPlan | null): void {
+  if (plan !== null) rmSync(plan.destination);
+}
+
+export function legacyLinkLog(plan: LegacyLinkPlan, label: string = basename(plan.destination)): string {
+  return `- ${label} -> ${plan.target} (pre-rename Echo registration)`;
+}
+
+/** Pre-rename echo-* skill links for each ecko-* skill a host reconciler owns. */
+export function planLegacySkillPrunes(skillsDir: string, host: string, names: readonly string[]): LegacyLinkPlan[] {
+  return names.flatMap((name) => {
+    const legacy = name.replace(/^ecko-/, "echo-");
+    const spelling = new RegExp(`(^|/)adapters/${host}/skills/${legacy}/?$`);
+    const plan = planLegacySymlinkPrune(join(skillsDir, legacy), (target) => spelling.test(target));
+    return plan === null ? [] : [plan];
+  });
 }

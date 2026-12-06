@@ -234,11 +234,11 @@ claudecode_installed() {
 
 claudecode_commands_installed() {
   local entry target
-  for entry in "$CLAUDE_COMMANDS_DIR/ecko-voice.md" "$CLAUDE_COMMANDS_DIR/ecko-mute.md"; do
+  for entry in "$CLAUDE_COMMANDS_DIR"/ec[kh]o-voice.md "$CLAUDE_COMMANDS_DIR"/ec[kh]o-mute.md; do
     [ -L "$entry" ] || continue
     target="$(readlink "$entry" 2>/dev/null || true)"
     case "$target" in
-      */adapters/claudecode/commands/ecko-voice.md|*/adapters/claudecode/commands/ecko-mute.md) return 0 ;;
+      */adapters/claudecode/commands/ec[kh]o-voice.md|*/adapters/claudecode/commands/ec[kh]o-mute.md) return 0 ;;
     esac
   done
   return 1
@@ -258,7 +258,7 @@ pi_installed() {
 # even when its target is dead (a renamed clone), which is exactly the state
 # refresh-all must heal. Foreign entries never trigger detection.
 omp_installed() {
-  [ -L "$OMP_EXTENSIONS/ecko-voice" ]
+  [ -L "$OMP_EXTENSIONS/ecko-voice" ] || [ -L "$OMP_EXTENSIONS/echo-voice" ]
 }
 
 jcode_installed() {
@@ -272,10 +272,14 @@ jcode_installed() {
 # its target path is dead (a renamed clone), which is the state refresh-all heals.
 # Sibling files (fm-turn-end.json, etc.) never trigger detection.
 grok_installed() {
-  if [ -L "$GROK_HOOKS/ecko-voice.json" ] && [ ! -e "$GROK_HOOKS/ecko-voice.json" ]; then
-    return 0
-  fi
-  [ -f "$GROK_HOOKS/ecko-voice.json" ] && grep -qE 'adapters/grok/hook\.ts' "$GROK_HOOKS/ecko-voice.json"
+  local hook
+  for hook in "$GROK_HOOKS/ecko-voice.json" "$GROK_HOOKS/echo-voice.json"; do
+    if [ -L "$hook" ] && [ ! -e "$hook" ]; then
+      return 0
+    fi
+    [ -f "$hook" ] && grep -qE 'adapters/grok/hook\.ts' "$hook" && return 0
+  done
+  return 1
 }
 
 # Codex hooks live in a single hooks.json (project .codex/hooks.json or ~/.codex/hooks.json).
@@ -298,7 +302,8 @@ codex_installed() {
 }
 
 opencode_installed() {
-  [ -L "$OPENCODE_PLUGINS/ecko-voice.ts" ] || [ -L "$OPENCODE_COMMANDS/ecko-mute.md" ]
+  [ -L "$OPENCODE_PLUGINS/ecko-voice.ts" ] || [ -L "$OPENCODE_COMMANDS/ecko-mute.md" ] ||
+    [ -L "$OPENCODE_PLUGINS/echo-voice.ts" ] || [ -L "$OPENCODE_COMMANDS/echo-mute.md" ]
 }
 
 # Empryo hooks live in ~/.empryo/hooks.json (ECKO_EMPRYO_HOOKS_FILE overrides).

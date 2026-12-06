@@ -11,7 +11,14 @@ import {
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyOwnedSymlink, ownedLinkLog, planOwnedSymlink } from "@ecko/shared/owned-symlink.ts";
+import {
+  applyLegacySymlinkPrune,
+  applyOwnedSymlink,
+  legacyLinkLog,
+  ownedLinkLog,
+  planLegacySkillPrunes,
+  planOwnedSymlink,
+} from "@ecko/shared/owned-symlink.ts";
 
 const CHECK_ONLY = process.argv.includes("--check");
 const CONFIG_PATH = process.env.JCODE_CONFIG_PATH
@@ -20,7 +27,7 @@ const HOOK_PATH = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "ho
 const HOOK_COMMAND = `'${HOOK_PATH.replaceAll("'", `'\\''`)}'`;
 const HOOK_KEYS = ["turn_end", "session_start"] as const;
 const ECKO_HOOK_SPELLING = /(^|\/)adapters\/jcode\/hook\.ts$/;
-const OWNERSHIP_MARKER = "@ecko/jcode-adapter";
+const OWNERSHIP_MARKERS = new Set(["@ecko/jcode-adapter", "@echo/jcode-adapter"]);
 const HOOKS_HEADER_RE = /^\s*\[(?:hooks|"hooks"|'hooks')\]\s*(?:#.*)?$/;
 const ANY_HEADER_RE = /^\s*\[\[?[^\]]+\]\]?\s*(?:#.*)?$/;
 
@@ -95,7 +102,7 @@ function singleProgram(command: string): string | null {
 function isEckoJcodePackage(dir: string): boolean {
   try {
     const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { name?: unknown };
-    return pkg?.name === OWNERSHIP_MARKER;
+    return typeof pkg?.name === "string" && OWNERSHIP_MARKERS.has(pkg.name);
   } catch {
     return false;
   }
@@ -269,7 +276,8 @@ const result = reconcileText(input);
 // beside config.toml, so a test that only sets JCODE_CONFIG_PATH never writes to the real ~/.jcode.
 const SKILLS_DIR = join(dirname(CONFIG_PATH), "skills");
 const ADAPTER_DIR = dirname(fileURLToPath(import.meta.url));
-const skillPlans = (["ecko-mute", "ecko-mode"] as const).map((name) => {
+const skillNames = ["ecko-mute", "ecko-mode"] as const;
+const skillPlans = skillNames.map((name) => {
   const sourceDir = join(ADAPTER_DIR, "skills", name);
   let source: string;
   try {
@@ -286,7 +294,9 @@ const skillPlans = (["ecko-mute", "ecko-mode"] as const).map((name) => {
   result.log.push(ownedLinkLog(plan, `skills/${name}`));
   return plan;
 });
-const changed = result.changed || skillPlans.some((plan) => plan.kind !== "current");
+const legacySkills = planLegacySkillPrunes(SKILLS_DIR, "jcode", skillNames);
+for (const plan of legacySkills) result.log.push(legacyLinkLog(plan, `skills/${plan.destination.split("/").pop()}`));
+const changed = result.changed || skillPlans.some((plan) => plan.kind !== "current") || legacySkills.length > 0;
 
 if (CHECK_ONLY) {
   console.log([...result.log, changed ? "✓ preflight passed — Jcode registration would be updated" : "✓ preflight passed — Jcode registration already current"].join("\n"));
@@ -300,4 +310,5 @@ if (result.changed) {
   renameSync(temporary, destination);
 }
 for (const plan of skillPlans) applyOwnedSymlink(plan);
+for (const plan of legacySkills) applyLegacySymlinkPrune(plan);
 console.log([...result.log, `✓ Jcode hook and mute/mode registration ${changed ? "updated" : "already current"}`].join("\n"));

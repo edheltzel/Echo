@@ -20,17 +20,26 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyOwnedSymlink, ownedLinkLog, planOwnedSymlink } from "@ecko/shared/owned-symlink.ts";
+import {
+  applyLegacySymlinkPrune,
+  applyOwnedSymlink,
+  legacyLinkLog,
+  ownedLinkLog,
+  planLegacySkillPrunes,
+  planOwnedSymlink,
+} from "@ecko/shared/owned-symlink.ts";
 
 const CHECK_ONLY = process.argv.includes("--check");
 const ADAPTER_DIR = dirname(fileURLToPath(import.meta.url));
 const HOOK_ENTRY = join(ADAPTER_DIR, "hook.ts");
 const OWNED_FILENAME = "ecko-voice.json";
+const LEGACY_FILENAME = "echo-voice.json";
 
 function fatal(message: string): never {
   console.error(`FATAL: ${message}`);
@@ -144,11 +153,24 @@ if (existingText !== null) {
   log.push(`+ ${OWNED_FILENAME} → ${canonical}`);
 }
 
+// The pre-rename hook file is ours only while it still registers this adapter.
+const legacyPath = join(hooksDir, LEGACY_FILENAME);
+let legacyHook = false;
+try {
+  legacyHook = lstatSync(legacyPath).isFile() && looksLikeEckoGrokHook(readFileSync(legacyPath, "utf8"));
+} catch {
+  legacyHook = false;
+}
+if (legacyHook) {
+  changed = true;
+  log.push(`- ${LEGACY_FILENAME} (pre-rename Echo registration)`);
+}
+
 // Never prune sibling files. Only report that we leave them alone when present
 // (helps operators and the foreign-file preservation test prove non-mutation).
 if (existsSync(hooksDir)) {
   try {
-    const siblings = readdirSync(hooksDir).filter((name) => name !== OWNED_FILENAME);
+    const siblings = readdirSync(hooksDir).filter((name) => name !== OWNED_FILENAME && !(legacyHook && name === LEGACY_FILENAME));
     if (siblings.length > 0) {
       log.push(`= leaving ${siblings.length} non-Ecko hook file(s) untouched`);
     }
@@ -176,6 +198,9 @@ const skills = skillNames.map((name) => {
   log.push(ownedLinkLog(plan, `skills/${name}`));
   return plan;
 });
+const legacySkills = planLegacySkillPrunes(skillsDir(), "grok", skillNames);
+for (const plan of legacySkills) log.push(legacyLinkLog(plan, `skills/${plan.destination.split("/").pop()}`));
+if (legacySkills.length > 0) changed = true;
 
 if (CHECK_ONLY) {
   console.log(
@@ -202,6 +227,8 @@ if (existingText === null || existingText !== desired.text) {
 }
 
 for (const plan of skills) applyOwnedSymlink(plan);
+for (const plan of legacySkills) applyLegacySymlinkPrune(plan);
+if (legacyHook) rmSync(legacyPath);
 
 console.log(
   [...log, `✓ Grok hook/mute/mode registration ${changed ? "updated" : "already current"}`].join("\n"),

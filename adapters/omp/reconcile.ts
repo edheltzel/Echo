@@ -28,9 +28,10 @@ import { fileURLToPath } from "node:url";
 const ADAPTER_DIR = dirname(fileURLToPath(import.meta.url));
 const EXTENSIONS_DIR = process.env.OMP_EXTENSIONS_DIR || join(homedir(), ".omp/agent/extensions");
 const LINK_NAME = "ecko-voice";
+const LEGACY_LINK_NAME = "echo-voice";
 // Both markers are Ecko-owned: the dedicated omp adapter and the pre-split shared
 // Pi adapter (migrated onto adapters/omp).
-const OWNERSHIP_MARKERS = new Set(["@ecko/omp-adapter", "@ecko/pi-adapter"]);
+const OWNERSHIP_MARKERS = new Set(["@ecko/omp-adapter", "@ecko/pi-adapter", "@echo/omp-adapter", "@echo/pi-adapter"]);
 const CHECK_ONLY = process.argv.includes("--check");
 
 const CANONICAL_DIR = realpathSync(ADAPTER_DIR);
@@ -104,14 +105,30 @@ if (linkStat) {
   log.push(`+ extensions += ${LINK_NAME} → ${CANONICAL_DIR}`);
 }
 
+// The pre-rename `echo-voice` link would load the adapter a second time. It is
+// pruned only when it provably belongs to Ecko, by the same test as above.
+const legacyLink = join(EXTENSIONS_DIR, LEGACY_LINK_NAME);
+let pruneLegacy = false;
+try {
+  if (lstatSync(legacyLink).isSymbolicLink()) {
+    const target = readlinkSync(legacyLink);
+    const real = resolveTarget(target);
+    pruneLegacy = isEckoCloneSpelling(target) && (real === null || isEckoAdapterPackage(real));
+    if (pruneLegacy) log.push(`- extensions -= ${LEGACY_LINK_NAME} → ${target} (pre-rename Echo registration)`);
+  }
+} catch {
+  pruneLegacy = false;
+}
+
 if (CHECK_ONLY) {
   // Exit 3 = changes pending (machine-checkable stale signal); 0 = already current.
-  const pending = op !== "none";
+  const pending = op !== "none" || pruneLegacy;
   log.push(pending ? "✓ preflight passed - omp registration would be updated" : "✓ preflight passed - omp registration already current");
   console.log(log.join("\n"));
   process.exit(pending ? 3 : 0);
 }
 
+if (pruneLegacy) rmSync(legacyLink);
 if (op !== "none") {
   if (op === "replace") rmSync(CANONICAL_LINK);
   mkdirSync(EXTENSIONS_DIR, { recursive: true });

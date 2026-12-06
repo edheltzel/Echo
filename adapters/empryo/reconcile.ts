@@ -15,7 +15,14 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFil
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyOwnedSymlink, ownedLinkLog, planOwnedSymlink } from "@ecko/shared/owned-symlink.ts";
+import {
+  applyLegacySymlinkPrune,
+  applyOwnedSymlink,
+  legacyLinkLog,
+  ownedLinkLog,
+  planLegacySkillPrunes,
+  planOwnedSymlink,
+} from "@ecko/shared/owned-symlink.ts";
 
 const CHECK_ONLY = process.argv.includes("--check");
 const ADAPTER_DIR = dirname(fileURLToPath(import.meta.url));
@@ -140,7 +147,8 @@ let changed = false;
 for (const { event, timeout } of EVENTS) changed = ensureEvent(root, event, command, timeout) || changed;
 changed = pruneStaleEcko(root, command) || changed;
 
-const skillPlans = (["ecko-mute", "ecko-mode"] as const).map((name) => {
+const skillNames = ["ecko-mute", "ecko-mode"] as const;
+const skillPlans = skillNames.map((name) => {
   const sourceDir = join(ADAPTER_DIR, "skills", name);
   let source: string;
   try {
@@ -155,8 +163,12 @@ const skillPlans = (["ecko-mute", "ecko-mode"] as const).map((name) => {
     fatal,
   });
 });
-const skillsChanged = skillPlans.some((plan) => plan.kind !== "current");
-const skillLog = skillPlans.map((plan) => ownedLinkLog(plan, `skills/${plan.destination.split("/").pop()}`));
+const legacySkills = planLegacySkillPrunes(skillsDir(), "empryo", skillNames);
+const skillsChanged = skillPlans.some((plan) => plan.kind !== "current") || legacySkills.length > 0;
+const skillLog = [
+  ...skillPlans.map((plan) => ownedLinkLog(plan, `skills/${plan.destination.split("/").pop()}`)),
+  ...legacySkills.map((plan) => legacyLinkLog(plan, `skills/${plan.destination.split("/").pop()}`)),
+];
 
 if (CHECK_ONLY) {
   if (changed || skillsChanged) {
@@ -168,6 +180,7 @@ if (CHECK_ONLY) {
 }
 
 for (const plan of skillPlans) applyOwnedSymlink(plan);
+for (const plan of legacySkills) applyLegacySymlinkPrune(plan);
 console.log(skillLog.join("\n"));
 
 if (changed) {

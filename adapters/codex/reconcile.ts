@@ -19,7 +19,14 @@ import {
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyOwnedSymlink, ownedLinkLog, planOwnedSymlink } from "@ecko/shared/owned-symlink.ts";
+import {
+  applyLegacySymlinkPrune,
+  applyOwnedSymlink,
+  legacyLinkLog,
+  ownedLinkLog,
+  planLegacySkillPrunes,
+  planOwnedSymlink,
+} from "@ecko/shared/owned-symlink.ts";
 
 const CHECK_ONLY = process.argv.includes("--check");
 const ADAPTER_DIR = dirname(fileURLToPath(import.meta.url));
@@ -167,7 +174,9 @@ const skills = skillNames.map((name) => {
   log.push(ownedLinkLog(plan, `skills/${name}`));
   return plan;
 });
-const changed = hooksChanged || skills.some((plan) => plan.kind !== "current");
+const legacySkills = planLegacySkillPrunes(skillsDir(), "codex", skillNames);
+for (const plan of legacySkills) log.push(legacyLinkLog(plan, `skills/${plan.destination.split("/").pop()}`));
+const changed = hooksChanged || skills.some((plan) => plan.kind !== "current") || legacySkills.length > 0;
 
 if (CHECK_ONLY) {
   if (changed) {
@@ -190,4 +199,5 @@ if (hooksChanged) {
 }
 
 for (const plan of skills) applyOwnedSymlink(plan);
+for (const plan of legacySkills) applyLegacySymlinkPrune(plan);
 for (const line of log) console.log(line);

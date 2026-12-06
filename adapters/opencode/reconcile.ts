@@ -14,7 +14,14 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSON5 } from "bun";
-import { applyOwnedSymlink, ownedLinkLog, planOwnedSymlink } from "@ecko/shared/owned-symlink.ts";
+import {
+  applyLegacySymlinkPrune,
+  applyOwnedSymlink,
+  legacyLinkLog,
+  ownedLinkLog,
+  planLegacySymlinkPrune,
+  planOwnedSymlink,
+} from "@ecko/shared/owned-symlink.ts";
 import { openCodeGlobalConfigPaths, resolveOpenCodePluginsDir } from "./config-path.ts";
 
 const CHECK_ONLY = process.argv.includes("--check");
@@ -67,6 +74,15 @@ const links = [
   commandLink("ecko-mode.md"),
 ];
 
+// Pre-rename links: a leftover plugins/echo-voice.ts would load the plugin a second time.
+const legacyLinks = [
+  planLegacySymlinkPrune(join(resolveOpenCodePluginsDir(), "echo-voice.ts"), (target) => ECKO_PLUGIN_RE.test(target)),
+  ...(["echo-mute.md", "echo-mode.md"] as const).map((filename) => {
+    const rel = `adapters/opencode/commands/${filename}`;
+    return planLegacySymlinkPrune(join(commandsDir(), filename), (target) => target === rel || target.endsWith(`/${rel}`));
+  }),
+].filter((plan) => plan !== null);
+
 // Config `"plugin"` entries that load Ecko's plugin.ts: any clone, `file://` or bare
 // path, and OpenCode's tuple form `[spec, options]`.
 function eckoPluginSpec(entry: unknown): string | null {
@@ -117,8 +133,12 @@ if (staleSpecs.length > 0) {
   }
 }
 
-const changed = links.some(({ plan }) => plan.kind !== "current") || staleSpecs.length > 0;
-const log = [...links.map(({ plan, filename }) => ownedLinkLog(plan, filename)), ...configLog];
+const changed = links.some(({ plan }) => plan.kind !== "current") || staleSpecs.length > 0 || legacyLinks.length > 0;
+const log = [
+  ...links.map(({ plan, filename }) => ownedLinkLog(plan, filename)),
+  ...legacyLinks.map((plan) => legacyLinkLog(plan)),
+  ...configLog,
+];
 for (const spec of staleSpecs) log.push(`- ${configPath} "plugin" -= ${spec} (duplicate of ecko-voice.ts)`);
 
 if (CHECK_ONLY) {
@@ -143,6 +163,7 @@ if (staleSpecs.length > 0) {
   log.push(`OpenCode config pruned (backup: ${backup})`);
 }
 // Prune first: if the config write fails, no new symlink sits beside the old entry.
+for (const plan of legacyLinks) applyLegacySymlinkPrune(plan);
 for (const { plan } of links) applyOwnedSymlink(plan);
 log.push(`OpenCode registration ${changed ? "updated" : "already current"}`);
 console.log(log.join("\n"));
