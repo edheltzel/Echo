@@ -1,5 +1,5 @@
 # Generates public/og.png (1200x630) in the GAP/DoSkills family style.
-# Echo stand-in accent #f472b6 (rose). TODO(echo-brief): override when the brief picks the accent.
+# Ecko stand-in accent #f472b6 (rose). TODO(ecko-brief): override when the brief picks the accent.
 import math, random
 from PIL import Image, ImageDraw, ImageFont
 W, H = 1200, 630
@@ -39,10 +39,10 @@ d.ellipse([mx-55, my-55, mx+55, my+55], fill=ACC)
 d.ellipse([mx-17, my-17, mx+17, my+17], fill=BG)
 # Copy
 ft = geist(68, 600)
-d.text((72, 228), 'Echo:', font=ft, fill=ACC)
-w = d.textlength('Echo: ', font=ft)
+d.text((72, 228), 'Ecko:', font=ft, fill=ACC)
+w = d.textlength('Ecko: ', font=ft)
 d.text((72 + w, 228), 'Voice for', font=ft, fill=TEXT)
 d.text((72, 312), 'Coding Agents', font=ft, fill=TEXT)
 d.text((72, 420), 'Hear when an agent finishes or needs you.', font=geist(28, 400), fill=T2)
-d.text((72, 568), 'echo.edheltzel.codes', font=ImageFont.truetype(M, 20), fill=T2)
+d.text((72, 568), 'ecko.edheltzel.codes', font=ImageFont.truetype(M, 20), fill=T2)
 img.save('public/og.png', optimize=True)

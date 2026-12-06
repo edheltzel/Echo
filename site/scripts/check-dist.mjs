@@ -9,8 +9,8 @@ import path from 'node:path';
 
 const dist = path.resolve('dist');
 const repoRoot = path.resolve('..');
-const repoPrefix = /^https:\/\/github\.com\/edheltzel\/Echo\/(?:blob|tree|edit)\/(?:master|dev)\/([^#?]+)/;
-const origin = 'https://echo.edheltzel.codes';
+const repoPrefix = /^https:\/\/github\.com\/edheltzel\/Ecko\/(?:blob|tree|edit)\/(?:master|dev)\/([^#?]+)/;
+const origin = 'https://ecko.edheltzel.codes';
 
 if (!fs.existsSync(path.join(dist, 'index.html'))) {
   console.error('dist/index.html is missing. Run npm run build first.');
@@ -95,7 +95,7 @@ for (const page of walk(dist)) {
 
 // The Markdown alternates (View as Markdown, Copy page) leave the site, so every
 // link and image in them must fetch on its own: a built page, or a repo file on GitHub.
-const rawPrefix = /^https:\/\/raw\.githubusercontent\.com\/edheltzel\/Echo\/master\/([^#?]+)/;
+const rawPrefix = /^https:\/\/raw\.githubusercontent\.com\/edheltzel\/Ecko\/master\/([^#?]+)/;
 const markdownFiles = walk(dist, '.md');
 for (const doc of markdownFiles) {
   const pagePath = '/' + path.relative(dist, doc).split(path.sep).join('/').replace(/index\.md$/, '');

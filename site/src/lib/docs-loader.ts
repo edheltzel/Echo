@@ -8,7 +8,7 @@ import { rewriteLinks } from "./markdown-links";
 import { pages, repoBranch, repoDir, repoUrl, urlForFile } from "../docs";
 
 /**
- * Loads the published Markdown files from the Echo repository as they are on disk.
+ * Loads the published Markdown files from the Ecko repository as they are on disk.
  *
  * - The first `# ` heading becomes the page title. It and anything above it
  *   (the README's ASCII banner) leave the body, so the layout renders the title once.
@@ -16,9 +16,9 @@ import { pages, repoBranch, repoDir, repoUrl, urlForFile } from "../docs";
  *   its site URL, and a link to any other repo file becomes that file on GitHub.
  * - Relative images stay relative, so Astro bundles them from the repository.
  */
-export function echoDocsLoader(): Loader {
+export function eckoDocsLoader(): Loader {
   return {
-    name: "echo-docs",
+    name: "ecko-docs",
     async load(context: LoaderContext) {
       const root = fileURLToPath(context.config.root);
       const repoRoot = path.resolve(root, repoDir);
@@ -42,7 +42,7 @@ export function echoDocsLoader(): Loader {
           const abs = path.join(repoRoot, page.file);
           const source = await fs.readFile(abs, "utf8");
           const { title: sourceTitle, body } = splitTitle(source, page.file);
-          const title = page.id === "index" ? "Echo docs" : sourceTitle;
+          const title = page.id === "index" ? "Ecko docs" : sourceTitle;
           // HTML keeps relative images so Astro bundles them; the Markdown alternate
           // (View as Markdown, llms-full.txt) needs a URL that fetches on its own.
           const forHtml = rewriteLinks(body, (target, image) =>

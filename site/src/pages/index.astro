@@ -7,13 +7,13 @@ import '../styles/landing/landing.css';
 
 const steps = [
   { name: 'Agent finishes', text: 'The host adapter catches the turn end and POSTs the completion line.' },
-  { name: 'Echo speaks', text: 'The local daemon speaks the line so you hear it without watching the terminal.' },
+  { name: 'Ecko speaks', text: 'The local daemon speaks the line so you hear it without watching the terminal.' },
   { name: 'Needs you', text: 'Supported hosts announce approvals and waits once. Mute is machine-wide, not per session.' },
 ];
 const starts = [
-  { title: 'Get started', text: 'Install, then hear Hello from Echo in about two minutes.', href: installHref },
+  { title: 'Get started', text: 'Install, then hear Hello from Ecko in about two minutes.', href: installHref },
   { title: 'Docs', text: 'Install guides, voices, mute, and the full reference.', href: docsHref },
-  { title: 'Notifications (text-to-speech)', text: 'Echo talks to you when a turn ends or an agent needs you.', href: '/docs/notifications/' },
+  { title: 'Notifications (text-to-speech)', text: 'Ecko talks to you when a turn ends or an agent needs you.', href: '/docs/notifications/' },
   { title: 'Voice ask (speech-to-text)', text: 'An agent asks one question out loud; your reply comes back as text, transcribed on your Mac.', href: '/docs/speech-to-text/' },
 ];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -37,7 +37,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
         </header>
         <div class="copy" id="install">
           <h1>Hear your agents.<br /><span class="l2">Install</span> <span class="l3">once.</span></h1>
-          <p class="sub">Echo speaks when a coding agent finishes its turn or is waiting on you. One local daemon on your Mac.</p>
+          <p class="sub">Ecko speaks when a coding agent finishes its turn or is waiting on you. One local daemon on your Mac.</p>
           <div class="console">
             <div class="crow"><span class="lab"><b>1</b> Install</span><Cmd command={installCommand} /></div>
           </div>
@@ -50,8 +50,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
       <div class="wrap">
         <section id="how" aria-labelledby="how-title">
           <div class="lhead">
-            <h2 id="how-title">How Echo works. <span>Three steps.</span></h2>
-            <p class="lead">Agent finishes, Echo speaks, or the host needs you.</p>
+            <h2 id="how-title">How Ecko works. <span>Three steps.</span></h2>
+            <p class="lead">Agent finishes, Ecko speaks, or the host needs you.</p>
             <p class="lead">Works with Claude Code, Codex, Pi, oh-my-pi, OpenCode, Jcode, Grok, Empryo, or any curl.</p>
           </div>
           <div class="flow flow3">
@@ -85,7 +85,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
       </div>
     </main>
     <footer class="base">
-      <span>Echo is built by Ed Heltzel. Work in progress.</span>
+      <span>Ecko is built by Ed Heltzel. Work in progress.</span>
       <nav aria-label="Footer"><a href={docsHref}>Docs</a><a href={repoHref}>GitHub</a></nav>
     </footer>
   </div>

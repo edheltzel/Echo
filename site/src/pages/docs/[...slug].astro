@@ -12,9 +12,9 @@ import {
 } from "@cloudflare/nimbus-docs/runtime";
 import { editBranch, repoUrl } from "../../docs";
 
-export const getStaticPaths = getCollectionStaticPaths("echo");
+export const getStaticPaths = getCollectionStaticPaths("ecko");
 
-const page = await getCollectionPage(Astro, "echo");
+const page = await getCollectionPage(Astro, "ecko");
 if (page instanceof Response) return page;
 const { entry, Content, headings, markdownUrl, ogImageUrl } = page;
 

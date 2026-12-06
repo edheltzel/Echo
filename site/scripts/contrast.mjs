@@ -70,7 +70,7 @@ try {
         const context = await browser.newContext({ colorScheme: system, javaScriptEnabled, reducedMotion: 'reduce',
           viewport: { width: 1280, height: 800 },
           storageState: { cookies: [], origins: [{ origin: base,
-            localStorage: saved ? [{ name: 'echo-theme', value: saved }] : [] }] } });
+            localStorage: saved ? [{ name: 'ecko-theme', value: saved }] : [] }] } });
         try {
           const page = await context.newPage();
           await page.goto(base, { waitUntil: 'load' });

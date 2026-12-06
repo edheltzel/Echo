@@ -1,7 +1,7 @@
 export {};
 
 const root = document.documentElement;
-const storageKey = 'echo-theme';
+const storageKey = 'ecko-theme';
 
 function aria(pref: string) {
   const follows = pref === 'auto' ? ' (follows system)' : '';

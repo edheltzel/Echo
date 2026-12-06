@@ -4,7 +4,7 @@
 
 ## Purpose
 
-The public site at https://echo.edheltzel.codes: the landing page at `/` and the docs at `/docs/`,
+The public site at https://ecko.edheltzel.codes: the landing page at `/` and the docs at `/docs/`,
 one static [Nimbus](https://nimbus-docs.com) (Astro) build. Migrated from `edheltzel/echo-site`.
 
 ## Ownership
@@ -32,7 +32,7 @@ one static [Nimbus](https://nimbus-docs.com) (Astro) build. Migrated from `edhel
 
 ## Local Contracts
 
-- Tooling is isolated from Echo's runtime: npm with `site/package-lock.json`, Node `>=22.12`
+- Tooling is isolated from Ecko's runtime: npm with `site/package-lock.json`, Node `>=22.12`
   (`.node-version` pins the Pages build), exact dependency pins. Never add site dependencies,
   scripts, or tests to the root `package.json`, `bun.lock`, `tsconfig.json`, or `verify.yml`;
   never import `core/`, `shared/`, `converse/`, or `adapters/` from the site. `site/` is not a Bun
@@ -44,14 +44,14 @@ one static [Nimbus](https://nimbus-docs.com) (Astro) build. Migrated from `edhel
 - Docs stay GitHub-friendly: no frontmatter, relative links, one `#` title. The loader adapts
   them; never add site-only syntax to the Markdown.
 - A page's URL is its `id` in `src/docs.ts`. Renaming one needs a `public/_redirects` entry.
-- Theme choice is shared across landing and docs through `localStorage["echo-theme"]`.
+- Theme choice is shared across landing and docs through `localStorage["ecko-theme"]`.
 
 ## Work Guidance
 
 - Upgrade Nimbus with `npx nimbus-docs migrate --dry-run --diff`, then `migrate --yes`; take
   starter fixes with `npx nimbus-docs outdated` and `diff <file>`. Keep `nimbus.json` committed and
   never edit it by hand.
-- Cloudflare Pages project `echo` (`echo-dud.pages.dev`) builds this folder from `master` when
+- Cloudflare Pages project `echo` (`echo-dud.pages.dev`; Pages projects cannot be renamed) builds this folder from `master` when
   `site/*`, `docs/*`, `README.md`, or `SECURITY.md` change: root directory `site`, build command
   `npm run build`, output directory `dist`, `NODE_VERSION` and `SITE_URL` set on the project.
   It replaces the `echo-site` project, which built from `edheltzel/echo-site`.
