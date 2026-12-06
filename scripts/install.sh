@@ -5,7 +5,13 @@ SERVICE_NAME="com.ecko"
 # Former labels for this service. A reinstall unloads + quarantines each so a
 # running legacy service migrates cleanly onto com.ecko. com.pai.voice-server is
 # the original PAI-named service; com.atlas.voicesystem is the prior "Atlas" name.
-LEGACY_SERVICE_NAMES=("com.pai.voice-server" "com.atlas.voicesystem")
+LEGACY_SERVICE_NAMES=("com.pai.voice-server" "com.atlas.voicesystem" "com.echo")
+# Pre-rename Echo locations. The installer copies config and state across (the
+# config dir is kept) and removes the old application-support dir only after
+# com.ecko answers /health.
+LEGACY_CONFIG_DIR="$HOME/.config/echo"
+LEGACY_SUPPORT_DIR="$HOME/Library/Application Support/echo"
+SUPPORT_DIR="$HOME/Library/Application Support/ecko"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 PLIST_PATH="$HOME/Library/LaunchAgents/${SERVICE_NAME}.plist"
@@ -341,6 +347,35 @@ link_workspace() {
 # health probe on :3246. Reporting, non-destructive scope, and the
 # ELEVENLABS_API_KEY carve-out live in the script; re-source ecko-port.sh after
 # it so ECKO_PORT reflects a freshly migrated value.
+# Echo kept its config in ~/.config/echo. Copy it to ~/.config/ecko once, before
+# anything resolves config, and keep the original; ECHO_* keys in the copy are
+# renamed by migrate-config.ts below.
+migrate_echo_config_dir() {
+  local current="$HOME/.config/ecko"
+  [ -d "$LEGACY_CONFIG_DIR" ] && [ ! -e "$current" ] || return 0
+  echo "> Copying $LEGACY_CONFIG_DIR to $current (the original stays in place)"
+  mkdir -p "$(dirname "$current")"
+  cp -Rp "$LEGACY_CONFIG_DIR" "$current"
+}
+
+# Runtime state (mute, output mode, banner, feedback) lives beside the payload.
+# Carry each file the new daemon has not written yet, so a snooze or a chosen
+# mode survives the rename. The old payload, staged source and menu app are not
+# state and stay behind until retire_legacy_support removes the old dir.
+migrate_echo_state() {
+  [ -d "$LEGACY_SUPPORT_DIR" ] || return 0
+  local entry name
+  mkdir -p "$SUPPORT_DIR"
+  for entry in "$LEGACY_SUPPORT_DIR"/* "$LEGACY_SUPPORT_DIR"/.[!.]*; do
+    [ -e "$entry" ] || continue
+    name="$(basename "$entry")"
+    case "$name" in payload|source|source.*|EchoMenu.app) continue ;; esac
+    [ -e "$SUPPORT_DIR/$name" ] && continue
+    echo "> Carrying Echo state $name into $SUPPORT_DIR"
+    cp -Rp "$entry" "$SUPPORT_DIR/$name"
+  done
+}
+
 migrate_legacy_config() {
   bun run "$REPO_ROOT/scripts/migrate-config.ts"
   # shellcheck source=scripts/ecko-port.sh
@@ -353,6 +388,8 @@ preflight() {
     exit 1
   fi
 
+  migrate_echo_config_dir
+  migrate_echo_state
   migrate_legacy_config
   link_workspace
 
@@ -526,6 +563,14 @@ migrate_legacy_service() {
     fi
     if [ "$migrated" -eq 1 ]; then MIGRATED_LEGACY+=("$legacy"); fi
   done
+}
+
+# After com.ecko answers /health, remove the old dir (payload and staged source).
+retire_legacy_support() {
+  if [ -d "$LEGACY_SUPPORT_DIR" ]; then
+    echo "> Removing the pre-rename Echo payload: $LEGACY_SUPPORT_DIR"
+    rm -rf "$LEGACY_SUPPORT_DIR"
+  fi
 }
 
 # Returns non-zero (never exits) so the caller can roll the payload back first.
@@ -788,6 +833,18 @@ check_installation() {
     printf '      = no %s — core not installed\n' "$PLIST_PATH"
   fi
 
+  local legacy_item
+  for legacy_item in "$HOME/Library/LaunchAgents/com.echo.plist" "$LEGACY_SUPPORT_DIR"; do
+    if [ -e "$legacy_item" ]; then
+      printf '      STALE pre-rename Echo install: %s (install migrates it)\n' "$legacy_item"
+      stale=1
+    fi
+  done
+  if [ -d "$LEGACY_CONFIG_DIR" ] && [ ! -e "$HOME/.config/ecko" ]; then
+    printf '      STALE %s not yet copied to %s (install copies it)\n' "$LEGACY_CONFIG_DIR" "$HOME/.config/ecko"
+    stale=1
+  fi
+
   # --check is read-only and always reports: a failing adapter check must not
   # abort the remaining checks. Adapter --check exits 3 when changes are pending.
   local show_claude=0 claude_hooks=0 claude_commands=0
@@ -999,6 +1056,7 @@ if ! reload_core_service; then
   exit 1
 fi
 discard_rollback_copy
+retire_legacy_support
 install_adapter
 refresh_installed_adapters
 print_migration_summary

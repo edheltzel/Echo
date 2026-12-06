@@ -913,6 +913,89 @@ exit 0
     }
   });
 
+  test("migrates an Echo install: com.echo quarantined, config copied, state carried, old dir removed", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-install-echo-migration-"));
+    try {
+      const home = join(root, "home");
+      const bin = join(root, "bin");
+      const state = join(root, "state");
+      const launchAgents = join(home, "Library/LaunchAgents");
+      const oldSupport = join(home, "Library/Application Support/echo");
+      const newSupport = join(home, "Library/Application Support/ecko");
+      const launchctlLog = join(root, "launchctl.log");
+      for (const dir of [bin, state, launchAgents, join(oldSupport, "payload/current/core"), join(home, ".config/echo")]) {
+        mkdirSync(dir, { recursive: true });
+      }
+      writeFileSync(join(launchAgents, "com.echo.plist"), "legacy-echo");
+      writeFileSync(join(oldSupport, "mute.json"), '{"muted":true}');
+      writeFileSync(join(oldSupport, "mode.json"), '{"mode":"sounds"}');
+      writeFileSync(join(home, ".config/echo/config.json"), '{"ECHO_VOICE_TITLE":"Kept"}');
+      writeFileSync(join(state, "echo-loaded"), "1");
+
+      writeExecutable(join(bin, "bun"), "#!/bin/bash\nexit 0\n");
+      writeExecutable(join(bin, "curl"), "#!/bin/bash\nexit 0\n");
+      writeExecutable(join(bin, "launchctl"), `#!/bin/bash
+echo "$@" >> ${JSON.stringify(launchctlLog)}
+case "$1" in
+  list)
+    [ -f ${JSON.stringify(join(state, "ecko-loaded"))} ] && echo "111 0 com.ecko"
+    [ -f ${JSON.stringify(join(state, "echo-loaded"))} ] && echo "222 0 com.echo"
+    ;;
+  unload)
+    case "$2" in
+      *com.echo.plist) rm -f ${JSON.stringify(join(state, "echo-loaded"))} ;;
+    esac
+    ;;
+  load) touch ${JSON.stringify(join(state, "ecko-loaded"))} ;;
+esac
+exit 0
+`);
+
+      const result = await runInstall(["--adapter", "none"], { HOME: home, PATH: `${bin}:/bin:/usr/bin:/usr/sbin:/sbin` });
+      expect(result.exitCode).toBe(0);
+
+      const agents = readdirSync(launchAgents);
+      expect(agents).toContain("com.ecko.plist");
+      expect(agents).not.toContain("com.echo.plist");
+      expect(agents.some((name) => name.startsWith("com.echo.plist.migrated-"))).toBe(true);
+
+      expect(readFileSync(join(home, ".config/ecko/config.json"), "utf8")).toBe('{"ECHO_VOICE_TITLE":"Kept"}');
+      expect(existsSync(join(home, ".config/echo/config.json"))).toBe(true);
+
+      expect(readFileSync(join(newSupport, "mute.json"), "utf8")).toBe('{"muted":true}');
+      expect(readFileSync(join(newSupport, "mode.json"), "utf8")).toBe('{"mode":"sounds"}');
+      expect(existsSync(join(newSupport, "payload/current"))).toBe(true);
+      expect(existsSync(oldSupport)).toBe(false);
+
+      const log = readFileSync(launchctlLog, "utf8");
+      expect(log.indexOf("unload")).toBeLessThan(log.lastIndexOf("load "));
+      expect(result.stdout).toContain("Migrated com.echo onto com.ecko");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, INSTALL_TIMEOUT_MS);
+
+  test("a failed reload keeps the old Echo dir so nothing is lost", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-install-echo-unhealthy-"));
+    try {
+      const home = join(root, "home");
+      const bin = join(root, "bin");
+      const oldSupport = join(home, "Library/Application Support/echo");
+      mkdirSync(join(oldSupport, "payload"), { recursive: true });
+      mkdirSync(bin, { recursive: true });
+      writeExecutable(join(bin, "bun"), "#!/bin/bash\nexit 0\n");
+      writeExecutable(join(bin, "curl"), "#!/bin/bash\nexit 7\n");
+      writeExecutable(join(bin, "lsof"), "#!/bin/bash\nexit 1\n");
+      writeExecutable(join(bin, "launchctl"), `#!/bin/bash\ncase "$1" in list) echo "111 0 com.ecko" ;; esac\nexit 0\n`);
+
+      const result = await runInstall(["--adapter", "none"], { HOME: home, PATH: `${bin}:/bin:/usr/bin:/usr/sbin:/sbin` });
+      expect(result.exitCode).toBe(1);
+      expect(existsSync(join(oldSupport, "payload"))).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, INSTALL_TIMEOUT_MS);
+
   test("an install with nothing to migrate succeeds and prints no migration summary", async () => {
     const root = mkdtempSync(join(tmpdir(), "ecko-install-no-legacy-"));
     try {
