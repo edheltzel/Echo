@@ -52,6 +52,71 @@ cli/ecko feedback on   # speech mode plays the notification sound before speakin
 
 Both are global and survive restarts. Voice ask and `cli/ecko replay` still speak in silent mode.
 
+## Menu bar
+
+```bash
+cli/ecko menubar install     # build, install, and start at login (needs the Swift toolchain)
+cli/ecko menubar status
+cli/ecko menubar uninstall
+```
+
+The menu bar app is a client of the daemon. Every switch calls an endpoint the CLI also calls,
+and the menu follows changes made anywhere else (dashboard, CLI, another session) as they
+happen, through [`GET /events`](http-api.md#get-events).
+
+| Normal | Voice muted | Snoozed | Ecko not answering |
+| --- | --- | --- | --- |
+| ![Ecko menu: the Ecko switch on with a green dot and the status On, then switches for Notifications, Audio, Text-to-speech, Audio feedback, Voice-ask microphone, and Snooze 30 minutes](assets/screenshots/menubar.png) | ![Ecko menu with an orange dot, the status Voice muted, and an Unmute button in the header](assets/screenshots/menubar-voice-muted.png) | ![Ecko menu with an orange dot, the status Snoozed until 7:37 AM, and the Snooze 30 minutes switch on](assets/screenshots/menubar-snoozed.png) | ![Ecko menu with a red dot and the status Not answering. Run: cli/ecko doctor, with every switch greyed out](assets/screenshots/menubar-ecko-down.png) |
+
+The menu has a fixed width and the same rows in every state. At the top, the **Ecko** switch turns
+the service on or off, and a coloured dot with one status line says what Ecko is doing: On, Voice
+muted (with an **Unmute** button), Snoozed until a time, Off, or Not answering. A failed change shows
+its error on that line. Every toggle below is a switch, and flipping one leaves the menu open.
+
+| Item | On | Off | Calls |
+| --- | --- | --- | --- |
+| Ecko switch | LaunchAgent `com.ecko` is loaded | the service is unloaded; the status reads Off and the icon stays in place | `launchctl load` / `unload` of `com.ecko.plist` |
+| Status: Not answering | the service is loaded but the daemon does not reply; the line reads "Not answering. Run: cli/ecko doctor" and every switch is greyed out | | `GET /health` |
+| Notifications | macOS banners show | no banner | `POST /banner` |
+| Audio | speech or sounds | silent mode | `POST /mode` |
+| Text-to-speech | notifications are spoken | sounds only | `POST /mode` |
+| Audio feedback | the notification sound plays (before the speech when text-to-speech is on) | no sound | `POST /feedback`, `POST /mode` |
+| Voice-ask microphone | an agent can ask you a question and hear your answer (macOS permission is separate) | `mic` mute | `POST /mute` |
+| Status: Voice muted, Unmute button | | | `POST /mute`; keeps a microphone mute |
+| Snooze 30 minutes | mutes everything for 30 minutes; the status shows when it ends | resumes now | `POST /mute` scope `all`; ends back on any standing mute |
+| Open dashboard… | | | opens the [dashboard](#dashboard) |
+| Install / Uninstall Command Line Tool… | | | see [Command line tool](#command-line-tool) |
+| About Ecko Menu | | | shows the app's version |
+
+The last audible choice cannot be turned off: with only text-to-speech or only audio feedback on,
+that switch is greyed out, and Audio is the switch for no sound at all. While Audio is off the app
+remembers which of the two were on and restores them. A snooze over a mute you already had on
+quiets everything while it runs, then returns to that mute: a microphone mute survives a
+30-minute snooze, and so does a voice mute. When Ecko stops answering, the menu says so and
+points to `cli/ecko doctor`; an error from a change stays visible for at least a minute. Quitting the menu bar app leaves the
+daemon running. Turning Ecko off leaves the icon in place, with the status Off. The app is ad-hoc
+signed for this Mac only and lives at `~/Library/Application Support/ecko/Ecko.app`, started
+by LaunchAgent `com.ecko.menu`. `cli/ecko uninstall` removes it too.
+
+### Command line tool
+
+The app carries the `ecko` command. **Install Command Line Tool…** in its menu links it onto
+your PATH, the way VS Code or Docker do; the same script runs from a terminal:
+
+```bash
+cli/ecko cli install         # or: npx agent-echo cli install
+cli/ecko cli status
+cli/ecko cli uninstall
+```
+
+The link goes to `/usr/local/bin/ecko` when that folder is writable, otherwise to
+`~/.local/bin/ecko` when that folder is on your PATH, otherwise the app asks for an
+administrator password (the terminal command exits 77; rerun it with `sudo`). `--prefix DIR`
+picks the folder. It points at the copy of Ecko the app was built from, so `ecko` runs the
+same `cli/ecko` commands as the checkout or `npx agent-echo`; there is no second installer. It
+never replaces a file that is not Ecko's, including the `ecko` link an `npm install -g agent-echo` creates.
+`cli/ecko uninstall` removes the link, and `cli/ecko menubar uninstall` removes a link left
+pointing into the removed app.
 
 ## Dashboard
 

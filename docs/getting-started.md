@@ -52,6 +52,14 @@ If you see `Voice server did not respond. Check logs: ~/Library/Logs/ecko.log`, 
 
 For installation from a clone, see [How to install Ecko](install-human.md#install-core-only).
 
+Optional: add the menu bar icon, which switches banners, sound and snooze with one click:
+
+```bash
+npx agent-echo menubar install
+```
+
+It needs Xcode's command line tools (`xcode-select --install`) to build. See [Mute, snooze, and the dashboard](mute-dashboard.md).
+
 ## Step 2: Confirm it is healthy
 
 ```bash
