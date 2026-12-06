@@ -42,3 +42,17 @@ x 2026-11-16 2026-11-16 Clean up GitButler workspace: dropped empty stacks chore
 x 2026-11-25 2026-11-25 Ed: merge PR #278 (tsc --noEmit clean); then retarget stacked docs prune PR #279 to dev, squash-merge, remove .worktrees/docs-prune and .worktrees/fix-types +echo @waiting pr:https://github.com/edheltzel/Echo/pull/278 pr:https://github.com/edheltzel/Echo/pull/279
 x 2026-11-29 2026-11-28 Visual check of the landing page at phone width and desktop, dark and light +echo note:/Users/ed/Developer/Atlas/Echo/docs/plans/2026-11-28-first-run-ux-plan.md Checked 2026-11-30 at 390 and 1440, dark and light; fixed phone footer overlap
 x 2026-11-28 2026-11-28 Add HSTS and distinct page titles to echo.edheltzel.codes +echo note:/Users/ed/Developer/Atlas/Echo/docs/plans/2026-11-28-echo-seo-technical-audit.md report:docs/plans/2026-11-28-echo-seo-technical-audit.md
+2026-12-05 SEO: add lastmod to sitemap from git dates +echo @site
+2026-12-05 SEO: longer intent-rich docs titles (Adapters, HTTP API, Operations) +echo @site
+2026-12-05 SEO: landing FAQ and supported-agents section +echo @site
+2026-12-05 Try the Echo menu bar app by hand: cli/echo update, cli/echo menubar install, click each switch and Turn Echo off/on +echo due:2026-12-05
+x 2026-12-06 2026-12-06 Recapture the four menu bar screenshots in docs/assets/screenshots after the dropdown redesign lands +echo
+x 2026-12-06 2026-12-06 Update the mute-dashboard description in site/src/docs.ts to name the menu bar +echo
+2026-12-06 Ed picks the Echo command line tool name (default agent-echo; change NAME in scripts/cli-shim.sh) +echo @waiting Ed decision
+x 2026-12-06 2026-12-06 Rewrite the Menu bar table in docs/mute-dashboard.md for the switch dropdown: Echo switch + status line in the header (no Turn Echo off item, no Can't reach Echo row), Unmute button in the status line, Snooze 30 minutes switch, menu stays open +echo
+2026-12-06 Rename the npm package agent-echo to an Ecko name: check availability, deprecate agent-echo with a pointer, update the npm trusted publisher to edheltzel/Ecko +echo
+2026-12-06 Point the Cloudflare Pages custom domain at ecko.edheltzel.codes and 301 echo.edheltzel.codes +echo
+x 2026-12-06 2026-12-06 Rename the GitHub repo to edheltzel/Ecko and update the remote +echo
+2026-12-06 Migrate the live install to Ecko (com.ecko LaunchAgents, ~/.config/ecko) on Ed's go +echo
+2026-12-06 Echo to Ecko across code, docs and site (plan: docs/plans/ecko-rename.md) +echo +rename
+2026-12-06 After the GitHub rename: in ~/.config/gap/gap.toml rename [components.echo] to [components.ecko] with repo github.com/edheltzel/Ecko, then gap sync once the next Ecko release is tagged +echo
