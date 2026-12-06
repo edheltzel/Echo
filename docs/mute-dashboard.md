@@ -41,6 +41,18 @@ Echo plays a request sound when an agent needs you, a done sound when it finishe
 sound for everything else. The mode is global and survives restarts. Which sound plays when, and
 how to use your own files: [Sounds instead of speech](what-echo-does.md#sounds-instead-of-speech).
 
+## Silent mode and banners
+
+```bash
+cli/echo mode silent   # banners only: no speech and no sounds
+cli/echo banner off    # no macOS banner; speech or sounds still follow the mode
+cli/echo banner on
+cli/echo feedback on   # speech mode plays the notification sound before speaking
+```
+
+Both are global and survive restarts. Voice ask and `cli/echo replay` still speak in silent mode.
+
+
 ## Dashboard
 
 ```bash
@@ -50,12 +62,27 @@ cli/echo dashboard --print   # print the URL without opening it
 
 The daemon serves a local control page on its own port.
 
-- see whether Echo is muted and whether the daemon is healthy, and list the configured voices;
-- mute now, or snooze all notifications for a duration or until a date and time;
-- wake now, which ends a mute or snooze early;
-- switch the output mode between speech and sounds;
-- replay recent lines;
+| Light | Dark |
+| --- | --- |
+| ![Echo dashboard in light mode with the Right now card, Sound and alerts, Quiet time, Replay, and Voices](assets/screenshots/dashboard-light.png) | ![The same dashboard in dark mode](assets/screenshots/dashboard-dark.png) |
+
+From it you can:
+
+- see what Echo is doing right now (speaking, sounds only, silent, muted, snoozed, or not
+  running), with one main action for that state;
+- under **Sound and alerts**, in the same order as the menu bar: turn macOS banners on or off,
+  pick how Echo sounds (Speak, Sounds only, or Silent), turn audio feedback on or off, and turn
+  the voice-ask microphone on or off;
+- under **Quiet time**, mute everything, only the spoken voice, or only the microphone until you
+  turn it back on, or snooze for a quick pick, a length of time, or until a date and time;
+- replay recent lines and list the configured voices;
 - read your `config.json` with secret-looking keys redacted. `.env` is never read.
+
+Each click shows a short confirmation. The page updates live: a change from the menu bar, the
+CLI, or another session shows up within a moment, through
+[`GET /events`](http-api.md#get-events), so the page never needs a reload.
+
+![The dashboard while snoozed: the Right now card reads Snoozed with the time it ends](assets/screenshots/dashboard-snoozed-light.png)
 
 Snooze on the dashboard is the same machine-wide mute as `cli/echo mute`, so it covers every agent
 at once. Like the menu bar, a snooze over a standing mute returns to that mute when it ends.

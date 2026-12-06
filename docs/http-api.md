@@ -17,8 +17,11 @@ every local caller that does not set that header shares one bucket. Carve-outs:
   their own bucket at the same 10/60s, so they still cannot spend `/notify`. The
   exemption uses the socket address, not `X-Forwarded-For`. `GET /health` runs
   provider health checks, so the exemption is loopback-only.
-- `POST /mute` - so a notification flood can never starve the mute control (#83).
-- `POST /mode` - same reason: switching to sounds-only is most wanted during a burst.
+- `POST /mute`, `/mode`, `/banner`, and `/feedback` from a loopback peer are not limited at
+  all, so a notification flood or a burst of toggles from the dashboard, menu bar, and CLI can
+  never lock you out of muting (#83). Like `/health`, the exemption uses the socket address;
+  other peers get their own 10/60s bucket per endpoint.
+- `GET /`, `/dashboard`, `/dashboard/config`, and `GET /events` are loopback-only and not limited.
 - `POST /replay` - operator re-hear during a flood; abusive `n` is rejected in the handler.
 - `GET /voices` - adapters read it once per turn immediately before that turn's `/notify`.
   On the shared bucket that would halve every host's notification budget and let the read
@@ -287,6 +290,40 @@ curl -fsS -X POST http://localhost:3246/mute -H 'Content-Type: application/json'
 
 In Apple Shortcuts, use **Get Contents of URL** → Method `POST` → URL
 `http://localhost:3246/mute` (leave the request body empty to toggle).
+
+## `GET /events`
+
+Live state for the dashboard and the menu bar app, as Server-Sent Events (`text/event-stream`). Loopback only, with a local `Host` header (the same rule as the dashboard), and exempt from rate limiting.
+
+- On connect: `event: state` with the same JSON body as `GET /health`.
+- After any change to mute, mode, banner or feedback, from any client, and when a timed mute expires: another `event: state`, within about 250 ms. A rejected write sends nothing.
+- Every 15 s: a `: ping` comment to keep the connection open.
+
+No event ids and no replay. A client that reconnects gets the current state on connect.
+
+## `POST /feedback`
+
+Audio feedback switch, same shape as `POST /banner`: body `{"enabled": true | false}`,
+response `{"enabled": …}`, `400` for anything else. When on, speech mode plays the
+notification's slot sound and then speaks it. It changes nothing in `sounds` (the sound is
+already the whole notification) or `silent` mode, and never adds a sound to replays or
+converse questions. Default off. `feedback.enabled` in `GET /health`; persisted in
+`feedback.json` beside the mute state (`ECHO_FEEDBACK_STATE_PATH` overrides it).
+
+## `POST /banner`
+
+Global banner switch. Body `{"enabled": true | false}`; the response is `{"enabled": …}`.
+Anything else is `400` and changes nothing. When off, accepted notifications are still
+logged and still speak or play their sound by the output mode; only the daemon's macOS
+banner is skipped, and `GET /health` `visual.outcome` reads `disabled`. Terminal toasts
+that an adapter shows before posting are not affected. The current value is
+`banner.enabled` in `GET /health`. It persists in `banner.json` beside the mute state
+(`ECHO_BANNER_STATE_PATH` overrides it); a missing or malformed file means on. Same-origin
+write guard and its own rate-limit bucket, like `/mode`.
+
+```bash
+curl -fsS -X POST http://localhost:3246/banner -H 'Content-Type: application/json' -d '{"enabled": false}'
+```
 
 ## `POST /mode`
 
