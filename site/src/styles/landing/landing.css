@@ -469,3 +469,15 @@ h1,.wrap h2{text-wrap:balance}.sub,.lead{text-wrap:pretty}
 .fic img{display:block;width:26px;height:26px}
 .flow .fic img.icd{display:block}.flow .fic img.icl{display:none}
 :root[data-theme='light'] .flow .fic img.icd{display:none}:root[data-theme='light'] .flow .fic img.icl{display:block}
+/* control features */
+.feats{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.feats li{display:flex;min-width:0}
+.ft{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding:20px 22px;border:1px solid var(--b3);border-radius:10px;background:var(--s1);color:var(--text);text-decoration:none;transition:border-color .18s ease-out,transform .18s ease-out}
+.ft b{font-weight:500;font-size:17px;letter-spacing:-.02em;padding-right:22px}
+.ft code{margin-top:auto;align-self:flex-start;max-width:100%;overflow-wrap:anywhere;font-family:var(--mono);font-size:12px;padding:3px 8px;border:1px solid var(--b3);border-radius:4px;color:var(--t2);background:var(--bg)}
+.ft i{position:absolute;right:20px;top:20px;font-style:normal;font-family:var(--mono);color:var(--acc);transition:transform .18s ease-out}
+.ft:hover{border-color:rgba(var(--acc-rgb),.7);transform:translateY(-2px)}.ft:hover i{transform:translateX(3px)}
+.ft:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+@media (max-width:1000px){.feats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:860px){.feats{grid-template-columns:1fr;gap:12px}}
+@media (prefers-reduced-motion:reduce){.ft:hover,.ft:hover i{transform:none}}

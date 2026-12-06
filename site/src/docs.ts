@@ -81,9 +81,9 @@ export const groups: { label: string; pages: Page[] }[] = [
       {
         file: "docs/mute-dashboard.md",
         id: "mute-dashboard",
-        label: "Mute, snooze, and the dashboard",
+        label: "Mute, menu bar, and dashboard",
         description:
-          "Mute Ecko for the whole machine, snooze it for a while, switch to sounds only, or control it from the local dashboard page.",
+          "Mute or snooze Ecko for the whole machine, switch banners and audio feedback, and control it all from the menu bar app or the local dashboard.",
       },
       {
         file: "docs/voices.md",

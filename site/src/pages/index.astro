@@ -16,6 +16,14 @@ const starts = [
   { title: 'Notifications (text-to-speech)', text: 'Ecko talks to you when a turn ends or an agent needs you.', href: '/docs/notifications/' },
   { title: 'Voice ask (speech-to-text)', text: 'An agent asks one question out loud; your reply comes back as text, transcribed on your Mac.', href: '/docs/speech-to-text/' },
 ];
+const controls = [
+  { title: 'Menu bar app', text: 'Banners, speech, audio feedback, snooze, and the voice-ask microphone, one click from the menu bar.', cmd: 'cli/ecko menubar install', href: '/docs/mute-dashboard/#menu-bar' },
+  { title: 'Live sync', text: 'The menu bar and the dashboard follow the daemon as it changes, so a switch flipped anywhere shows everywhere.', cmd: 'GET /events', href: '/docs/http-api/#get-events' },
+  { title: 'Web dashboard', text: 'A local page on your Mac: status, snooze to a time, wake, replay, and four themes. Look for the waveform in the tab.', cmd: 'cli/ecko dashboard', href: '/docs/mute-dashboard/#dashboard' },
+  { title: 'Audio feedback', text: 'Play the notification sound before Ecko speaks, so you know a line is coming.', cmd: 'cli/ecko feedback on', href: '/docs/mute-dashboard/#silent-mode-and-banners' },
+  { title: 'Banners your way', text: 'Turn macOS banners off and on, and see if the last one was delivered. Or opt in to show them in your terminal instead.', cmd: 'cli/ecko banner off', href: '/docs/configuration/' },
+  { title: 'Snooze that gives back', text: 'A snooze ends on the mute you had before it, so a microphone mute survives a 30-minute snooze.', cmd: 'cli/ecko mute 30m', href: '/docs/mute-dashboard/#mute' },
+];
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
@@ -73,6 +81,17 @@ const pad = (n: number) => String(n).padStart(2, '0');
               ))}
             </ol>
           </div>
+        </section>
+        <section id="control" aria-labelledby="control-title">
+          <div class="lhead">
+            <h2 id="control-title">Stay in control. <span>From anywhere.</span></h2>
+            <p class="lead">Mute, snooze, and switch how Ecko reaches you from the menu bar, the dashboard, or the CLI. They all stay in sync.</p>
+          </div>
+          <ul class="feats">
+            {controls.map((c) => (
+              <li><a class="ft" href={c.href}><b>{c.title}</b><span class="shd">{c.text}</span><code>{c.cmd}</code><i aria-hidden="true">→</i></a></li>
+            ))}
+          </ul>
         </section>
         <section aria-labelledby="start-title">
           <h2 id="start-title">Docs and install</h2>
