@@ -44,7 +44,7 @@ one static [Nimbus](https://nimbus-docs.com) (Astro) build. Migrated from `edhel
 - Docs stay GitHub-friendly: no frontmatter, relative links, one `#` title. The loader adapts
   them; never add site-only syntax to the Markdown.
 - A page's URL is its `id` in `src/docs.ts`. Renaming one needs a `public/_redirects` entry.
-- Theme choice is shared across landing and docs through `localStorage["ecko-theme"]`.
+- Theme choice is shared across landing and docs through `localStorage["ecko-theme"]`; the pre-paint scripts move a saved `echo-theme` to it.
 
 ## Work Guidance
 

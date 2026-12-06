@@ -79,6 +79,14 @@ const resolvedMarkdownUrl =
         // A choice storage refused, kept until the page unloads.
         let unsaved = null;
 
+        try {
+          const old = localStorage.getItem("echo-theme");
+          if (old !== null) {
+            if (localStorage.getItem(KEY) === null) localStorage.setItem(KEY, old);
+            localStorage.removeItem("echo-theme");
+          }
+        } catch {}
+
         const readPref = () => {
           if (unsaved) return unsaved;
           try {

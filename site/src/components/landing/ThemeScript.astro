@@ -3,6 +3,11 @@
     var d = document.documentElement;
     var p = null;
     try {
+      var old = localStorage.getItem('echo-theme');
+      if (old !== null) {
+        if (localStorage.getItem('ecko-theme') === null) localStorage.setItem('ecko-theme', old);
+        localStorage.removeItem('echo-theme');
+      }
       p = localStorage.getItem('ecko-theme');
     } catch (e) {}
     if (p !== 'light' && p !== 'dark') p = null;
