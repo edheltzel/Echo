@@ -1,5 +1,5 @@
 /**
- * The mark the social cards (src/pages/og/_card.ts) draw: the Echo dot.
+ * The mark the social cards (src/pages/og/_card.ts) draw: the Ecko dot.
  * The header wordmark is Logo.astro.
  */
 export const logo = {

@@ -1,6 +1,6 @@
 /**
  * theme-toggle.client.ts — light/dark toggle. Writes pref to localStorage
- * ("echo-theme", shared with the landing page); BaseLayout's pre-paint script owns DOM application so view
+ * ("ecko-theme", shared with the landing page); BaseLayout's pre-paint script owns DOM application so view
  * transitions, OS changes, and cross-tab edits stay in sync.
  */
 
@@ -16,7 +16,7 @@ function initThemeToggle(button: HTMLElement): () => void {
   function handleClick() {
     const mode = document.documentElement.getAttribute("data-mode") === "dark" ? "light" : "dark";
     try {
-      localStorage.setItem("echo-theme", mode);
+      localStorage.setItem("ecko-theme", mode);
       window.__nbApplyTheme?.();
     } catch {
       // Storage is blocked (private mode, restricted contexts): keep the

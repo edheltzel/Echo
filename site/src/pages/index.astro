@@ -7,14 +7,22 @@ import '../styles/landing/landing.css';
 
 const steps = [
   { name: 'Agent finishes', text: 'The host adapter catches the turn end and POSTs the completion line.' },
-  { name: 'Echo speaks', text: 'The local daemon speaks the line so you hear it without watching the terminal.' },
+  { name: 'Ecko speaks', text: 'The local daemon speaks the line so you hear it without watching the terminal.' },
   { name: 'Needs you', text: 'Supported hosts announce approvals and waits once. Mute is machine-wide, not per session.' },
 ];
 const starts = [
-  { title: 'Get started', text: 'Install, then hear Hello from Echo in about two minutes.', href: installHref },
+  { title: 'Get started', text: 'Install, then hear Hello from Ecko in about two minutes.', href: installHref },
   { title: 'Docs', text: 'Install guides, voices, mute, and the full reference.', href: docsHref },
-  { title: 'Notifications (text-to-speech)', text: 'Echo talks to you when a turn ends or an agent needs you.', href: '/docs/notifications/' },
+  { title: 'Notifications (text-to-speech)', text: 'Ecko talks to you when a turn ends or an agent needs you.', href: '/docs/notifications/' },
   { title: 'Voice ask (speech-to-text)', text: 'An agent asks one question out loud; your reply comes back as text, transcribed on your Mac.', href: '/docs/speech-to-text/' },
+];
+const controls = [
+  { title: 'Menu bar app', text: 'Banners, speech, audio feedback, snooze, and the voice-ask microphone, one click from the menu bar.', cmd: 'cli/ecko menubar install', href: '/docs/mute-dashboard/#menu-bar' },
+  { title: 'Live sync', text: 'The menu bar and the dashboard follow the daemon as it changes, so a switch flipped anywhere shows everywhere.', cmd: 'GET /events', href: '/docs/http-api/#get-events' },
+  { title: 'Web dashboard', text: 'A local page on your Mac: status, snooze to a time, wake, replay, and four themes. Look for the waveform in the tab.', cmd: 'cli/ecko dashboard', href: '/docs/mute-dashboard/#dashboard' },
+  { title: 'Audio feedback', text: 'Play the notification sound before Ecko speaks, so you know a line is coming.', cmd: 'cli/ecko feedback on', href: '/docs/mute-dashboard/#silent-mode-and-banners' },
+  { title: 'Banners your way', text: 'Turn macOS banners off and on, and see if the last one was delivered. Or opt in to show them in your terminal instead.', cmd: 'cli/ecko banner off', href: '/docs/configuration/' },
+  { title: 'Snooze that gives back', text: 'A snooze ends on the mute you had before it, so a microphone mute survives a 30-minute snooze.', cmd: 'cli/ecko mute 30m', href: '/docs/mute-dashboard/#mute' },
 ];
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
@@ -37,7 +45,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
         </header>
         <div class="copy" id="install">
           <h1>Hear your agents.<br /><span class="l2">Install</span> <span class="l3">once.</span></h1>
-          <p class="sub">Echo speaks when a coding agent finishes its turn or is waiting on you. One local daemon on your Mac.</p>
+          <p class="sub">Ecko speaks when a coding agent finishes its turn or is waiting on you. One local daemon on your Mac.</p>
           <div class="console">
             <div class="crow"><span class="lab"><b>1</b> Install</span><Cmd command={installCommand} /></div>
           </div>
@@ -50,8 +58,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
       <div class="wrap">
         <section id="how" aria-labelledby="how-title">
           <div class="lhead">
-            <h2 id="how-title">How Echo works. <span>Three steps.</span></h2>
-            <p class="lead">Agent finishes, Echo speaks, or the host needs you.</p>
+            <h2 id="how-title">How Ecko works. <span>Three steps.</span></h2>
+            <p class="lead">Agent finishes, Ecko speaks, or the host needs you.</p>
             <p class="lead">Works with Claude Code, Codex, Pi, oh-my-pi, OpenCode, Jcode, Grok, Empryo, or any curl.</p>
           </div>
           <div class="flow flow3">
@@ -74,6 +82,17 @@ const pad = (n: number) => String(n).padStart(2, '0');
             </ol>
           </div>
         </section>
+        <section id="control" aria-labelledby="control-title">
+          <div class="lhead">
+            <h2 id="control-title">Stay in control. <span>From anywhere.</span></h2>
+            <p class="lead">Mute, snooze, and switch how Ecko reaches you from the menu bar, the dashboard, or the CLI. They all stay in sync.</p>
+          </div>
+          <ul class="feats">
+            {controls.map((c) => (
+              <li><a class="ft" href={c.href}><b>{c.title}</b><span class="shd">{c.text}</span><code>{c.cmd}</code><i aria-hidden="true">→</i></a></li>
+            ))}
+          </ul>
+        </section>
         <section aria-labelledby="start-title">
           <h2 id="start-title">Docs and install</h2>
           <div class="shs">
@@ -85,7 +104,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
       </div>
     </main>
     <footer class="base">
-      <span>Echo is built by Ed Heltzel. Work in progress.</span>
+      <span>Ecko is built by Ed Heltzel. Work in progress.</span>
       <nav aria-label="Footer"><a href={docsHref}>Docs</a><a href={repoHref}>GitHub</a></nav>
     </footer>
   </div>

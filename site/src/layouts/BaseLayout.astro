@@ -74,10 +74,18 @@ const resolvedMarkdownUrl =
     <script is:inline>
       (() => {
         // Shared with the landing page's theme script, so one choice covers the site.
-        const KEY = "echo-theme";
+        const KEY = "ecko-theme";
         const media = window.matchMedia("(prefers-color-scheme: dark)");
         // A choice storage refused, kept until the page unloads.
         let unsaved = null;
+
+        try {
+          const old = localStorage.getItem("echo-theme");
+          if (old !== null) {
+            if (localStorage.getItem(KEY) === null) localStorage.setItem(KEY, old);
+            localStorage.removeItem("echo-theme");
+          }
+        } catch {}
 
         const readPref = () => {
           if (unsaved) return unsaved;

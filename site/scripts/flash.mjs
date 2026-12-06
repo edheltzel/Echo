@@ -87,8 +87,8 @@ for (const pagePath of pages) {
     await client.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await page.addInitScript((saved) => {
       try {
-        if (saved) localStorage.setItem('echo-theme', saved);
-        else localStorage.removeItem('echo-theme');
+        if (saved) localStorage.setItem('ecko-theme', saved);
+        else localStorage.removeItem('ecko-theme');
       } catch (e) {}
       window.__frames = [];
       const sample = () => {
@@ -108,7 +108,7 @@ for (const pagePath of pages) {
       const paint = performance.getEntriesByType('paint');
       const first = paint.find((entry) => entry.name === 'first-contentful-paint') || paint[0];
       return {
-        themeAt: window.__echoThemeAt ?? null,
+        themeAt: window.__eckoThemeAt ?? null,
         firstPaint: first ? first.startTime : null,
         theme: document.documentElement.dataset.theme || '',
         frames: window.__frames,
