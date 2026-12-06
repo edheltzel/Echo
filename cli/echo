@@ -54,6 +54,12 @@ Every day:
                        Output mode for every session. \`speech\` speaks (default);
                        \`sounds\` plays slot cues instead; \`silent\` shows banners only. \`status\` reads /health.
   replay [n]           Re-speak the last n spoken notify lines (default 1, max 10).
+  banner on|off|status Turn the macOS notification banner on or off for every session.
+  feedback on|off|status
+                       In speech mode, play the notification sound before speaking.
+  logs [-n N]          Print the last N lines of the daemon log (default 40, max 200).
+  notify "text"        Send one silent test notification (banner only, never speaks).
+  why                  Show daemon, mute, mode, and the last banner outcome.
   dashboard [--print]  Open the local control panel (${ECHO_BASE_URL}/) in the browser.
                        --print only prints the URL.
   voice <name> <voice-id> [--allow-subagents|--suppress-subagents]
@@ -74,6 +80,8 @@ Examples:
   cli/echo mute until 15:30
   cli/echo mode sounds
   cli/echo replay 3
+  cli/echo why
+  cli/echo notify "delivery check"
   cli/echo install --adapter claudecode
 EOF
 }
@@ -265,7 +273,7 @@ cmd_doctor() {
   fi
 
   # 5. Service loaded
-  if launchctl list 2>/dev/null | grep "$SERVICE_NAME" >/dev/null 2>&1; then
+  if launchctl list 2>/dev/null | grep -E "[[:space:]]${SERVICE_NAME//./\\.}$" >/dev/null 2>&1; then
     doctor_row ok "service" "${SERVICE_NAME} loaded"
   else
     doctor_row fail "service" "${SERVICE_NAME} not loaded" "echo install    # or: bash $SCRIPTS/start.sh"
@@ -340,6 +348,122 @@ cmd_doctor() {
   echo "Result: READY"
 }
 
+# --- banner / feedback ------------------------------------------------------
+# Global on/off switches: $1 is the endpoint name, $2 the label, $3 the
+  # default when /health does not report it.
+  cmd_switch() {
+    local name="$1" label="$2" fallback="$3"
+    shift 3
+    local response
+    case "${1:-status}" in
+      on|off)
+      [ -z "${2:-}" ] || { echo "Usage: echo ${name} on|off|status" >&2; exit 2; }
+      local value=true
+        [ "$1" = off ] && value=false
+      response="$(echo_http POST "$ECHO_BASE_URL/${name}" "{\"enabled\":${value}}")" || exit 1
+      echo "${label}: $1"
+        ;;
+      status)
+        response="$(echo_http GET "$HEALTH_URL")" || exit 1
+      local flat state="$fallback"
+      flat="$(printf '%s' "$response" | tr -d '\n')"
+        if printf '%s' "$flat" | grep -qE "\"${name}\"[[:space:]]*:[[:space:]]*\\{[[:space:]]*\"enabled\"[[:space:]]*:[[:space:]]*false"; then
+          state=off
+        elif printf '%s' "$flat" | grep -qE "\"${name}\"[[:space:]]*:[[:space:]]*\\{[[:space:]]*\"enabled\"[[:space:]]*:[[:space:]]*true"; then
+        state=on
+      fi
+      echo "${label}: ${state}"
+      ;;
+    *) echo "Usage: echo ${name} on|off|status" >&2; exit 2 ;;
+  esac
+}
+
+# --- logs -----------------------------------------------------------------
+cmd_logs() {
+  local n=40
+  case "${1:-}" in
+    "") ;;
+    -n)
+      [ -n "${2:-}" ] || { echo "Usage: echo logs [-n N]  # N is 1..200" >&2; exit 2; }
+      n="$2"
+      ;;
+    *) n="$1" ;;
+  esac
+  [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le 200 ] || {
+    echo "Usage: echo logs [-n N]  # N is 1..200" >&2
+    exit 2
+  }
+  if [ ! -f "$LOG_PATH" ]; then
+    echo "No daemon log at $LOG_PATH — has Echo been installed? Run: echo doctor" >&2
+    exit 1
+  fi
+  tail -n "$n" "$LOG_PATH"
+}
+
+# --- notify ---------------------------------------------------------------
+# A delivery probe: banner only, voice_enabled false, so it never speaks.
+cmd_notify() {
+  local message="${1:-}"
+  if [ -z "$message" ] || [ -n "${2:-}" ]; then
+    echo "Usage: echo notify \"text\"  # one silent banner, max 200 characters" >&2
+    exit 2
+  fi
+  if [[ "$message" == *[[:cntrl:]]* ]]; then
+    echo "A probe message must be one line with no control characters." >&2
+    exit 2
+  fi
+  if [ "${#message}" -gt 200 ]; then
+    echo "Message is ${#message} characters; a probe is limited to 200." >&2
+    exit 2
+  fi
+  if ! curl -fsS -m 2 "$HEALTH_URL" >/dev/null 2>&1; then
+    echo "Echo daemon is not answering on $HEALTH_URL - run: echo doctor" >&2
+    exit 1
+  fi
+  local escaped="${message//\\/\\\\}"
+  escaped="${escaped//\"/\\\"}"
+  local body="{\"title\":\"Echo\",\"message\":\"${escaped}\",\"voice_enabled\":false}"
+  local response
+  if ! response="$(echo_http POST "$ECHO_BASE_URL/notify" "$body")"; then
+    echo "The daemon refused the probe." >&2
+    exit 1
+  fi
+  printf '%s\n' "$response"
+}
+
+# --- why ------------------------------------------------------------------
+# Reports delivery state. Exit 1 only when the daemon did not answer.
+cmd_why() {
+  local health
+  if ! health="$(curl --connect-timeout 2 --max-time 5 -fsS "$HEALTH_URL" 2>/dev/null)"; then
+    echo "Daemon: not answering on :${ECHO_PORT} — run: echo doctor"
+    exit 1
+  fi
+  local muted scope mode route="" outcome="" at=""
+  muted="$(printf '%s' "$health" | tr -d '\n' | grep -oE '"muted"[[:space:]]*:[[:space:]]*(true|false)' | grep -oE 'true|false' | head -1)"
+  scope="$(printf '%s' "$health" | tr -d '\n' | sed -n 's/.*"scope"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
+  mode="$(printf '%s' "$health" | tr -d '\n' | sed -n 's/.*"mode"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
+  if printf '%s' "$health" | tr -d '\n' | grep -q '"visual"[[:space:]]*:[[:space:]]*null'; then
+    route=""
+  elif printf '%s' "$health" | tr -d '\n' | grep -q '"visual"[[:space:]]*:'; then
+    route="$(printf '%s' "$health" | tr -d '\n' | sed -n 's/.*"route"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
+    outcome="$(printf '%s' "$health" | tr -d '\n' | sed -n 's/.*"outcome"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
+    at="$(printf '%s' "$health" | tr -d '\n' | sed -n 's/.*"at"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
+  fi
+  echo "Daemon: up on :${ECHO_PORT}"
+  if [ -n "$muted" ]; then
+    echo "Mute: ${muted} (${scope:-unknown})"
+  else
+    echo "Mute: unavailable"
+  fi
+  echo "Mode: ${mode:-unavailable}"
+  if [ -n "$route" ]; then
+    echo "Last banner: ${route} ${outcome:-unknown} ${at:-}"
+  else
+    echo "Last banner: unavailable"
+  fi
+}
+
 # --- dispatch ---------------------------------------------------------------
 cmd="${1:-}"
 [ $# -gt 0 ] && shift
@@ -353,6 +477,11 @@ case "$cmd" in
   dashboard)  cmd_dashboard "$@" ;;
   mode)       exec bash "$SCRIPTS/mode.sh" "$@" ;;
   replay)     exec bash "$SCRIPTS/replay.sh" "$@" ;;
+  banner)     cmd_switch banner Banners on "$@" ;;
+  feedback)   cmd_switch feedback "Audio feedback" off "$@" ;;
+  logs)       cmd_logs "$@" ;;
+  notify)     cmd_notify "$@" ;;
+  why)        cmd_why "$@" ;;
   voice)      cmd_voice "$@" ;;
   doctor)     cmd_doctor "$@" ;;
   ""|-h|--help|help) usage ;;

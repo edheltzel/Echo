@@ -107,6 +107,10 @@ diagnose_echo_http() {
       echo "$body" >&2
     fi
     echo "The daemon answered on :${ECHO_PORT}, so this is not a down service." >&2
+    if [ "$code" = "429" ]; then
+      echo "Too many requests in the last minute; wait a minute and retry." >&2
+      return 0
+    fi
     echo "If this checkout is newer than the running payload, re-stage: cli/echo update" >&2
     echo "Health: curl -fsS ${HEALTH_URL}" >&2
     echo "Config: ${config_path}" >&2

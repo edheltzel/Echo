@@ -32,7 +32,7 @@ SERVICE_NAME="com.echo"
 SOURCE_HOME="${ECHO_SOURCE_HOME:-$HOME/Library/Application Support/echo/source}"
 
 loaded="not loaded"
-if launchctl list 2>/dev/null | grep "$SERVICE_NAME" >/dev/null; then
+if launchctl list 2>/dev/null | grep -E "[[:space:]]${SERVICE_NAME//./\\.}$" >/dev/null 2>&1; then
   loaded="loaded"
 fi
 

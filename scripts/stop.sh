@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVICE_NAME="com.echo"
 PLIST_PATH="$HOME/Library/LaunchAgents/${SERVICE_NAME}.plist"
 
-if launchctl list 2>/dev/null | grep "$SERVICE_NAME" >/dev/null 2>&1; then
+if launchctl list 2>/dev/null | grep -E "[[:space:]]${SERVICE_NAME//./\\.}$" >/dev/null 2>&1; then
   launchctl unload "$PLIST_PATH" 2>/dev/null || true
   echo "OK echo stopped"
 else
