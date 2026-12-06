@@ -124,7 +124,7 @@ at runtime; invalid values use the defaults below.
 
 | Group | Properties | Defaults / notes |
 | --- | --- | --- |
-| Server | PORT, VOICES_PATH, PRONUNCIATIONS_PATH, ECHO_SAY_BIN, ECHO_OSASCRIPT_BIN | 3246; the two JSON files next to core/server.ts; /usr/bin/say; /usr/bin/osascript |
+| Server | PORT, VOICES_PATH, PRONUNCIATIONS_PATH, ECHO_SAY_BIN, ECHO_OSASCRIPT_BIN, ECHO_AFPLAY_BIN | 3246; the two JSON files next to core/server.ts; /usr/bin/say; /usr/bin/osascript; /usr/bin/afplay |
 | Developer tools | ECHO_PYTHON3_PATH | Python interpreter used by scripts/preview-voices.ts; /opt/homebrew/bin/python3 |
 | Identity | ECHO_VOICE_PERSONA_NAME, ECHO_VOICE_ID, ECHO_VOICE_TITLE, ECHO_PREFERRED_NAME | [Voice precedence and the global fallback](voices.md#which-voice-a-harness-speaks); adapter defaults apply when unset. ECHO_PREFERRED_NAME is the human name for needs-input announces and stays unset unless you set it |
 | Voice policy | ECHO_VOICE_ENABLED, ECHO_VOICE_GREET_ON_START, ECHO_VOICE_SPEAK_COMPLETIONS, ECHO_VOICE_SUPPRESS, ECHO_VOICE_SUPPRESS_SUBAGENTS, ECHO_VOICE_SUPPRESS_CHILD_TABS, ECHO_AUTOMATION_ENV, ECHO_TERMINAL_NOTIFICATIONS, ECHO_DEFAULT_TITLE | Voice and genuine harness startup lines are enabled by default; subagent voice is suppressed by default; automation silence defaults to NO_MISTAKES_GATE; terminal notifications default off; title defaults to Voice Notification |

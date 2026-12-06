@@ -38,8 +38,8 @@ export const ECHO_CONFIG_KEYS = new Set([
   "ECHO_RESOLUTION_LOG", "ECHO_RESOLUTION_LOG_MAX_BYTES", "ECHO_VOICE_EVENTS_LOG",
   "ECHO_DAEMON_URL", "ECHO_NOTIFY_URL", "ECHO_VOICE_SURFACES",
   // The macOS fallback speaker and the legacy banner, so each can be pointed at a
-  // wrapper or a no-op instead of /usr/bin/say and /usr/bin/osascript.
-  "ECHO_SAY_BIN", "ECHO_OSASCRIPT_BIN",
+  // wrapper or a no-op instead of /usr/bin/say, /usr/bin/osascript, and /usr/bin/afplay.
+  "ECHO_SAY_BIN", "ECHO_OSASCRIPT_BIN", "ECHO_AFPLAY_BIN",
   // echo-converse (one-shot voice ask). Only the coordinator reads PORT/URL and
   // the booking lock; the rest are read in the calling host's process, where the
   // capture actually happens.

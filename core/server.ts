@@ -631,7 +631,7 @@ function recordPlayback(file: string, playStart: number, playEnd: number, outcom
 // Play one file through afplay at the configured volume, depositing playback
 // metrics for the audio-lifecycle log either way. Throws on failure.
 async function afplayFile(file: string): Promise<void> {
-  const proc = spawn('/usr/bin/afplay', ['-v', getVolumeSetting().toString(), file]);
+  const proc = spawn(MACOS_AFPLAY_BIN, ['-v', getVolumeSetting().toString(), file]);
   const playStart = Date.now();
   try {
     await waitForProcess(proc, 'afplay', AUDIO_PROCESS_TIMEOUT_MS);
@@ -713,6 +713,7 @@ const MACOS_SAY_BIN = resolveEchoEnv("ECHO_SAY_BIN") || '/usr/bin/say';
 // The legacy macOS banner, the same way: tests point it at a no-op so isolated
 // daemons never put a notification on the operator's screen.
 const MACOS_OSASCRIPT_BIN = resolveEchoEnv("ECHO_OSASCRIPT_BIN") || '/usr/bin/osascript';
+const MACOS_AFPLAY_BIN = resolveEchoEnv("ECHO_AFPLAY_BIN") || '/usr/bin/afplay';
 
 class EdgeProcessError extends Error {
   diagnostic: ProviderDiagnostic;
@@ -883,7 +884,7 @@ class EdgeTTSProvider implements TTSProvider {
     // through to a fresh synthesis below rather than staying silent.
     const cachedFile = readTtsCache(edgettsVoice, rate, processedText);
     if (cachedFile) {
-      const player = process.platform === 'darwin' ? '/usr/bin/afplay' : 'mpv';
+      const player = process.platform === 'darwin' ? MACOS_AFPLAY_BIN : 'mpv';
       const playStart = Date.now();
       try {
         console.log(`⚡ Edge TTS cache hit (voice: ${edgettsVoice}, rate: ${rate}) — playing from disk`);
@@ -960,7 +961,7 @@ class EdgeTTSProvider implements TTSProvider {
 
       // --- Playback (a LOCAL concern: afplay/mpv). A playback failure must NOT
       //     open the edge-tts breaker — the provider already succeeded. ---
-      const player = process.platform === 'darwin' ? '/usr/bin/afplay' : 'mpv';
+      const player = process.platform === 'darwin' ? MACOS_AFPLAY_BIN : 'mpv';
       const playStart = Date.now();
       try {
         const play = spawn(player, [tmp!.file]);

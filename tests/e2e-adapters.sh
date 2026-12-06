@@ -67,6 +67,8 @@ export VOICES_PATH="${SCRATCH}/voices.json"
 BANNER_LOG="${SCRATCH}/banners.log"
 printf '#!/bin/bash\necho banner >> "%s"\n' "$BANNER_LOG" >"${SCRATCH}/fake-osascript"
 chmod +x "${SCRATCH}/fake-osascript"
+AFPLAY_BIN="/usr/bin/true"
+[ "$AUDIBLE" -eq 1 ] && AFPLAY_BIN="/usr/bin/afplay"
 
 # Adapters address the daemon through this base, so both hosts under test point
 # at the isolated instance rather than the default :3246. Exported canonical
@@ -90,7 +92,8 @@ cat >"$ECHO_CONFIG_FILE" <<JSON
   "ECHO_TTS_CACHE_DIR": "$ECHO_TTS_CACHE_DIR",
   "VOICES_PATH": "$VOICES_PATH",
   "ECHO_DAEMON_URL": "$ECHO_DAEMON_URL",
-  "ECHO_OSASCRIPT_BIN": "$SCRATCH/fake-osascript"
+  "ECHO_OSASCRIPT_BIN": "$SCRATCH/fake-osascript",
+  "ECHO_AFPLAY_BIN": "$AFPLAY_BIN"
 }
 JSON
 

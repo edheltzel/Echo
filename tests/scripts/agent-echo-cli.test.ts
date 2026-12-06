@@ -130,6 +130,7 @@ describe("agent-echo npm package", () => {
       ECHO_PREFERRED_NAME: "npm lifecycle tester",
       ECHO_OSASCRIPT_BIN: "/usr/bin/true",
       ECHO_SAY_BIN: "/usr/bin/true",
+      ECHO_AFPLAY_BIN: "/usr/bin/true",
     }, null, 2);
     writeFileSync(configPath, config);
 

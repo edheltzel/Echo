@@ -134,8 +134,10 @@ exit 0
 SAY
   chmod +x "${SCRATCH}/fake-say"
   export ECHO_SAY_BIN="${SCRATCH}/fake-say"
+  export ECHO_AFPLAY_BIN="${SCRATCH}/fake-say"
 else
   export ECHO_SAY_BIN="/usr/bin/say"
+  export ECHO_AFPLAY_BIN="/usr/bin/afplay"
 fi
 
 # The legacy macOS banner goes to a recorder, never /usr/bin/osascript, so the test
@@ -163,6 +165,7 @@ cat >"$ECHO_CONFIG_FILE" <<JSON
   "ECHO_TTS_CACHE_DIR": "$ECHO_TTS_CACHE_DIR",
   "ECHO_DAEMON_URL": "$ECHO_DAEMON_URL",
   "ECHO_SAY_BIN": "$ECHO_SAY_BIN",
+  "ECHO_AFPLAY_BIN": "$ECHO_AFPLAY_BIN",
   "ECHO_OSASCRIPT_BIN": "$SCRATCH/fake-osascript",
   "ECHO_CONVERSE_PORT": $ECHO_CONVERSE_PORT,
   "ECHO_CONVERSE_URL": "$ECHO_CONVERSE_URL",

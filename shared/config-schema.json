@@ -80,6 +80,10 @@
       "type": "string",
       "description": "Executable the legacy macOS notification banner spawns. Defaults to /usr/bin/osascript."
     },
+    "ECHO_AFPLAY_BIN": {
+      "type": "string",
+      "description": "Executable that plays synthesized speech and notification sounds on macOS. Defaults to /usr/bin/afplay."
+    },
     "ECHO_CONVERSE_PORT": {
       "default": 32468,
       "description": "Port for the echo-converse coordinator. Core's TTS daemon keeps PORT (3246).",
