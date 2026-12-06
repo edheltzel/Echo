@@ -6,17 +6,17 @@ import {
   shouldSuppressVoice,
   type OmpVoiceConfig,
 } from "./config.ts";
-import { loadEchoEnvironment } from "@echo/shared/echo-env.ts";
-import { sendNotification } from "@echo/shared/notify-client.ts";
-import type { NotifySlot } from "@echo/shared/notify-slot.ts";
-import { nativeContextFromAdapterContext } from "@echo/shared/terminal-notify.ts";
-import { extractVoiceLineFromMessage, stableMessageKey } from "@echo/shared/voice-line.ts";
-import { mergePersonaYaml } from "@echo/shared/persona-scaffold.ts";
-import { registerEchoMode, registerEchoMute, registerEchoVoice } from "@echo/shared/extension.ts";
-import { startupGreeting } from "@echo/shared/greeting.ts";
-import { maybeSpeakHil, preferredHumanName, HilDedupe } from "@echo/shared/hil.ts";
-import { registerEchoAskTool } from "@echo/converse/host-tool.ts";
-import { SessionConsent, type SessionConsentDecision } from "@echo/converse/session-consent.ts";
+import { loadEckoEnvironment } from "@ecko/shared/ecko-env.ts";
+import { sendNotification } from "@ecko/shared/notify-client.ts";
+import type { NotifySlot } from "@ecko/shared/notify-slot.ts";
+import { nativeContextFromAdapterContext } from "@ecko/shared/terminal-notify.ts";
+import { extractVoiceLineFromMessage, stableMessageKey } from "@ecko/shared/voice-line.ts";
+import { mergePersonaYaml } from "@ecko/shared/persona-scaffold.ts";
+import { registerEckoMode, registerEckoMute, registerEckoVoice } from "@ecko/shared/extension.ts";
+import { startupGreeting } from "@ecko/shared/greeting.ts";
+import { maybeSpeakHil, preferredHumanName, HilDedupe } from "@ecko/shared/hil.ts";
+import { registerEckoAskTool } from "@ecko/converse/host-tool.ts";
+import { SessionConsent, type SessionConsentDecision } from "@ecko/converse/session-consent.ts";
 
 const DEDUPE_WINDOW_MS = 5_000;
 const LIVE_DELEGATION_MESSAGE_TYPE = "live-delegation";
@@ -71,7 +71,7 @@ function isChildAgent(ctx: OmpExtensionContext): boolean {
 
 function logAdapterWarning(message: string, error?: unknown): void {
   const suffix = error ? `: ${error instanceof Error ? error.message : String(error)}` : "";
-  console.error(`[echo/omp] ${message}${suffix}`);
+  console.error(`[ecko/omp] ${message}${suffix}`);
 }
 
 function eventMessage(event: unknown): unknown {
@@ -93,7 +93,7 @@ function readSystemPrompt(event: unknown): string | string[] | undefined {
 }
 
 /**
- * One informed microphone-consent prompt for this omp session's echo_ask calls.
+ * One informed microphone-consent prompt for this omp session's ecko_ask calls.
  *
  * No UI means no consent surface: the human never saw a prompt, so the call is
  * "unavailable" (retryable) rather than a sticky denial. The same holds for a
@@ -105,8 +105,8 @@ async function promptForAskConsent(ctx: OmpExtensionContext, signal?: AbortSigna
   if (signal?.aborted) return "unavailable";
   try {
     const allowed = await ctx.ui.confirm(
-      "Allow Echo voice replies for this omp session?",
-      "Echo will record and transcribe microphone audio whenever echo_ask runs in this session. " +
+      "Allow Ecko voice replies for this omp session?",
+      "Ecko will record and transcribe microphone audio whenever ecko_ask runs in this session. " +
         "You will not be prompted again until this session ends.",
       signal ? { signal } : undefined,
     );
@@ -125,9 +125,9 @@ function buildVoiceLineInstruction(personaName: string): string {
   ].join("\n");
 }
 
-export default function echoVoiceOmpAdapter(
+export default function eckoVoiceOmpAdapter(
   omp: ExtensionAPI,
-  config: OmpVoiceConfig = loadOmpVoiceConfig(loadEchoEnvironment()),
+  config: OmpVoiceConfig = loadOmpVoiceConfig(loadEckoEnvironment()),
 ): void {
   const spoken = new Map<string, number>();
   const pending = new Set<string>();
@@ -226,7 +226,7 @@ export default function echoVoiceOmpAdapter(
       eventName,
       sessionId: resolveSessionId(ctx) ?? "ephemeral",
       personaName: cfg.personaName,
-      preferredName: preferredHumanName(loadEchoEnvironment()),
+      preferredName: preferredHumanName(loadEckoEnvironment()),
       dedupe: hilDedupe,
       speak: (message, slot) => speak(message, ctx, slot),
     });
@@ -316,7 +316,7 @@ export default function echoVoiceOmpAdapter(
   });
 
   omp.registerCommand("voice-status", {
-    description: "Show echo omp adapter status",
+    description: "Show ecko omp adapter status",
     handler: async (_args, ctx) => {
       const cfg = resolveConfig(resolveCwd(ctx));
       const state = [
@@ -332,18 +332,18 @@ export default function echoVoiceOmpAdapter(
     },
   });
 
-  // `echo_ask` - the model-invocable two-way turn, identical to the Pi adapter's
-  // (both share @echo/converse/host-tool.ts, so the two hosts cannot drift into
+  // `ecko_ask` - the model-invocable two-way turn, identical to the Pi adapter's
+  // (both share @ecko/converse/host-tool.ts, so the two hosts cannot drift into
   // different tools). The capture child is spawned from THIS process so macOS
   // attributes the microphone grant to the host terminal (docs/converse.md).
-  registerEchoAskTool(omp, {
+  registerEckoAskTool(omp, {
     source: "omp",
     // omp's live conversation already holds the microphone, so a spoken ask would put two
     // consumers on one device and speak over live audio. Fail soft as unavailable: the model
     // learns it must ask in text, and nothing opens the microphone.
     unavailableReason: (ctx) =>
       isLiveSession(resolveSessionId(ctx as OmpExtensionContext))
-        ? "echo_ask is unavailable while this omp session is in live mode - the live conversation owns the microphone. Ask in text instead."
+        ? "ecko_ask is unavailable while this omp session is in live mode - the live conversation owns the microphone. Ask in text instead."
         : undefined,
     ensureConsent: (ctx, signal) => {
       const extensionContext = ctx as OmpExtensionContext;
@@ -355,10 +355,10 @@ export default function echoVoiceOmpAdapter(
     },
   });
 
-  // `/echo-voice [name] [voice]` - set THIS repo's persona (name + edge-tts voice)
+  // `/ecko-voice [name] [voice]` - set THIS repo's persona (name + edge-tts voice)
   // in .omp/config.yml (YAML), merged so other config is preserved. Cross-host analog
-  // of the Claude Code `/echo-voice` command; the resolver above reads it next session.
-  registerEchoVoice(omp, { configPath: [".omp", "config.yml"], merge: mergePersonaYaml });
-  registerEchoMute(omp);
-  registerEchoMode(omp);
+  // of the Claude Code `/ecko-voice` command; the resolver above reads it next session.
+  registerEckoVoice(omp, { configPath: [".omp", "config.yml"], merge: mergePersonaYaml });
+  registerEckoMute(omp);
+  registerEckoMode(omp);
 }

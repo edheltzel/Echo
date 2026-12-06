@@ -31,7 +31,7 @@ describe("booleanEnv", () => {
     expect(booleanEnv("off", true)).toBe(false);
   });
 
-  test("unknown strings keep the fallback (narrower than parseEchoBoolean)", () => {
+  test("unknown strings keep the fallback (narrower than parseEckoBoolean)", () => {
     expect(booleanEnv("y", false)).toBe(false);
     expect(booleanEnv("n", true)).toBe(true);
     expect(booleanEnv("", true)).toBe(true);
@@ -41,17 +41,17 @@ describe("booleanEnv", () => {
 describe("applyPersonaOverride", () => {
   test("set keys win; unset keys keep the base", () => {
     const cfg = base();
-    const out = applyPersonaOverride(cfg, { personaName: "Echo", voiceId: "en-US-AndrewNeural" });
-    expect(out.personaName).toBe("Echo");
+    const out = applyPersonaOverride(cfg, { personaName: "Ecko", voiceId: "en-US-AndrewNeural" });
+    expect(out.personaName).toBe("Ecko");
     expect(out.voiceId).toBe("en-US-AndrewNeural");
   });
 
   test("preserves extra adapter fields on T", () => {
     const cfg = { ...base(), endpoint: "http://localhost:3246/notify", title: "Pi Notification" };
-    const out = applyPersonaOverride(cfg, { personaName: "Echo" });
+    const out = applyPersonaOverride(cfg, { personaName: "Ecko" });
     expect(out.endpoint).toBe(cfg.endpoint);
     expect(out.title).toBe("Pi Notification");
-    expect(out.personaName).toBe("Echo");
+    expect(out.personaName).toBe("Ecko");
   });
 });
 
@@ -68,7 +68,7 @@ describe("shouldSuppressVoice", () => {
   });
 
   test("emergency suppression wins over an interactive UI", () => {
-    expect(shouldSuppressVoice({ mode: "tui", hasUI: true }, { ECHO_VOICE_SUPPRESS: "true" })).toBe(true);
+    expect(shouldSuppressVoice({ mode: "tui", hasUI: true }, { ECKO_VOICE_SUPPRESS: "true" })).toBe(true);
     expect(shouldSuppressVoice({ mode: "tui", hasUI: true }, { ATLAS_VOICE_SUPPRESS: "true" })).toBe(true);
   });
 });

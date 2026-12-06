@@ -7,7 +7,7 @@ import {
   shouldSuppressVoice,
 } from "../../../adapters/pi/config";
 import { edgeRateFromSpeed } from "../../../core/edge-rate";
-import { loadEchoEnvironment } from "../../../shared/echo-env";
+import { loadEckoEnvironment } from "../../../shared/ecko-env";
 
 describe("Pi voice config", () => {
   test("uses safe defaults without host-specific settings", () => {
@@ -20,40 +20,40 @@ describe("Pi voice config", () => {
   });
 
   test("default adapter reads config.json instead of process configuration", () => {
-    const home = mkdtempSync(join(tmpdir(), "echo-pi-json-config-"));
+    const home = mkdtempSync(join(tmpdir(), "ecko-pi-json-config-"));
     const configFile = join(home, "config.json");
-    const previous = process.env.ECHO_CONFIG_FILE;
+    const previous = process.env.ECKO_CONFIG_FILE;
     try {
       writeFileSync(configFile, JSON.stringify({
-        ECHO_VOICE_PERSONA_NAME: "Configured",
-        ECHO_VOICE_SUPPRESS: true,
+        ECKO_VOICE_PERSONA_NAME: "Configured",
+        ECKO_VOICE_SUPPRESS: true,
       }));
-      process.env.ECHO_CONFIG_FILE = configFile;
+      process.env.ECKO_CONFIG_FILE = configFile;
 
       expect(loadPiVoiceConfig().personaName).toBe("Configured");
       expect(shouldSuppressVoice({ mode: "tui", hasUI: true })).toBe(true);
     } finally {
-      if (previous === undefined) delete process.env.ECHO_CONFIG_FILE;
-      else process.env.ECHO_CONFIG_FILE = previous;
+      if (previous === undefined) delete process.env.ECKO_CONFIG_FILE;
+      else process.env.ECKO_CONFIG_FILE = previous;
       rmSync(home, { recursive: true, force: true });
     }
   });
 
   test("loads persistent adapter identity through the shared compatibility resolver", () => {
-    const home = mkdtempSync(join(tmpdir(), "echo-pi-config-"));
+    const home = mkdtempSync(join(tmpdir(), "ecko-pi-config-"));
     try {
-      const configDir = join(home, ".config", "echo");
+      const configDir = join(home, ".config", "ecko");
       mkdirSync(configDir, { recursive: true });
       writeFileSync(
         join(configDir, ".env"),
-        'ECHO_VOICE_PERSONA_NAME=Atlas\nECHO_VOICE_CATCHPHRASE="Atlas online and standing by."\n',
+        'ECKO_VOICE_PERSONA_NAME=Atlas\nECHO_VOICE_CATCHPHRASE="Atlas online and standing by."\n',
       );
 
-      const fromFile = loadPiVoiceConfig(loadEchoEnvironment({}, home));
+      const fromFile = loadPiVoiceConfig(loadEckoEnvironment({}, home));
       expect(fromFile.personaName).toBe("Atlas");
 
-      const fromProcess = loadPiVoiceConfig(loadEchoEnvironment(
-        { ECHO_VOICE_PERSONA_NAME: "Override" },
+      const fromProcess = loadPiVoiceConfig(loadEckoEnvironment(
+        { ECKO_VOICE_PERSONA_NAME: "Override" },
         home,
       ));
       expect(fromProcess.personaName).toBe("Override");
@@ -66,7 +66,7 @@ describe("Pi voice config", () => {
     // Resolves to agents.pi in core/voices.json (en-GB-RyanNeural), not the identity default.
     expect(loadPiVoiceConfig({}).voiceId).toBe("pi");
     // Explicitly injected values remain supported by the unit seam.
-    expect(loadPiVoiceConfig({ ECHO_VOICE_ID: "custom" }).voiceId).toBe("custom");
+    expect(loadPiVoiceConfig({ ECKO_VOICE_ID: "custom" }).voiceId).toBe("custom");
   });
 
   test("default voice_id resolves against core/voices.json agents (cross-boundary contract, #76)", async () => {
@@ -94,38 +94,38 @@ describe("Pi voice config", () => {
   });
 
   test("supports emergency suppression regardless of run mode", () => {
-    expect(shouldSuppressVoice({ mode: "tui", hasUI: true }, { ECHO_VOICE_SUPPRESS: "true" })).toBe(true);
+    expect(shouldSuppressVoice({ mode: "tui", hasUI: true }, { ECKO_VOICE_SUPPRESS: "true" })).toBe(true);
   });
 
-  test("reads canonical ECHO_* names first", () => {
+  test("reads canonical ECKO_* names first", () => {
     const config = loadPiVoiceConfig({
-      ECHO_NOTIFY_URL: "http://echo.example/notify",
-      ECHO_VOICE_TITLE: "Echo Title",
-      ECHO_VOICE_ID: "voice-echo",
-      ECHO_VOICE_PERSONA_NAME: "Echo",
+      ECKO_NOTIFY_URL: "http://ecko.example/notify",
+      ECKO_VOICE_TITLE: "Ecko Title",
+      ECKO_VOICE_ID: "voice-ecko",
+      ECKO_VOICE_PERSONA_NAME: "Ecko",
     });
-    expect(config.endpoint).toBe("http://echo.example/notify");
-    expect(config.title).toBe("Echo Title");
-    expect(config.voiceId).toBe("voice-echo");
-    expect(config.personaName).toBe("Echo");
+    expect(config.endpoint).toBe("http://ecko.example/notify");
+    expect(config.title).toBe("Ecko Title");
+    expect(config.voiceId).toBe("voice-ecko");
+    expect(config.personaName).toBe("Ecko");
   });
 
-  test("ECHO_DAEMON_URL retargets the notify endpoint, winning over ECHO_NOTIFY_URL", () => {
-    // The adapter resolves through @echo/shared/daemon-endpoints, so pointing a host
+  test("ECKO_DAEMON_URL retargets the notify endpoint, winning over ECKO_NOTIFY_URL", () => {
+    // The adapter resolves through @ecko/shared/daemon-endpoints, so pointing a host
     // at a second instance (an isolated test daemon) is one variable, not a call site.
-    expect(loadPiVoiceConfig({ ECHO_DAEMON_URL: "http://localhost:8899" }).endpoint).toBe(
+    expect(loadPiVoiceConfig({ ECKO_DAEMON_URL: "http://localhost:8899" }).endpoint).toBe(
       "http://localhost:8899/notify",
     );
     expect(
       loadPiVoiceConfig({
-        ECHO_DAEMON_URL: "http://localhost:8899",
-        ECHO_NOTIFY_URL: "http://echo.example/notify",
+        ECKO_DAEMON_URL: "http://localhost:8899",
+        ECKO_NOTIFY_URL: "http://ecko.example/notify",
       }).endpoint,
     ).toBe("http://localhost:8899/notify");
   });
 
   test("still honors deprecated legacy names through the injection seam", () => {
-    // Old ATLAS_VOICE_* names keep working when the canonical ECHO_* name is unset.
+    // Old ATLAS_VOICE_* names keep working when the canonical ECKO_* name is unset.
     const config = loadPiVoiceConfig({
       ATLAS_VOICE_NOTIFY_URL: "http://legacy.example/notify",
       ATLAS_VOICE_TITLE: "Legacy Title",
@@ -134,8 +134,8 @@ describe("Pi voice config", () => {
     expect(config.title).toBe("Legacy Title");
     // Canonical wins over a legacy name when both are present.
     expect(
-      loadPiVoiceConfig({ ECHO_VOICE_ID: "echo-id", ATLAS_VOICE_ID: "atlas-id" }).voiceId,
-    ).toBe("echo-id");
+      loadPiVoiceConfig({ ECKO_VOICE_ID: "ecko-id", ATLAS_VOICE_ID: "atlas-id" }).voiceId,
+    ).toBe("ecko-id");
     // Persona default is unchanged when no override is set.
     expect(loadPiVoiceConfig({}).personaName).toBe("Pi");
     // Emergency suppression also honors the legacy name.

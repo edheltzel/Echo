@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PlayQueue, type PlayJob } from "../../core/play-queue";
-import { primeEchoFileEnv } from "../../core/env";
+import { primeEckoFileEnv } from "../../core/env";
 import {
   readPlaybackState,
   resolvePlaybackStatePath,
@@ -24,14 +24,14 @@ function job(id: string, sessionId: string | null = null): PlayJob<string> {
 }
 
 async function withPlaybackEnv<T>(value: string | undefined, body: () => T | Promise<T>): Promise<T> {
-  const saved = process.env.ECHO_PLAYBACK_STATE_PATH;
+  const saved = process.env.ECKO_PLAYBACK_STATE_PATH;
   try {
-    if (value === undefined) delete process.env.ECHO_PLAYBACK_STATE_PATH;
-    else process.env.ECHO_PLAYBACK_STATE_PATH = value;
+    if (value === undefined) delete process.env.ECKO_PLAYBACK_STATE_PATH;
+    else process.env.ECKO_PLAYBACK_STATE_PATH = value;
     return await body();
   } finally {
-    if (saved === undefined) delete process.env.ECHO_PLAYBACK_STATE_PATH;
-    else process.env.ECHO_PLAYBACK_STATE_PATH = saved;
+    if (saved === undefined) delete process.env.ECKO_PLAYBACK_STATE_PATH;
+    else process.env.ECKO_PLAYBACK_STATE_PATH = saved;
   }
 }
 
@@ -120,15 +120,15 @@ describe("resolvePlaybackStatePath", () => {
   test("unset is the published ~/.local/state path and ignores XDG_STATE_HOME", async () => {
     const savedXdg = process.env.XDG_STATE_HOME;
     try {
-      primeEchoFileEnv({});
+      primeEckoFileEnv({});
       process.env.XDG_STATE_HOME = join(TMP, "xdg-state");
       await withPlaybackEnv(undefined, () => {
-        expect(resolvePlaybackStatePath()).toMatch(/\/\.local\/state\/echo\/playback-state\.json$/);
+        expect(resolvePlaybackStatePath()).toMatch(/\/\.local\/state\/ecko\/playback-state\.json$/);
       });
     } finally {
       if (savedXdg === undefined) delete process.env.XDG_STATE_HOME;
       else process.env.XDG_STATE_HOME = savedXdg;
-      primeEchoFileEnv(undefined);
+      primeEckoFileEnv(undefined);
     }
   });
 

@@ -8,7 +8,7 @@
 //   1. Exactly one parseable JSON line per write.
 //   2. Rolling size-cap prune: never exceeds the cap, newest line always kept.
 //   3. Best-effort: a write to an unwritable path never throws.
-//   4. The default path honors ECHO_AUDIO_LIFECYCLE_LOG and creates the dir 0700.
+//   4. The default path honors ECKO_AUDIO_LIFECYCLE_LOG and creates the dir 0700.
 // Plus the pure derivation helpers (classifyPlaybackOutcome / classifyPlaybackError
 // / parseAfinfoDuration).
 
@@ -26,11 +26,11 @@ import {
 } from "../../core/audio-log.ts";
 
 const TMP = mkdtempSync(join(tmpdir(), "audio-log-"));
-const savedEnv = process.env.ECHO_AUDIO_LIFECYCLE_LOG;
+const savedEnv = process.env.ECKO_AUDIO_LIFECYCLE_LOG;
 
 afterEach(() => {
-  if (savedEnv === undefined) delete process.env.ECHO_AUDIO_LIFECYCLE_LOG;
-  else process.env.ECHO_AUDIO_LIFECYCLE_LOG = savedEnv;
+  if (savedEnv === undefined) delete process.env.ECKO_AUDIO_LIFECYCLE_LOG;
+  else process.env.ECKO_AUDIO_LIFECYCLE_LOG = savedEnv;
 });
 
 function eventFor(session: string): AudioLifecycleEvent {
@@ -68,16 +68,16 @@ describe("writeAudioLifecycleEvent - one event per write", () => {
     expect(ev.exit_reason).toBe("completed");
   });
 
-  test("honors ECHO_AUDIO_LIFECYCLE_LOG and creates the dir without group/other access", () => {
-    const dir = join(TMP, "nested", "Echo");
+  test("honors ECKO_AUDIO_LIFECYCLE_LOG and creates the dir without group/other access", () => {
+    const dir = join(TMP, "nested", "Ecko");
     const path = join(dir, "audio-lifecycle.jsonl");
-    process.env.ECHO_AUDIO_LIFECYCLE_LOG = path;
+    process.env.ECKO_AUDIO_LIFECYCLE_LOG = path;
 
     writeAudioLifecycleEvent(eventFor("env")); // default path resolves the env override
 
     expect(existsSync(path)).toBe(true);
     // Security property (KTD3 / R3): no group or other access on the created dir.
-    expect(statSync(join(TMP, "nested", "Echo")).mode & 0o077).toBe(0);
+    expect(statSync(join(TMP, "nested", "Ecko")).mode & 0o077).toBe(0);
   });
 
   test("a write to an unwritable path is swallowed - never throws", () => {

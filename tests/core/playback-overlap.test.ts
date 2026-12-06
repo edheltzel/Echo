@@ -9,7 +9,7 @@
 // serialization plan.
 //
 // Harness mirrors audio-lifecycle-server.test.ts: PORT=0, node:child_process
-// spawn stubbed so nothing shells out, ECHO_AUDIO_LIFECYCLE_LOG pointed at a
+// spawn stubbed so nothing shells out, ECKO_AUDIO_LIFECYCLE_LOG pointed at a
 // temp file, only edgetts enabled. Never stops the singleton server (#47).
 process.env.PORT = "0";
 
@@ -57,10 +57,10 @@ mock.module("node:child_process", () => ({
 
 const TMP = mkdtempSync(join(tmpdir(), "playback-overlap-"));
 const LOG = join(TMP, "audio-lifecycle.jsonl");
-process.env.ECHO_AUDIO_LIFECYCLE_LOG = LOG;
-process.env.ECHO_RESOLUTION_LOG ??= join(TMP, "resolution.jsonl");
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
-process.env.ECHO_MUTE_STATE_PATH ??= join(TMP, "mute.json");
+process.env.ECKO_AUDIO_LIFECYCLE_LOG = LOG;
+process.env.ECKO_RESOLUTION_LOG ??= join(TMP, "resolution.jsonl");
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_MUTE_STATE_PATH ??= join(TMP, "mute.json");
 
 const { server, voicesConfig } = await import("../../core/server.ts");
 const PORT = (server as any).port;

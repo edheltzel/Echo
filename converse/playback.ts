@@ -106,14 +106,14 @@ export function assessCore(read: CoreHealthRead): CoreAssessment {
     return {
       ok: false,
       code: "core_muted",
-      detail: "core is muted, so the question would never be heard. Run `cli/echo mute off` first.",
+      detail: "core is muted, so the question would never be heard. Run `cli/ecko mute off` first.",
     };
   }
   if (health.mute?.scope === "mic") {
     return {
       ok: false,
       code: "core_muted",
-      detail: "core microphone is muted, so echo_ask will not open the mic. Run `cli/echo mute off` first.",
+      detail: "core microphone is muted, so ecko_ask will not open the mic. Run `cli/ecko mute off` first.",
     };
   }
   const capturePath = health.capture_guard?.path;
@@ -122,7 +122,7 @@ export function assessCore(read: CoreHealthRead): CoreAssessment {
       ok: false,
       code: "capture_guard_disabled",
       detail:
-        "core reports no capture-state path (ECHO_CAPTURE_STATE_PATH is empty), " +
+        "core reports no capture-state path (ECKO_CAPTURE_STATE_PATH is empty), " +
         "so nothing would stop core speaking into the recording.",
     };
   }
@@ -166,7 +166,7 @@ export async function speakQuestion(options: SpeakQuestionOptions): Promise<{ st
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       message: options.question,
-      title: options.title ?? "Echo asks",
+      title: options.title ?? "Ecko asks",
       voice_enabled: true,
       voice_id: options.voiceId,
       session_id: turnSessionId(options.turnId),

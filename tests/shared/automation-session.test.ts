@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { closeSync, fstatSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isAutomationSession } from "../../shared/echo-env.ts";
+import { isAutomationSession } from "../../shared/ecko-env.ts";
 import { sendNotification, sendNotificationPayload } from "../../shared/notify-client.ts";
 import type { TerminalNotificationContext } from "../../shared/terminal-notify.ts";
 
 const originalFetch = globalThis.fetch;
-const isolatedEnv = ["ECHO_CONFIG_FILE", "ECHO_AUTOMATION_ENV", "NO_MISTAKES_GATE", "CI_GATE", "ECHO_ENV_PATHS"] as const;
+const isolatedEnv = ["ECKO_CONFIG_FILE", "ECKO_AUTOMATION_ENV", "NO_MISTAKES_GATE", "CI_GATE", "ECKO_ENV_PATHS"] as const;
 const originalEnv: Record<string, string | undefined> = {};
 const scratch: string[] = [];
 
@@ -29,15 +29,15 @@ afterEach(() => {
 });
 
 function configFile(body: Record<string, string>): void {
-  const dir = mkdtempSync(join(tmpdir(), "echo-automation-"));
+  const dir = mkdtempSync(join(tmpdir(), "ecko-automation-"));
   scratch.push(dir);
   const path = join(dir, "config.json");
   writeFileSync(path, JSON.stringify(body));
-  process.env.ECHO_CONFIG_FILE = path;
+  process.env.ECKO_CONFIG_FILE = path;
 }
 
 const notifyConfig = {
-  endpoint: "http://echo.test/notify",
+  endpoint: "http://ecko.test/notify",
   title: "Title",
   voiceEnabled: true,
 };
@@ -69,7 +69,7 @@ describe("automation session silence", () => {
 
   test("an empty configured list disables silence", async () => {
     process.env.NO_MISTAKES_GATE = "1";
-    configFile({ ECHO_AUTOMATION_ENV: "" });
+    configFile({ ECKO_AUTOMATION_ENV: "" });
     expect(isAutomationSession()).toBe(false);
     let fetched = false;
     globalThis.fetch = Object.assign(async () => {
@@ -84,8 +84,8 @@ describe("automation session silence", () => {
     for (const placement of ["config", "argument"] as const) {
       test.each([true, false])(`${api} releases the ${placement} writer with automation silence %s`, async (silenced) => {
         process.env.NO_MISTAKES_GATE = "1";
-        if (!silenced) configFile({ ECHO_AUTOMATION_ENV: "" });
-        const dir = mkdtempSync(join(tmpdir(), "echo-automation-writer-"));
+        if (!silenced) configFile({ ECKO_AUTOMATION_ENV: "" });
+        const dir = mkdtempSync(join(tmpdir(), "ecko-automation-writer-"));
         scratch.push(dir);
         const path = join(dir, "terminal-output");
         const fd = openSync(path, "w");
@@ -138,7 +138,7 @@ describe("automation session silence", () => {
   });
 
   test("a custom list matches either name and ignores blanks", () => {
-    configFile({ ECHO_AUTOMATION_ENV: "CI_GATE, NO_MISTAKES_GATE, " });
+    configFile({ ECKO_AUTOMATION_ENV: "CI_GATE, NO_MISTAKES_GATE, " });
     expect(isAutomationSession({ CI_GATE: "1" })).toBe(true);
     expect(isAutomationSession({ NO_MISTAKES_GATE: "1" })).toBe(true);
     expect(isAutomationSession({ NO_MISTAKES_GATE: "  " })).toBe(false);

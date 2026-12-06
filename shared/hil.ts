@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { EchoEnvironment } from "./echo-env.ts";
+import type { EckoEnvironment } from "./ecko-env.ts";
 import type { NotifySlot } from "./notify-slot.ts";
 
 export const HIL_KINDS = ["question", "approval", "attention"] as const;
@@ -15,7 +15,7 @@ export type HilKind = (typeof HIL_KINDS)[number];
 export const HIL_PROMPT_MAX_CHARS = 140;
 export const HIL_DEDUPE_TTL_MS = 15 * 60_000;
 
-const ECHO_CONSENT_TITLE = /allow echo voice replies/i;
+const ECKO_CONSENT_TITLE = /allow ecko voice replies/i;
 
 export interface HilCandidate {
   kind: HilKind;
@@ -37,8 +37,8 @@ const FALLBACK: Record<HilKind, string> = {
 };
 
 /** Configured human name, or undefined. Never invents a name. */
-export function preferredHumanName(env: EchoEnvironment = {}): string | undefined {
-  const raw = env.ECHO_PREFERRED_NAME;
+export function preferredHumanName(env: EckoEnvironment = {}): string | undefined {
+  const raw = env.ECKO_PREFERRED_NAME;
   if (typeof raw !== "string") return undefined;
   const name = raw.trim();
   return name.length > 0 ? name : undefined;
@@ -96,7 +96,7 @@ export function promptFromToolInput(toolName: string, input: unknown): string | 
 }
 
 /**
- * Classify Pi/omp extension events. Unknown shapes and Echo's own consent
+ * Classify Pi/omp extension events. Unknown shapes and Ecko's own consent
  * prompt return null. Hosts that lack an event simply never emit it.
  */
 export function classifyExtensionHil(event: unknown, eventName?: string): HilCandidate | null {
@@ -116,7 +116,7 @@ export function classifyExtensionHil(event: unknown, eventName?: string): HilCan
 
   if (type === "ui_prompt_start") {
     const title = typeof record.title === "string" ? record.title.trim() : "";
-    if (ECHO_CONSENT_TITLE.test(title)) return null;
+    if (ECKO_CONSENT_TITLE.test(title)) return null;
     const kindName = typeof record.kind === "string" ? record.kind : "";
     const prompt = title || undefined;
     if (kindName === "confirm") {
@@ -237,10 +237,10 @@ export class HilDedupe {
   }
 }
 
-export function defaultHilDedupeDir(env: EchoEnvironment = {}, home = homedir()): string {
-  if (env.ECHO_HIL_DEDUPE_DIR) return env.ECHO_HIL_DEDUPE_DIR;
+export function defaultHilDedupeDir(env: EckoEnvironment = {}, home = homedir()): string {
+  if (env.ECKO_HIL_DEDUPE_DIR) return env.ECKO_HIL_DEDUPE_DIR;
   const state = env.XDG_STATE_HOME || join(home, ".local", "state");
-  return join(state, "echo", "hil-dedupe");
+  return join(state, "ecko", "hil-dedupe");
 }
 
 export async function maybeSpeakHil(opts: {

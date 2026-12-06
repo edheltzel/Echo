@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { resolveMuteStatePath, writeStateFile } from "./mute";
-import { resolveEchoEnv } from "./env";
+import { resolveEckoEnv } from "./env";
 
 export const OUTPUT_MODES = ["speech", "sounds", "silent"] as const;
 export type OutputMode = (typeof OUTPUT_MODES)[number];
@@ -18,7 +18,7 @@ export function isOutputMode(value: unknown): value is OutputMode {
 }
 
 export function resolveOutputModePath(): string {
-  return resolveEchoEnv("ECHO_MODE_STATE_PATH") ?? join(dirname(resolveMuteStatePath()), "mode.json");
+  return resolveEckoEnv("ECKO_MODE_STATE_PATH") ?? join(dirname(resolveMuteStatePath()), "mode.json");
 }
 
 export function readOutputMode(path: string = resolveOutputModePath()): OutputMode {

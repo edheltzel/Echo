@@ -7,17 +7,17 @@ import { spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { loadEchoConfiguration } from "../shared/echo-env.ts";
+import { loadEckoConfiguration } from "../shared/ecko-env.ts";
 
-const ECHO_CONFIG = loadEchoConfiguration();
-const PYTHON3_PATH = ECHO_CONFIG.ECHO_PYTHON3_PATH || ECHO_CONFIG.PYTHON3_PATH || "/opt/homebrew/bin/python3";
+const ECKO_CONFIG = loadEckoConfiguration();
+const PYTHON3_PATH = ECKO_CONFIG.ECKO_PYTHON3_PATH || ECKO_CONFIG.PYTHON3_PATH || "/opt/homebrew/bin/python3";
 const DEFAULT_LOCALES = ["en-US", "en-GB", "en-AU", "en-IE"];
 const DEFAULT_TEXT = "Hi, I'm {voice}. This is how I sound for Atlas.";
 const CACHE_DIR =
-  ECHO_CONFIG.ECHO_AUDIO_CACHE_DIR ??
+  ECKO_CONFIG.ECKO_AUDIO_CACHE_DIR ??
   (process.platform === "darwin"
-    ? join(homedir(), "Library", "Caches", "echo", "audio")
-    : join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "echo", "audio"));
+    ? join(homedir(), "Library", "Caches", "ecko", "audio")
+    : join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "ecko", "audio"));
 
 export interface EdgeVoice {
   name: string;

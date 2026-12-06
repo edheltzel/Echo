@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { stubFetch } from "../../fetch-stub.ts";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
-import echoVoiceOmpAdapter from "../../../adapters/omp/index.ts";
+import eckoVoiceOmpAdapter from "../../../adapters/omp/index.ts";
 import type { OmpVoiceConfig } from "../../../adapters/omp/config.ts";
 
 type Handler = (event: unknown, ctx: unknown) => Promise<void> | void;
 
 const originalFetch = globalThis.fetch;
-const originalPreferred = process.env.ECHO_PREFERRED_NAME;
+const originalPreferred = process.env.ECKO_PREFERRED_NAME;
 
 const config: OmpVoiceConfig = {
   endpoint: "http://voice.example/notify",
@@ -48,20 +48,20 @@ function context(sessionId = "session-1") {
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  if (originalPreferred === undefined) delete process.env.ECHO_PREFERRED_NAME;
-  else process.env.ECHO_PREFERRED_NAME = originalPreferred;
+  if (originalPreferred === undefined) delete process.env.ECKO_PREFERRED_NAME;
+  else process.env.ECKO_PREFERRED_NAME = originalPreferred;
 });
 
 describe("omp HIL announce", () => {
   test("tool_approval_requested speaks once and live mode stays quiet", async () => {
-    process.env.ECHO_PREFERRED_NAME = "Ed";
+    process.env.ECKO_PREFERRED_NAME = "Ed";
     const payloads: Array<Record<string, unknown>> = [];
     globalThis.fetch = stubFetch(async (_input, init) => {
       payloads.push(JSON.parse(String(init?.body)));
       return new Response("{}", { status: 202 });
     });
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, config);
+    eckoVoiceOmpAdapter(api, config);
     const approval = {
       type: "tool_approval_requested",
       toolCallId: "c1",
@@ -92,14 +92,14 @@ describe("omp HIL announce", () => {
   });
 
   test("HIL carries request, completion carries done, greeting carries no slot", async () => {
-    process.env.ECHO_PREFERRED_NAME = "Ed";
+    process.env.ECKO_PREFERRED_NAME = "Ed";
     const payloads: Array<Record<string, unknown>> = [];
     globalThis.fetch = stubFetch(async (_input, init) => {
       payloads.push(JSON.parse(String(init?.body)));
       return new Response("{}", { status: 202 });
     });
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, { ...config, greetOnSessionStart: true });
+    eckoVoiceOmpAdapter(api, { ...config, greetOnSessionStart: true });
     const ctx = context();
     await handlers.get("session_start")?.({ reason: "startup" }, ctx);
     await handlers.get("tool_approval_requested")?.({

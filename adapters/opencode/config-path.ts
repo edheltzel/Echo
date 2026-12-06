@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { booleanEnv } from "@echo/shared/persona.ts";
+import { booleanEnv } from "@ecko/shared/persona.ts";
 
 type Env = Record<string, string | undefined>;
 
@@ -20,10 +20,10 @@ function ancestors(start: string, stop: string | undefined): string[] {
 /**
  * Global config files in OpenCode's merge order, lowest priority first
  * (config/config.ts loadGlobal: config.json < opencode.json < opencode.jsonc).
- * ECHO_OPENCODE_CONFIG pins a single file for tests.
+ * ECKO_OPENCODE_CONFIG pins a single file for tests.
  */
 export function openCodeGlobalConfigPaths(env: Env = process.env, home: string = homedir()): string[] {
-  if (env.ECHO_OPENCODE_CONFIG) return [env.ECHO_OPENCODE_CONFIG];
+  if (env.ECKO_OPENCODE_CONFIG) return [env.ECKO_OPENCODE_CONFIG];
   const dir = globalConfigDir(env, home);
   return ["config.json", "opencode.json", "opencode.jsonc"].map((name) => join(dir, name));
 }
@@ -60,7 +60,7 @@ export function openCodeConfigLayers(opts: {
   return layers;
 }
 
-/** Global OpenCode plugins directory. ECHO_OPENCODE_PLUGINS_DIR pins tests. */
+/** Global OpenCode plugins directory. ECKO_OPENCODE_PLUGINS_DIR pins tests. */
 export function resolveOpenCodePluginsDir(env: Env = process.env, home: string = homedir()): string {
-  return env.ECHO_OPENCODE_PLUGINS_DIR || join(globalConfigDir(env, home), "plugins");
+  return env.ECKO_OPENCODE_PLUGINS_DIR || join(globalConfigDir(env, home), "plugins");
 }

@@ -1,15 +1,15 @@
 {
-  "name": "@echo/pi-adapter",
+  "name": "@ecko/pi-adapter",
   "version": "0.1.0",
-  "description": "Pi host adapter for echo",
+  "description": "Pi host adapter for ecko",
   "type": "module",
   "keywords": ["pi-package", "pi", "voice", "tts", "adapter"],
   "pi": {
     "extensions": ["./index.ts"]
   },
   "dependencies": {
-    "@echo/converse": "workspace:*",
-    "@echo/shared": "workspace:*"
+    "@ecko/converse": "workspace:*",
+    "@ecko/shared": "workspace:*"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": ">=0.78.0"

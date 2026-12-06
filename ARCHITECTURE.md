@@ -1,4 +1,4 @@
-# ARCHITECTURE - Echo
+# ARCHITECTURE - Ecko
 
 A codemap for agents. Start here to learn *where* things live and *what invariants*
 to respect; drill into [`AGENTS.md`](AGENTS.md) for commands and the [`docs/`](docs/)
@@ -6,7 +6,7 @@ pages for per-area detail.
 
 ## Bird's-eye view
 
-Echo is a Bun/TypeScript text-to-speech notification daemon built as a
+Ecko is a Bun/TypeScript text-to-speech notification daemon built as a
 **host-neutral core plus out-of-process host adapters**. One long-lived process
 (`core/server.ts`) listens on `localhost:3246` by default and exposes the notification API plus
 its opt-in playback-status and capture-reservation routes (`GET /notify/:request_id/completion`
@@ -55,7 +55,7 @@ request `visual_delivery: "native"` and the daemon skips its own banner for that
 First provider to return `true` wins. Notify failures are non-fatal to the host session
 by contract - a down voice daemon never breaks an agent turn.
 
-**The other direction.** `converse/` (`@echo/converse`) is a second host-neutral capability: it
+**The other direction.** `converse/` (`@ecko/converse`) is a second host-neutral capability: it
 speaks a question, captures the spoken reply, transcribes it locally and returns the text. It
 uses an additive, opt-in playback completion and capture-reservation protocol in `core/`: the
 ordinary `POST /notify` receipt contract remains unchanged, while converse waits on its own
@@ -69,7 +69,7 @@ responsible process and a background service gets none. That measurement, the tu
 endpoint contract and the v1 limits are in [docs/converse.md](docs/converse.md).
 
 ```
- Pi / omp (echo_ask tool)  Claude Code (adapters/mcp)  curl
+ Pi / omp (ecko_ask tool)  Claude Code (adapters/mcp)  curl
               \                    |                  /
                \                   |                 /
                 +--- POST /turn --> converse/ :32468 (books, speaks, waits)
@@ -89,7 +89,7 @@ the daemon. All host coupling lives in `adapters/`, which talk to the core only 
 HTTP `/notify` contract. This is the rule that lets one daemon serve every host.
 
 **Each adapter is self-contained.** `adapters/*` are workspace packages: every relative
-import stays inside the package root, shared behavior comes from the `@echo/shared` package
+import stays inside the package root, shared behavior comes from the `@ecko/shared` package
 each one declares as a dependency, and configuration comes over HTTP - never by reading the
 daemon's `core/` files, which belong to a process that may run from another clone entirely.
 
@@ -120,27 +120,27 @@ not a review nit.
 | Serial play queue | `core/play-queue.ts` | Global one-at-a-time playback (Phase 2): newest-per-session coalescing, age/depth caps, player watchdog, injected player. |
 | TTS synthesis cache | `core/tts-cache.ts` | Short-phrase disk cache keyed by `(voice, rate, text)` - instant replay for repeated lines (#202). |
 | Last-N speak ring | `core/speak-history.ts` | In-memory ring of lines that actually played; `POST /replay` re-speaks them (FM-449). |
-| Numeric config parsing | `core/env.ts` | `parseBoundedInt` validates numeric settings; `resolveEchoEnv` performs non-mutating config reads. |
-| `@echo/shared` workspace package | `shared/` | Everything the daemon and the adapters both need, owned once. Sits below both: `core/` imports it, adapters declare it as a dependency, and it imports neither. Members: `echo-env.ts` (config.json first, then one-release process/dotenv compatibility fallbacks), `notify-client.ts`, `terminal-notify.ts` (host-neutral native terminal visual routing: Herdr `notification.show` first, then a safe adapter-owned TTY writer for Ghostty/WezTerm OSC 777, Kitty OSC 99, or iTerm2 OSC 9 - Alacritty stays unsupported), `voice-line.ts`, `persona-scaffold.ts`, `persona.ts` (daidentity overlay + headless suppression for Pi/omp), `mute-command.ts` (the `/echo-mute` and `/echo-mode` factories that shell out to bash `cli/echo mute` and `cli/echo mode`), `extension.ts` (harness catalog + `registerEchoMute` / `registerEchoMode` / `registerEchoVoice`; not a second plugin loader and not imported by `core/`), `owned-symlink.ts`, `greeting.ts`, `edge-voice.ts` (the edge-tts voice grammar `core/server.ts` also enforces), `speak-mode.ts` (notify density: announce/brief/consult/think), `daemon-endpoints.ts` (where the daemon lives). |
+| Numeric config parsing | `core/env.ts` | `parseBoundedInt` validates numeric settings; `resolveEckoEnv` performs non-mutating config reads. |
+| `@ecko/shared` workspace package | `shared/` | Everything the daemon and the adapters both need, owned once. Sits below both: `core/` imports it, adapters declare it as a dependency, and it imports neither. Members: `ecko-env.ts` (config.json first, then one-release process/dotenv compatibility fallbacks), `notify-client.ts`, `terminal-notify.ts` (host-neutral native terminal visual routing: Herdr `notification.show` first, then a safe adapter-owned TTY writer for Ghostty/WezTerm OSC 777, Kitty OSC 99, or iTerm2 OSC 9 - Alacritty stays unsupported), `voice-line.ts`, `persona-scaffold.ts`, `persona.ts` (daidentity overlay + headless suppression for Pi/omp), `mute-command.ts` (the `/ecko-mute` and `/ecko-mode` factories that shell out to bash `cli/ecko mute` and `cli/ecko mode`), `extension.ts` (harness catalog + `registerEckoMute` / `registerEckoMode` / `registerEckoVoice`; not a second plugin loader and not imported by `core/`), `owned-symlink.ts`, `greeting.ts`, `edge-voice.ts` (the edge-tts voice grammar `core/server.ts` also enforces), `speak-mode.ts` (notify density: announce/brief/consult/think), `daemon-endpoints.ts` (where the daemon lives). |
 | Edge rate mapping | `core/edge-rate.ts` | Maps a `speed` multiplier to edge-tts `--rate`. |
 | Runtime mute state | `core/mute.ts` | Persisted scoped mute (`tts` / `mic` / `all`) with lazy expiry (#83, FM-446); `tts`/`all` gate the provider loop, `mic`/`all` gate converse capture. |
 | Capture guard | `core/capture-guard.ts` | Skips voice lines while an external mic capture is live (reads the capture tool's published state file, pid-liveness checked). |
 | Playback state | `core/playback-state.ts` | Publishes idle/speaking plus queue depth to a cross-process signal file (pid-liveness; empty path disables writes). |
 | Shared wire types/client | `core/types.ts`, `core/notify-client.ts` | `NotifyPayload`/`VoiceSettings`/`NotifyResult` and a reference POST client. |
 | Voice + pronunciation config | `core/voices.json`, `core/pronunciations.json`, `core/voices-schema.json` | Provider toggles, per-agent voice map, pre-synthesis regex rules. |
-| Claude Code adapter | `adapters/claudecode/` | Claude Code lifecycle hooks, `/echo-voice`, `/echo-mute`, and `/echo-mode` commands, their reconcilers, and a mute and mode plugin at `plugin/` (`/echo:echo-mute` and `/echo:echo-mode`; Claude namespaces plugin skills. Bare `/echo-mute` and `/echo-mode` stay the installer commands. No plugin hooks; Stop/SessionStart/VoiceGate stay on `restore-hooks.ts`). |
+| Claude Code adapter | `adapters/claudecode/` | Claude Code lifecycle hooks, `/ecko-voice`, `/ecko-mute`, and `/ecko-mode` commands, their reconcilers, and a mute and mode plugin at `plugin/` (`/ecko:ecko-mute` and `/ecko:ecko-mode`; Claude namespaces plugin skills. Bare `/ecko-mute` and `/ecko-mode` stay the installer commands. No plugin hooks; Stop/SessionStart/VoiceGate stay on `restore-hooks.ts`). |
 | Jcode adapter | `adapters/jcode/` | Lifecycle hooks (`session_start` / `turn_end`) speaking explicit completion lines, plus skill registration. Host contract: [adapter README](adapters/jcode/README.md). |
-| Grok Build adapter | `adapters/grok/` | Grok Build lifecycle hooks (`SessionStart` / `Stop`) via a single global `~/.grok/hooks/echo-voice.json` registration, plus `~/.grok/skills/echo-mute` and `~/.grok/skills/echo-mode`. |
+| Grok Build adapter | `adapters/grok/` | Grok Build lifecycle hooks (`SessionStart` / `Stop`) via a single global `~/.grok/hooks/ecko-voice.json` registration, plus `~/.grok/skills/ecko-mute` and `~/.grok/skills/ecko-mode`. |
 | Pi adapter | `adapters/pi/` | A Pi extension (`index.ts`) that injects + speaks the `🗣️` convention. |
-| omp adapter | `adapters/omp/` | The same shape for the oh-my-pi (omp) fork - its own package since #109, sharing behavior through `@echo/shared`, not through `adapters/pi/`. |
-| MCP adapter | `adapters/mcp/` | An MCP server exposing `echo_ask` plus its registrar. Claude Code's only route to a two-way turn: its hooks are one-shot lifecycle interceptors with no channel for returning a transcript to the model. |
-| OpenCode adapter | `adapters/opencode/` | An OpenCode plugin (`plugin.ts`, owned `plugins/echo-voice.ts` symlink) that speaks on `session.idle`, opt-in greets on `session.created`, and stays silent for subagents; plus the `/echo-mute` and `/echo-mode` commands. |
+| omp adapter | `adapters/omp/` | The same shape for the oh-my-pi (omp) fork - its own package since #109, sharing behavior through `@ecko/shared`, not through `adapters/pi/`. |
+| MCP adapter | `adapters/mcp/` | An MCP server exposing `ecko_ask` plus its registrar. Claude Code's only route to a two-way turn: its hooks are one-shot lifecycle interceptors with no channel for returning a transcript to the model. |
+| OpenCode adapter | `adapters/opencode/` | An OpenCode plugin (`plugin.ts`, owned `plugins/ecko-voice.ts` symlink) that speaks on `session.idle`, opt-in greets on `session.created`, and stays silent for subagents; plus the `/ecko-mute` and `/ecko-mode` commands. |
 | Empryo adapter | `adapters/empryo/` | Lifecycle hooks, session-event-log reader, and registration reconciler. Host contract: [adapter README](adapters/empryo/README.md). |
-| `@echo/converse` voice ask | `converse/` | The one-shot voice ask. Coordinator side (`server.ts`, `booking.ts`, `playback.ts`) books the microphone, speaks through core and waits for that request's exact playback completion, and never opens the microphone. Caller side (`client.ts`, `capture.ts`, `capture-state.ts`, `host-tool.ts`) records in the host's own process tree, transcribes locally (`yap` Tier 1, `whisper-cli` Tier 2) and publishes the capture state. Local contract: `converse/AGENTS.md`. |
+| `@ecko/converse` voice ask | `converse/` | The one-shot voice ask. Coordinator side (`server.ts`, `booking.ts`, `playback.ts`) books the microphone, speaks through core and waits for that request's exact playback completion, and never opens the microphone. Caller side (`client.ts`, `capture.ts`, `capture-state.ts`, `host-tool.ts`) records in the host's own process tree, transcribes locally (`yap` Tier 1, `whisper-cli` Tier 2) and publishes the capture state. Local contract: `converse/AGENTS.md`. |
 | Lifecycle scripts | `scripts/{install,start,stop,restart,status,uninstall,mute,replay}.sh` | Service install/lifecycle + runtime mute (#83) + last-N replay (FM-449); `install.sh --adapter <host>` delegates host registration to the adapter's own registrar/reconciler, and stages the daemon payload the LaunchAgent points at (see Invariants). |
-| Shell port helper | `scripts/echo-port.sh` | Sourced by every lifecycle script and `cli/echo`: config.json port first, deprecated process PORT second, then 3246; also owns the shared occupied-port report. |
-| Control CLI | `cli/echo` | The stable human surface - a bash wrapper over `scripts/*.sh` and the daemon HTTP API that reimplements no daemon logic. Bash on purpose: `echo doctor` must diagnose a *missing* Bun. Command list: `cli/echo --help` and [`AGENTS.md`](AGENTS.md). |
-| Other scripts | `scripts/restore-hooks.ts`, `scripts/preview-voices.ts`, `scripts/set-default-voice.ts` | Compatibility wrapper for the Claude Code hook registrar; dev-only edge-voice audition (not on the runtime request path); the `echo voice` writer for the global fallback persona, used by every harness without its own daidentity voice. |
+| Shell port helper | `scripts/ecko-port.sh` | Sourced by every lifecycle script and `cli/ecko`: config.json port first, deprecated process PORT second, then 3246; also owns the shared occupied-port report. |
+| Control CLI | `cli/ecko` | The stable human surface - a bash wrapper over `scripts/*.sh` and the daemon HTTP API that reimplements no daemon logic. Bash on purpose: `ecko doctor` must diagnose a *missing* Bun. Command list: `cli/ecko --help` and [`AGENTS.md`](AGENTS.md). |
+| Other scripts | `scripts/restore-hooks.ts`, `scripts/preview-voices.ts`, `scripts/set-default-voice.ts` | Compatibility wrapper for the Claude Code hook registrar; dev-only edge-voice audition (not on the runtime request path); the `ecko voice` writer for the global fallback persona, used by every harness without its own daidentity voice. |
 | Tests | `tests/core/`, `tests/adapters/`, `tests/converse/`, `tests/scripts/`, `tests/shared/` | `bun test`, plus `tests/e2e-adapters.sh` and `tests/e2e-converse.sh`; see [`docs/development.md`](docs/development.md). |
 | Public website | `site/` | Static landing page and published docs. Ownership and build contracts: [`site/AGENTS.md`](site/AGENTS.md); contributor setup: [site workflow](docs/development.md#public-website). |
 
@@ -189,7 +189,7 @@ Voice config and the per-turn persona voice: [`docs/voices.md`](docs/voices.md).
 ### Circuit breaker (`core/circuit-breaker.ts`)
 
 Tracks **provider** (synthesis/network) failures per TTS provider, opening after a shared
-threshold (default **2**, floor 1; config property `ECHO_CIRCUIT_BREAKER_THRESHOLD`) and
+threshold (default **2**, floor 1; config property `ECKO_CIRCUIT_BREAKER_THRESHOLD`) and
 skipping that provider for a 60s cooldown before half-opening to retest. The attribution
 rule is load-bearing: a **local playback** failure (afplay/mpv) is *not* a provider failure
 and never opens the breaker - `EdgeTTSProvider.speak` splits online synthesis (governed,
@@ -233,10 +233,10 @@ Adapters are **fully out-of-process**, import nothing from `core/`, and speak on
 daemon's HTTP contract (`POST /notify`, plus `GET /voices` to learn which persona keys
 exist). Host lifecycle behavior remains independent: the Claude Code adapter
 suppresses subagents via stdin `agent_id` and reads `~/.claude/settings.json` for identity;
-Pi suppresses via `ECHO_VOICE_SUPPRESS` plus run-context (`hasUI === false`, or mode
-`json`/`print`). The daemon and the adapters share code only through the `@echo/shared`
-package - including the configuration loader (`shared/echo-env.ts`), so
-`~/.config/echo/config.json` uses identical precedence in every process. The package boundary,
+Pi suppresses via `ECKO_VOICE_SUPPRESS` plus run-context (`hasUI === false`, or mode
+`json`/`print`). The daemon and the adapters share code only through the `@ecko/shared`
+package - including the configuration loader (`shared/ecko-env.ts`), so
+`~/.config/ecko/config.json` uses identical precedence in every process. The package boundary,
 adapter responsibilities, and the Pi per-turn injection (#15):
 [`docs/adapters.md`](docs/adapters.md).
 
@@ -260,13 +260,13 @@ are contract.
 - **Runtime and script-runner policy:** see [`AGENTS.md`](AGENTS.md#development-workflow).
   Python only as the out-of-process `edge_tts` dependency.
 - **Do not commit secrets or `.env` files.**
-- **Do not push directly to `master`.** Work on `dev`, PR `dev` → `master`; Ed owns merges.
+- **Do not push directly to `master`.** Open a PR; Ed owns merges.
 - **Adapters are out-of-process `/notify` clients** that suppress child/subagent contexts
   and treat notify failures as non-fatal.
 - **The daemon runs from a staged payload, not the checkout** - so editing `core/`/`shared/`
   changes nothing until it is re-staged. Payload path and staging contract: [`AGENTS.md`](AGENTS.md).
 - **Config loads once at startup** - editing `voices.json`/`pronunciations.json` requires a
-  re-stage plus a daemon restart, which is what `cli/echo update` does.
+  re-stage plus a daemon restart, which is what `cli/ecko update` does.
 
 The authoritative copy of the invariant list and the DOX rail lives in [`AGENTS.md`](AGENTS.md).
 

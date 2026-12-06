@@ -32,7 +32,7 @@ function writeClaudeSettings(root: string, file: string, json: unknown): void {
 
 /** A fake $HOME whose ~/.claude/settings.json is the "global" layer. */
 function fakeHome(daidentity: Record<string, unknown>): string {
-  const home = tmp("echo-home-");
+  const home = tmp("ecko-home-");
   writeClaudeSettings(home, "settings.json", { daidentity });
   return home;
 }
@@ -57,7 +57,7 @@ describe("getIdentity - layered precedence (project → global → default)", ()
   });
 
   test("empty/absent global → neutral defaults, never an assumed name", () => {
-    const home = tmp("echo-home-"); // no ~/.claude/settings.json
+    const home = tmp("ecko-home-"); // no ~/.claude/settings.json
     const id = getIdentity("", home);
     expect(id.name).toBe("Assistant");
     expect(id.mainDAVoiceID).toBe("");
@@ -65,22 +65,22 @@ describe("getIdentity - layered precedence (project → global → default)", ()
 
   test("PRIMARY: project name + voice override global, per key", () => {
     const home = fakeHome(GLOBAL_ATLAS);
-    const proj = tmp("echo-proj-");
+    const proj = tmp("ecko-proj-");
     writeClaudeSettings(proj, "settings.json", {
-      daidentity: { name: "Echo", voices: { main: { voiceId: "en-US-AndrewNeural" } } },
+      daidentity: { name: "Ecko", voices: { main: { voiceId: "en-US-AndrewNeural" } } },
     });
 
     const id = getIdentity(proj, home);
-    expect(id.name).toBe("Echo");
-    expect(id.displayName).toBe("Echo");
+    expect(id.name).toBe("Ecko");
+    expect(id.displayName).toBe("Ecko");
     expect(id.mainDAVoiceID).toBe("en-US-AndrewNeural");
   });
 
   test("unset project keys fall through to global (personality inherited)", () => {
     const home = fakeHome(GLOBAL_ATLAS);
-    const proj = tmp("echo-proj-");
+    const proj = tmp("ecko-proj-");
     writeClaudeSettings(proj, "settings.json", {
-      daidentity: { name: "Echo", voices: { main: { voiceId: "echo-voice" } } },
+      daidentity: { name: "Ecko", voices: { main: { voiceId: "ecko-voice" } } },
     });
 
     const id = getIdentity(proj, home);
@@ -91,7 +91,7 @@ describe("getIdentity - layered precedence (project → global → default)", ()
 
   test("deep-merge is per leaf: project voice wins, global name survives", () => {
     const home = fakeHome(GLOBAL_ATLAS);
-    const proj = tmp("echo-proj-");
+    const proj = tmp("ecko-proj-");
     // Project overrides ONLY the nested voiceId, sets no name.
     writeClaudeSettings(proj, "settings.json", {
       daidentity: { voices: { main: { voiceId: "proj-only-voice" } } },
@@ -107,9 +107,9 @@ describe("getIdentity - layered precedence (project → global → default)", ()
 describe("getIdentity - settings.local.json overlay", () => {
   test("local overlay wins over project settings.json for the same key", () => {
     const home = fakeHome(GLOBAL_ATLAS);
-    const proj = tmp("echo-proj-");
+    const proj = tmp("ecko-proj-");
     writeClaudeSettings(proj, "settings.json", {
-      daidentity: { name: "Echo", voices: { main: { voiceId: "checked-in-voice" } } },
+      daidentity: { name: "Ecko", voices: { main: { voiceId: "checked-in-voice" } } },
     });
     writeClaudeSettings(proj, "settings.local.json", {
       daidentity: { voices: { main: { voiceId: "per-machine-voice" } } },
@@ -117,12 +117,12 @@ describe("getIdentity - settings.local.json overlay", () => {
 
     const id = getIdentity(proj, home);
     expect(id.mainDAVoiceID).toBe("per-machine-voice"); // local overlay wins
-    expect(id.name).toBe("Echo"); // name not overridden locally → project value
+    expect(id.name).toBe("Ecko"); // name not overridden locally → project value
   });
 
   test("malformed project settings.json is ignored, global stands", () => {
     const home = fakeHome(GLOBAL_ATLAS);
-    const proj = tmp("echo-proj-");
+    const proj = tmp("ecko-proj-");
     mkdirSync(join(proj, ".claude"), { recursive: true });
     writeFileSync(join(proj, ".claude", "settings.json"), "{ not valid json ");
 
@@ -135,41 +135,41 @@ describe("getIdentity - settings.local.json overlay", () => {
 describe("getIdentity - cache is keyed by (home, projectDir)", () => {
   test("different project dirs resolve independently within one process", () => {
     const home = fakeHome(GLOBAL_ATLAS);
-    const echo = tmp("echo-proj-");
-    writeClaudeSettings(echo, "settings.json", { daidentity: { name: "Echo" } });
+    const ecko = tmp("ecko-proj-");
+    writeClaudeSettings(ecko, "settings.json", { daidentity: { name: "Ecko" } });
     const other = tmp("other-proj-"); // no override
 
-    expect(getIdentity(echo, home).name).toBe("Echo");
+    expect(getIdentity(ecko, home).name).toBe("Ecko");
     expect(getIdentity(other, home).name).toBe("Atlas");
   });
 });
 
-describe("getIdentity - global ECHO_VOICE_ID is the fallback voice", () => {
-  test("no daidentity voice → the global ECHO_VOICE_ID", () => {
+describe("getIdentity - global ECKO_VOICE_ID is the fallback voice", () => {
+  test("no daidentity voice → the global ECKO_VOICE_ID", () => {
     const home = fakeHome({ name: "Atlas" });
-    const id = getIdentity("", home, { ECHO_VOICE_ID: "en-IN-PrabhatNeural" });
+    const id = getIdentity("", home, { ECKO_VOICE_ID: "en-IN-PrabhatNeural" });
     expect(id.mainDAVoiceID).toBe("en-IN-PrabhatNeural");
   });
 
-  test("a global daidentity voice beats the global ECHO_VOICE_ID", () => {
+  test("a global daidentity voice beats the global ECKO_VOICE_ID", () => {
     const home = fakeHome(GLOBAL_ATLAS);
-    const id = getIdentity("", home, { ECHO_VOICE_ID: "en-IN-PrabhatNeural" });
+    const id = getIdentity("", home, { ECKO_VOICE_ID: "en-IN-PrabhatNeural" });
     expect(id.mainDAVoiceID).toBe("atlas-voice");
   });
 
-  test("a project-only daidentity voice beats the global ECHO_VOICE_ID", () => {
-    const home = tmp("echo-home-");
-    const proj = tmp("echo-proj-");
+  test("a project-only daidentity voice beats the global ECKO_VOICE_ID", () => {
+    const home = tmp("ecko-home-");
+    const proj = tmp("ecko-proj-");
     writeClaudeSettings(proj, "settings.json", {
       daidentity: { voices: { main: { voiceId: "en-US-AndrewNeural" } } },
     });
-    const id = getIdentity(proj, home, { ECHO_VOICE_ID: "en-IN-PrabhatNeural" });
+    const id = getIdentity(proj, home, { ECKO_VOICE_ID: "en-IN-PrabhatNeural" });
     expect(id.mainDAVoiceID).toBe("en-US-AndrewNeural");
   });
 
-  test("blank ECHO_VOICE_ID is unset → no voice_id, the daemon identity voice", () => {
-    const home = tmp("echo-home-");
-    expect(getIdentity("", home, { ECHO_VOICE_ID: "  " }).mainDAVoiceID).toBe("");
+  test("blank ECKO_VOICE_ID is unset → no voice_id, the daemon identity voice", () => {
+    const home = tmp("ecko-home-");
+    expect(getIdentity("", home, { ECKO_VOICE_ID: "  " }).mainDAVoiceID).toBe("");
     clearCache();
     expect(getIdentity("", home, {}).mainDAVoiceID).toBe("");
   });
@@ -185,19 +185,19 @@ const voiceSpellings: Array<[string, (voiceId: unknown) => Record<string, unknow
 describe.each(voiceSpellings)("documented scope order for %s", (_spelling, override) => {
   test.each(voiceSpellings)("project voice overrides global %s", (_inheritedSpelling, inherited) => {
     const home = fakeHome({ name: "Atlas", ...inherited("en-GB-ThomasNeural") });
-    const proj = tmp("echo-proj-");
+    const proj = tmp("ecko-proj-");
     writeClaudeSettings(proj, "settings.json", {
       daidentity: override("en-US-AvaMultilingualNeural"),
     });
 
-    const id = getIdentity(proj, home, { ECHO_VOICE_ID: "en-IN-PrabhatNeural" });
+    const id = getIdentity(proj, home, { ECKO_VOICE_ID: "en-IN-PrabhatNeural" });
     expect(id.mainDAVoiceID).toBe("en-US-AvaMultilingualNeural");
     expect(id.name).toBe("Atlas");
   });
 
   test.each(voiceSpellings)("local voice overrides project %s", (_inheritedSpelling, inherited) => {
     const home = fakeHome(GLOBAL_ATLAS);
-    const proj = tmp("echo-proj-");
+    const proj = tmp("ecko-proj-");
     writeClaudeSettings(proj, "settings.json", {
       daidentity: inherited("en-GB-ThomasNeural"),
     });
@@ -205,16 +205,16 @@ describe.each(voiceSpellings)("documented scope order for %s", (_spelling, overr
       daidentity: override("en-US-AvaMultilingualNeural"),
     });
 
-    expect(getIdentity(proj, home, { ECHO_VOICE_ID: "en-IN-PrabhatNeural" }).mainDAVoiceID)
+    expect(getIdentity(proj, home, { ECKO_VOICE_ID: "en-IN-PrabhatNeural" }).mainDAVoiceID)
       .toBe("en-US-AvaMultilingualNeural");
   });
 
   test.each(["", "  ", null, 42])("unset voice %p inherits from the broader scope", (value) => {
     const home = fakeHome({ voices: { main: { voiceId: "en-GB-ThomasNeural" } } });
-    const proj = tmp("echo-proj-");
+    const proj = tmp("ecko-proj-");
     writeClaudeSettings(proj, "settings.json", { daidentity: override(value) });
 
-    expect(getIdentity(proj, home, { ECHO_VOICE_ID: "en-IN-PrabhatNeural" }).mainDAVoiceID)
+    expect(getIdentity(proj, home, { ECKO_VOICE_ID: "en-IN-PrabhatNeural" }).mainDAVoiceID)
       .toBe("en-GB-ThomasNeural");
 
     writeClaudeSettings(proj, "settings.json", {
@@ -222,12 +222,12 @@ describe.each(voiceSpellings)("documented scope order for %s", (_spelling, overr
     });
     writeClaudeSettings(proj, "settings.local.json", { daidentity: override(value) });
     clearCache();
-    expect(getIdentity(proj, home, { ECHO_VOICE_ID: "en-IN-PrabhatNeural" }).mainDAVoiceID)
+    expect(getIdentity(proj, home, { ECKO_VOICE_ID: "en-IN-PrabhatNeural" }).mainDAVoiceID)
       .toBe("en-US-AvaMultilingualNeural");
   });
 
   test("voice helpers use the resolved main voice and retain explicit algorithm voices", () => {
-    const proj = tmp("echo-proj-");
+    const proj = tmp("ecko-proj-");
     writeClaudeSettings(proj, "settings.json", {
       daidentity: { voices: { main: { voiceId: "en-GB-ThomasNeural", speed: 0.9 } } },
     });

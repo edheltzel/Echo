@@ -25,7 +25,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { edgeRateFromSpeed } from "./edge-rate";
-import { echoConfigStatus, parseBoundedInt, resolveEchoEnv } from "./env";
+import { eckoConfigStatus, parseBoundedInt, resolveEckoEnv } from "./env";
 import { formatMuteUntilLocal, isMicMuted, isMuteScope, isTtsMuted, readMuteState, setMuteState, setMuteUntil, toggleMuteState } from "./mute";
 import { isOutputMode, readOutputMode, writeOutputMode } from "./output-mode";
 import { bannerSwitch, feedbackSwitch } from "./switches";
@@ -207,24 +207,24 @@ function log(level: 'info' | 'warn' | 'error', message: string, ctx?: LogContext
 // =============================================================================
 
 // Env-file config (first found wins per key; a real process value always
-// beats every file) is resolved through resolveEchoEnv (core/env.ts), which
+// beats every file) is resolved through resolveEckoEnv (core/env.ts), which
 // NEVER writes to process.env — importing this module must not leak the
-// operator's env-file identity (ECHO_VOICE_*) into same-process adapter code
+// operator's env-file identity (ECKO_VOICE_*) into same-process adapter code
 // or its tests (the pi-adapter "Atlas" pollution; AGENTS.md #47 class hazard).
 
 // Floor 0, not 1, because this also parses the LIVE process value, where `PORT=0`
 // is the tests' ephemeral-bind mode; rejecting it would silently point every
 // importing test at the operator's real :3246 daemon. A configured port cannot
-// reach 0 — config.json validation bounds it to 1-65535 (shared/echo-env.ts), the
+// reach 0 — config.json validation bounds it to 1-65535 (shared/ecko-env.ts), the
 // range the pure-bash surfaces can follow. The ceiling here is the last guard
 // against a live value throwing inside Bun.serve and crash-looping the daemon.
-const PORT = parseBoundedInt(resolveEchoEnv("PORT"), 3246, 0, 65535);
-const CONFIG_STATUS = echoConfigStatus();
+const PORT = parseBoundedInt(resolveEckoEnv("PORT"), 3246, 0, 65535);
+const CONFIG_STATUS = eckoConfigStatus();
 const DASHBOARD_HTML_PATH = join(import.meta.dir, 'dashboard.html');
 const DASHBOARD_PATHS = new Set(["/", "/dashboard", "/dashboard/config"]);
 const GUARDED_WRITE_PATHS = new Set(["/mute", "/mode", "/banner", "/feedback", "/replay"]);
 const CONTROL_WRITE_PATHS = new Set(["/mute", "/mode", "/banner", "/feedback"]);
-const ECHO_VERSION: string | null = (() => {
+const ECKO_VERSION: string | null = (() => {
   // Staged payload carries manifest.json; a checkout run has package.json.
   for (const f of ['manifest.json', 'package.json']) {
     try {
@@ -234,17 +234,17 @@ const ECHO_VERSION: string | null = (() => {
   }
   return null;
 })();
-const VOICES_PATH = resolveEchoEnv("VOICES_PATH") || join(import.meta.dir, 'voices.json');
+const VOICES_PATH = resolveEckoEnv("VOICES_PATH") || join(import.meta.dir, 'voices.json');
 const DEFAULT_MACOS_VOICE = 'Daniel (Enhanced)';
 const ELEVENLABS_TIMEOUT_MS = 10_000;
 const KOKORO_TIMEOUT_MS = 10_000;
-const DEFAULT_NOTIFICATION_TITLE = resolveEchoEnv("ECHO_DEFAULT_TITLE") ?? "Voice Notification";
-const AUDIO_PROCESS_TIMEOUT_MS = parseInt(resolveEchoEnv("ECHO_AUDIO_PROCESS_TIMEOUT_MS") ?? "60000");
-const NOTIFICATION_PROCESS_TIMEOUT_MS = parseInt(resolveEchoEnv("ECHO_NOTIFICATION_PROCESS_TIMEOUT_MS") ?? "10000");
-const AUDIO_CACHE_DIR = resolveEchoEnv("ECHO_AUDIO_CACHE_DIR") ?? (
+const DEFAULT_NOTIFICATION_TITLE = resolveEckoEnv("ECKO_DEFAULT_TITLE") ?? "Voice Notification";
+const AUDIO_PROCESS_TIMEOUT_MS = parseInt(resolveEckoEnv("ECKO_AUDIO_PROCESS_TIMEOUT_MS") ?? "60000");
+const NOTIFICATION_PROCESS_TIMEOUT_MS = parseInt(resolveEckoEnv("ECKO_NOTIFICATION_PROCESS_TIMEOUT_MS") ?? "10000");
+const AUDIO_CACHE_DIR = resolveEckoEnv("ECKO_AUDIO_CACHE_DIR") ?? (
   process.platform === 'darwin'
-    ? join(homedir(), 'Library', 'Caches', 'echo', 'audio')
-    : join(resolveEchoEnv("XDG_CACHE_HOME") || join(homedir(), '.cache'), 'echo', 'audio')
+    ? join(homedir(), 'Library', 'Caches', 'ecko', 'audio')
+    : join(resolveEckoEnv("XDG_CACHE_HOME") || join(homedir(), '.cache'), 'ecko', 'audio')
 );
 
 // Resolve environment variables in config values
@@ -252,7 +252,7 @@ function resolveEnvVar(value: string | undefined): string | undefined {
   if (!value) return value;
   const match = value.match(/^\$\{([^}]+)\}$/);
   if (match) {
-    return resolveEchoEnv(match[1]);
+    return resolveEckoEnv(match[1]);
   }
   return value;
 }
@@ -348,7 +348,7 @@ function escapeRegex(str: string): string {
 }
 
 function loadPronunciations(): void {
-  const pronPath = resolveEchoEnv("PRONUNCIATIONS_PATH") || join(import.meta.dir, 'pronunciations.json');
+  const pronPath = resolveEckoEnv("PRONUNCIATIONS_PATH") || join(import.meta.dir, 'pronunciations.json');
   try {
     if (!existsSync(pronPath)) {
       console.warn('⚠️  No pronunciations.json found — TTS will use default pronunciations');
@@ -485,7 +485,7 @@ export function getVoiceMapping(identifier: string | null): VoiceMapping | null 
 }
 
 // The edge-tts voice-name grammar is owned by `shared/edge-voice.ts` — the daemon and
-// the adapters' `/echo-voice` scaffold both enforce it, so it is defined once there and
+// the adapters' `/ecko-voice` scaffold both enforce it, so it is defined once there and
 // re-exported here for existing callers.
 export { looksLikeEdgeVoice };
 
@@ -652,13 +652,13 @@ async function playAudio(audioBuffer: ArrayBuffer, format: 'mp3' | 'wav' | 'aiff
   }
 }
 
-// Notification sounds: Echo's bundled file per slot, overridable by config, with
+// Notification sounds: Ecko's bundled file per slot, overridable by config, with
 // a macOS system sound as the last resort. A configured path that fails goes
 // straight to the system sound, never to the bundled file.
 const SLOT_SOUND_CONFIG_KEY: Record<NotifySlot, string> = {
-  request: "ECHO_SOUND_REQUEST",
-  done: "ECHO_SOUND_DONE",
-  generic: "ECHO_SOUND_GENERIC",
+  request: "ECKO_SOUND_REQUEST",
+  done: "ECKO_SOUND_DONE",
+  generic: "ECKO_SOUND_GENERIC",
 };
 const SLOT_SYSTEM_SOUND: Record<NotifySlot, string> = {
   request: "/System/Library/Sounds/Glass.aiff",
@@ -667,7 +667,7 @@ const SLOT_SYSTEM_SOUND: Record<NotifySlot, string> = {
 };
 
 async function playSlotSound(slot: NotifySlot): Promise<void> {
-  const file = resolveEchoEnv(SLOT_SOUND_CONFIG_KEY[slot]) || join(import.meta.dir, "sounds", `${slot}.wav`);
+  const file = resolveEckoEnv(SLOT_SOUND_CONFIG_KEY[slot]) || join(import.meta.dir, "sounds", `${slot}.wav`);
   for (const candidate of [file, SLOT_SYSTEM_SOUND[slot]]) {
     try {
       await afplayFile(candidate);
@@ -697,23 +697,23 @@ function spawnSafe(command: string, args: string[], timeoutMs = NOTIFICATION_PRO
 // Bounded parses: a NaN/negative/zero override must fall back to the default,
 // never to a degenerate value (0ms timeout = instant fail; 0 retries from NaN
 // would zero the loop → false success). retries floor 0, timeout/backoff floor 1.
-// All tuning values resolve through the canonical Echo configuration keys.
-const EDGETTS_TIMEOUT_MS = parseBoundedInt(resolveEchoEnv("ECHO_EDGETTS_TIMEOUT_MS"), 15000, 1);
-const EDGETTS_TIMEOUT_MAX_MS = parseBoundedInt(resolveEchoEnv("ECHO_EDGETTS_TIMEOUT_MAX_MS"), 60000, 1);
-const EDGETTS_TIMEOUT_PER_CHAR_MS = parseBoundedInt(resolveEchoEnv("ECHO_EDGETTS_TIMEOUT_PER_CHAR_MS"), 20, 0);
-const EDGETTS_HEALTH_TIMEOUT_MS = parseBoundedInt(resolveEchoEnv("ECHO_EDGETTS_HEALTH_TIMEOUT_MS"), 3000, 1);
-const EDGETTS_SYNTH_RETRIES = parseBoundedInt(resolveEchoEnv("ECHO_EDGETTS_SYNTH_RETRIES"), 1, 0);
-const EDGETTS_SYNTH_BACKOFF_MS = parseBoundedInt(resolveEchoEnv("ECHO_EDGETTS_SYNTH_BACKOFF_MS"), 250, 1);
+// All tuning values resolve through the canonical Ecko configuration keys.
+const EDGETTS_TIMEOUT_MS = parseBoundedInt(resolveEckoEnv("ECKO_EDGETTS_TIMEOUT_MS"), 15000, 1);
+const EDGETTS_TIMEOUT_MAX_MS = parseBoundedInt(resolveEckoEnv("ECKO_EDGETTS_TIMEOUT_MAX_MS"), 60000, 1);
+const EDGETTS_TIMEOUT_PER_CHAR_MS = parseBoundedInt(resolveEckoEnv("ECKO_EDGETTS_TIMEOUT_PER_CHAR_MS"), 20, 0);
+const EDGETTS_HEALTH_TIMEOUT_MS = parseBoundedInt(resolveEckoEnv("ECKO_EDGETTS_HEALTH_TIMEOUT_MS"), 3000, 1);
+const EDGETTS_SYNTH_RETRIES = parseBoundedInt(resolveEckoEnv("ECKO_EDGETTS_SYNTH_RETRIES"), 1, 0);
+const EDGETTS_SYNTH_BACKOFF_MS = parseBoundedInt(resolveEckoEnv("ECKO_EDGETTS_SYNTH_BACKOFF_MS"), 250, 1);
 const PYTHON3_PATH = '/opt/homebrew/bin/python3';
-// The macOS fallback speaker. Configurable like every other Echo path so an
+// The macOS fallback speaker. Configurable like every other Ecko path so an
 // operator can point it at a wrapper (and so an isolated run can prove queue
 // completion without an audio device), resolved through the canonical
 // configuration chain rather than read from process.env.
-const MACOS_SAY_BIN = resolveEchoEnv("ECHO_SAY_BIN") || '/usr/bin/say';
+const MACOS_SAY_BIN = resolveEckoEnv("ECKO_SAY_BIN") || '/usr/bin/say';
 // The legacy macOS banner, the same way: tests point it at a no-op so isolated
 // daemons never put a notification on the operator's screen.
-const MACOS_OSASCRIPT_BIN = resolveEchoEnv("ECHO_OSASCRIPT_BIN") || '/usr/bin/osascript';
-const MACOS_AFPLAY_BIN = resolveEchoEnv("ECHO_AFPLAY_BIN") || '/usr/bin/afplay';
+const MACOS_OSASCRIPT_BIN = resolveEckoEnv("ECKO_OSASCRIPT_BIN") || '/usr/bin/osascript';
+const MACOS_AFPLAY_BIN = resolveEckoEnv("ECKO_AFPLAY_BIN") || '/usr/bin/afplay';
 
 class EdgeProcessError extends Error {
   diagnostic: ProviderDiagnostic;
@@ -1023,7 +1023,7 @@ class ElevenLabsProvider implements TTSProvider {
   private apiKey: string | undefined;
 
   constructor() {
-    this.apiKey = resolveEnvVar(voicesConfig.providers.elevenlabs.apiKey) || resolveEchoEnv("ELEVENLABS_API_KEY");
+    this.apiKey = resolveEnvVar(voicesConfig.providers.elevenlabs.apiKey) || resolveEckoEnv("ELEVENLABS_API_KEY");
   }
 
   isEnabled(): boolean {
@@ -1260,7 +1260,7 @@ export async function getProviderStatus(): Promise<Record<string, ProviderStatus
 // id / identity / fallback), the provider + voice actually used, and any
 // provider failures, circuit-breaker skips, or fallback hops along the way.
 // This is a machine-readable diagnostics stream, kept SEPARATE from the
-// human-readable daemon log (~/Library/Logs/echo.log).
+// human-readable daemon log (~/Library/Logs/ecko.log).
 //
 // Retention: a single size-capped JSONL file. On each write the file is pruned
 // back under the cap by dropping the oldest whole lines (newest always kept).
@@ -1268,26 +1268,26 @@ export async function getProviderStatus(): Promise<Record<string, ProviderStatus
 // best-effort — a logging failure must NEVER break a /notify.
 //
 // Path: user-owned (macOS ~/Library/Logs, else $XDG_STATE_HOME / ~/.local/state),
-// never /tmp, never the repo. Override with ECHO_RESOLUTION_LOG. Host-neutral: no
+// never /tmp, never the repo. Override with ECKO_RESOLUTION_LOG. Host-neutral: no
 // host-adapter knowledge here.
 //
 // Resolved at write time (not frozen at module load) so a process that sets the
-// override after import — e.g. a test setting ECHO_RESOLUTION_LOG before
+// override after import — e.g. a test setting ECKO_RESOLUTION_LOG before
 // its first /notify — writes to the intended path regardless of import order.
 // Production behavior is identical: env doesn't change at runtime, so every write
 // resolves the same path the daemon would have captured at startup.
 // =============================================================================
 
 function resolveResolutionLogPath(): string {
-  return resolveEchoEnv("ECHO_RESOLUTION_LOG") ?? (
+  return resolveEckoEnv("ECKO_RESOLUTION_LOG") ?? (
     process.platform === 'darwin'
-      ? join(homedir(), 'Library', 'Logs', 'echo', 'voice-resolution.jsonl')
-      : join(resolveEchoEnv("XDG_STATE_HOME") || join(homedir(), '.local', 'state'), 'echo', 'voice-resolution.jsonl')
+      ? join(homedir(), 'Library', 'Logs', 'ecko', 'voice-resolution.jsonl')
+      : join(resolveEckoEnv("XDG_STATE_HOME") || join(homedir(), '.local', 'state'), 'ecko', 'voice-resolution.jsonl')
   );
 }
 
-// ~1MB cap (floor 1KB). Override via ECHO_RESOLUTION_LOG_MAX_BYTES.
-const RESOLUTION_LOG_MAX_BYTES = parseBoundedInt(resolveEchoEnv("ECHO_RESOLUTION_LOG_MAX_BYTES"), 1_000_000, 1024);
+// ~1MB cap (floor 1KB). Override via ECKO_RESOLUTION_LOG_MAX_BYTES.
+const RESOLUTION_LOG_MAX_BYTES = parseBoundedInt(resolveEckoEnv("ECKO_RESOLUTION_LOG_MAX_BYTES"), 1_000_000, 1024);
 
 type AttemptOutcome = 'success' | 'failed' | 'unhealthy' | 'circuit-open' | 'disabled';
 
@@ -1807,8 +1807,8 @@ function isLoopbackAddress(address: string | undefined): boolean {
 // Queued lines coalesce newest-per-session (R4) and age out at dequeue (R5);
 // both outcomes are recorded in the audio-lifecycle log as minimal disposition
 // rows (R7). A hung player is bounded by the queue's watchdog, and liveness is
-// visible in /health. Knobs: ECHO_PLAY_QUEUE_AGE_CAP_MS /
-// ECHO_PLAY_QUEUE_MAX_DEPTH / ECHO_PLAY_QUEUE_PLAYER_TIMEOUT_MS.
+// visible in /health. Knobs: ECKO_PLAY_QUEUE_AGE_CAP_MS /
+// ECKO_PLAY_QUEUE_MAX_DEPTH / ECKO_PLAY_QUEUE_PLAYER_TIMEOUT_MS.
 
 // Voice lines ONLY — banner-only notifications never enter the queue (the
 // banner fires at accept time in acceptNotification), so they can never
@@ -1847,7 +1847,7 @@ const playQueue = new PlayQueue<NotifyJobPayload>({
     // verbatim, and telling a muted operator that a provider failed sends them
     // to the wrong fix.
     const failureDetail = result.held_for_capture ? "capture guard held playback"
-      : result.muted ? "echo is muted, so the line was not spoken"
+      : result.muted ? "ecko is muted, so the line was not spoken"
       : "speech provider failed";
     markPlaybackCompleted(p.requestId, result.success, failureDetail);
     log('info', `✅ Notification delivered`, { requestId: p.requestId, sessionId: p.sessionId ?? undefined });
@@ -2014,7 +2014,7 @@ async function healthBody(): Promise<Record<string, unknown>> {
   return {
     status: "healthy",
     port: PORT,
-    version: ECHO_VERSION,
+    version: ECKO_VERSION,
     voice_system: `Multi-provider TTS (${voicesConfig.fallbackOrder.join(" → ")})`,
     config_source: "voices.json",
     // Additive: config.json's contribution. `ignored_keys` non-empty means
@@ -2026,6 +2026,8 @@ async function healthBody(): Promise<Record<string, unknown>> {
       valid: CONFIG_STATUS.errors.length === 0,
       ignored_keys: CONFIG_STATUS.ignored,
       retired_keys: CONFIG_STATUS.retired,
+      legacy_keys: CONFIG_STATUS.legacyKeys,
+      deprecated_environment: CONFIG_STATUS.deprecatedEnvironment,
       errors: CONFIG_STATUS.errors,
     },
     activeProvider: voicesConfig.defaultProvider,

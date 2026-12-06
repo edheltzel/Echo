@@ -18,7 +18,7 @@ const ALIVE = () => true;
 const DEAD = () => false;
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), "echo-converse-capture-"));
+  scratch = mkdtempSync(join(tmpdir(), "ecko-converse-capture-"));
   statePath = join(scratch, "voicelayer", "recording-state.json");
 });
 

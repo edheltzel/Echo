@@ -59,7 +59,7 @@ afterEach(() => {
 
 describe("codex live mode suppression", () => {
   test("uses the matching Codex turn_context realtime state without muting the daemon", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "echo-codex-live-"));
+    const dir = mkdtempSync(join(tmpdir(), "ecko-codex-live-"));
     tempDirs.push(dir);
     const transcriptPath = join(dir, "rollout.jsonl");
     writeFileSync(transcriptPath, `${turnContext("turn-live", true)}\n`);
@@ -84,7 +84,7 @@ describe("codex live mode suppression", () => {
     // the rest of it. A transcript whose last turn_context belongs to a different turn - the
     // ordinary case once a live turn is followed by more turns, or a resumed rollout - is only
     // answered correctly by matching turn_id, never by taking the newest record.
-    const dir = mkdtempSync(join(tmpdir(), "echo-codex-live-order-"));
+    const dir = mkdtempSync(join(tmpdir(), "ecko-codex-live-order-"));
     tempDirs.push(dir);
     const transcriptPath = join(dir, "rollout.jsonl");
     writeFileSync(

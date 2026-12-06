@@ -21,7 +21,7 @@
 //   always advances. Callback failures are swallowed - reporting must never
 //   stall playback. When idle the consumer awaits a wake signal (no polling).
 
-import { parseBoundedInt, resolveEchoEnv } from "./env";
+import { parseBoundedInt, resolveEckoEnv } from "./env";
 import { writePlaybackState } from "./playback-state";
 
 // Queue-side outcomes. `played` rows are written by the player itself.
@@ -57,7 +57,7 @@ export class PlayQueue<T> {
 
   constructor(opts: PlayQueueOptions<T>) {
     this.opts = opts;
-    // Bounded env reads (ECHO_* convention): a NaN/negative/zero override
+    // Bounded env reads (ECKO_* convention): a NaN/negative/zero override
     // falls back to the default rather than a degenerate value (floors below).
     //
     // Age cap (default 5 min): a STALENESS guard for lines stuck waiting, not
@@ -68,9 +68,9 @@ export class PlayQueue<T> {
     // Newest-per-session coalescing already bounds the backlog to one line
     // per session, so a generous cap cannot grow the queue.
     this.ageCapMs = opts.ageCapMs
-      ?? parseBoundedInt(resolveEchoEnv("ECHO_PLAY_QUEUE_AGE_CAP_MS"), 300_000, 1_000);
+      ?? parseBoundedInt(resolveEckoEnv("ECKO_PLAY_QUEUE_AGE_CAP_MS"), 300_000, 1_000);
     this.maxDepth = opts.maxDepth
-      ?? parseBoundedInt(resolveEchoEnv("ECHO_PLAY_QUEUE_MAX_DEPTH"), 20, 1);
+      ?? parseBoundedInt(resolveEckoEnv("ECKO_PLAY_QUEUE_MAX_DEPTH"), 20, 1);
     // Watchdog (default 2 min): liveness is ENFORCED by the queue, not
     // borrowed from the player. Every subprocess in the speak path is
     // process-timeout-bounded, so a player exceeding this is wedged in
@@ -78,7 +78,7 @@ export class PlayQueue<T> {
     // advances. (The abandoned player promise is detached, not cancelled -
     // its own bounded subprocesses are already dead by this point.)
     this.playerTimeoutMs = opts.playerTimeoutMs
-      ?? parseBoundedInt(resolveEchoEnv("ECHO_PLAY_QUEUE_PLAYER_TIMEOUT_MS"), 120_000, 1_000);
+      ?? parseBoundedInt(resolveEckoEnv("ECKO_PLAY_QUEUE_PLAYER_TIMEOUT_MS"), 120_000, 1_000);
     void this.consume();
   }
 

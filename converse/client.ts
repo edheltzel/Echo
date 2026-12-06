@@ -124,12 +124,12 @@ export function spawnCoordinator(config: ConverseConfig): void {
   // Resolved next to this module, which is correct when a host loads the adapter
   // from source (how every host loads it today). A bundled copy has no sibling
   // main.ts, so that case is named rather than left as a spawn that fails.
-  const main = process.env.ECHO_CONVERSE_MAIN || new URL("./main.ts", import.meta.url).pathname;
+  const main = process.env.ECKO_CONVERSE_MAIN || new URL("./main.ts", import.meta.url).pathname;
   if (!existsSync(main)) {
     throw new AskError(
       "coordinator_unavailable",
       `cannot start the coordinator: no entry at ${main}. Start it once with ` +
-        "`bun converse/main.ts`; ECHO_CONVERSE_MAIN is reserved for test/development path injection.",
+        "`bun converse/main.ts`; ECKO_CONVERSE_MAIN is reserved for test/development path injection.",
     );
   }
   // Never inherit these streams: MCP uses stdout for JSON-RPC. The default
@@ -184,7 +184,7 @@ export async function ensureCoordinator(
   }
   throw new AskError(
     "coordinator_unavailable",
-    `no echo-converse coordinator on ${config.baseUrl} after ${COORDINATOR_START_TIMEOUT_MS}ms`,
+    `no ecko-converse coordinator on ${config.baseUrl} after ${COORDINATOR_START_TIMEOUT_MS}ms`,
   );
 }
 

@@ -14,7 +14,7 @@ import { join, resolve } from "node:path";
 
 const PLUGIN = "adapters/claudecode/plugin";
 const MANIFEST = join(PLUGIN, ".claude-plugin/plugin.json");
-const SKILL = join(PLUGIN, "skills/echo-mute/SKILL.md");
+const SKILL = join(PLUGIN, "skills/ecko-mute/SKILL.md");
 
 function pluginFiles(dir = PLUGIN): string[] {
   const out: string[] = [];
@@ -35,7 +35,7 @@ function skillBash(): string {
 
 function writeFakeCli(path: string, log: string, marker = false): void {
   mkdirSync(join(path, ".."), { recursive: true });
-  const extra = marker ? "Usage: echo <command>\n" : "";
+  const extra = marker ? "Usage: ecko <command>\n" : "";
   writeFileSync(path, `#!/bin/bash\n${extra}printf '%s\\n' "$@" > ${JSON.stringify(log)}\n`, { mode: 0o755 });
 }
 
@@ -43,7 +43,7 @@ describe("Claude Code mute plugin", () => {
   test("ships plugin.json with name, description, and version", () => {
     expect(existsSync(MANIFEST)).toBe(true);
     const manifest = JSON.parse(readFileSync(MANIFEST, "utf8")) as Record<string, unknown>;
-    expect(manifest.name).toBe("echo");
+    expect(manifest.name).toBe("ecko");
     expect(typeof manifest.description).toBe("string");
     expect(String(manifest.description).length).toBeGreaterThan(0);
     expect(manifest.version).toBe("0.1.0");
@@ -64,20 +64,20 @@ describe("Claude Code mute plugin", () => {
     const files = pluginFiles().join("\n");
     expect(files).not.toContain("hooks.json");
     expect(files).not.toContain("install.sh");
-    expect(files).not.toContain("com.echo");
+    expect(files).not.toContain("com.ecko");
     const text = pluginFiles().map((file) => readFileSync(file, "utf8")).join("\n");
     expect(text).not.toMatch(/LaunchAgent/);
     expect(text).not.toMatch(/VoiceGate|VoiceCompletion|VoiceGreeting|VoiceHil|SessionStart|restore-hooks/);
     expect(text).not.toContain(".tmp-fm337");
   });
 
-  test("mute skill drives bash cli/echo mute and never Bun or POST /mute", () => {
+  test("mute skill drives bash cli/ecko mute and never Bun or POST /mute", () => {
     const md = readFileSync(SKILL, "utf8");
-    expect(md).toContain("name: echo-mute");
+    expect(md).toContain("name: ecko-mute");
     expect(md).toContain("argument-hint: [on|off|toggle|status|duration]");
     expect(md).toContain("every session on this machine");
-    expect(md).toContain("/echo-mute");
-    expect(md).toContain("/echo:echo-mute");
+    expect(md).toContain("/ecko-mute");
+    expect(md).toContain("/ecko:ecko-mute");
     expect(md).toContain('ARGS="$ARGUMENTS"');
     expect(md).toContain('[ -n "$ARGS" ] || ARGS=toggle');
     expect(md).toContain('bash "$CLI" mute "$ARGS"');
@@ -88,34 +88,34 @@ describe("Claude Code mute plugin", () => {
     expect(md).not.toContain("realpath");
   });
 
-  test("plugin skill is /echo:echo-mute; installer keeps bare /echo-mute", () => {
+  test("plugin skill is /ecko:ecko-mute; installer keeps bare /ecko-mute", () => {
     const manifest = JSON.parse(readFileSync(MANIFEST, "utf8")) as { name: string };
-    expect(manifest.name).toBe("echo");
-    expect(existsSync("adapters/claudecode/commands/echo-mute.md")).toBe(true);
+    expect(manifest.name).toBe("ecko");
+    expect(existsSync("adapters/claudecode/commands/ecko-mute.md")).toBe(true);
     const readme = readFileSync("adapters/claudecode/README.md", "utf8");
-    expect(readme).toContain("/echo:echo-mute");
-    expect(readme).toContain("Bare `/echo-mute`");
+    expect(readme).toContain("/ecko:ecko-mute");
+    expect(readme).toContain("Bare `/ecko-mute`");
     expect(readme).toContain("always namespaced");
   });
 
-  test("resolves cli/echo from PATH, not a ~/.claude/commands symlink into a tmp worktree", () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-claude-plugin-path-"));
+  test("resolves cli/ecko from PATH, not a ~/.claude/commands symlink into a tmp worktree", () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-claude-plugin-path-"));
     try {
       const home = join(root, "home");
       const commands = join(home, ".claude/commands");
-      const tmpWorktree = join(root, ".tmp-fm337-echo");
+      const tmpWorktree = join(root, ".tmp-fm337-ecko");
       const pathRoot = join(root, "on-path");
       const log = join(root, "args.log");
       mkdirSync(commands, { recursive: true });
       mkdirSync(join(tmpWorktree, "adapters/claudecode/commands"), { recursive: true });
       mkdirSync(join(pathRoot, "cli"), { recursive: true });
-      writeFakeCli(join(tmpWorktree, "cli/echo"), join(root, "wrong.log"));
-      writeFileSync(join(tmpWorktree, "adapters/claudecode/commands/echo-mute.md"), "stale\n");
+      writeFakeCli(join(tmpWorktree, "cli/ecko"), join(root, "wrong.log"));
+      writeFileSync(join(tmpWorktree, "adapters/claudecode/commands/ecko-mute.md"), "stale\n");
       symlinkSync(
-        join(tmpWorktree, "adapters/claudecode/commands/echo-mute.md"),
-        join(commands, "echo-mute.md"),
+        join(tmpWorktree, "adapters/claudecode/commands/ecko-mute.md"),
+        join(commands, "ecko-mute.md"),
       );
-      writeFakeCli(join(pathRoot, "cli/echo"), log);
+      writeFakeCli(join(pathRoot, "cli/ecko"), log);
       mkdirSync(join(root, "unrelated"), { recursive: true });
 
       const result = Bun.spawnSync(["/bin/bash", "-c", skillBash().replaceAll("$ARGUMENTS", "status")], {
@@ -133,12 +133,12 @@ describe("Claude Code mute plugin", () => {
   });
 
   test("empty args toggle; git checkout is a known install location", () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-claude-plugin-git-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-claude-plugin-git-"));
     try {
       const repo = join(root, "repo");
       const log = join(root, "args.log");
       mkdirSync(join(repo, "cli"), { recursive: true });
-      writeFakeCli(join(repo, "cli/echo"), log);
+      writeFakeCli(join(repo, "cli/ecko"), log);
       const git = Bun.spawnSync(["git", "init"], { cwd: repo, stdout: "pipe", stderr: "pipe" });
       expect(git.exitCode, git.stderr.toString()).toBe(0);
 
@@ -155,15 +155,15 @@ describe("Claude Code mute plugin", () => {
     }
   });
 
-  test("walks up from CLAUDE_PLUGIN_ROOT to the checkout cli/echo", () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-claude-plugin-root-"));
+  test("walks up from CLAUDE_PLUGIN_ROOT to the checkout cli/ecko", () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-claude-plugin-root-"));
     try {
       const pluginRoot = join(root, "adapters/claudecode/plugin");
       const log = join(root, "args.log");
       mkdirSync(join(root, "cli"), { recursive: true });
       mkdirSync(pluginRoot, { recursive: true });
       mkdirSync(join(root, "elsewhere"), { recursive: true });
-      writeFakeCli(join(root, "cli/echo"), log);
+      writeFakeCli(join(root, "cli/ecko"), log);
 
       const result = Bun.spawnSync(["/bin/bash", "-c", skillBash().replaceAll("$ARGUMENTS", "off")], {
         cwd: join(root, "elsewhere"),
@@ -184,18 +184,18 @@ describe("Claude Code mute plugin", () => {
   });
 
   test("refuses to follow a ~/.claude/commands symlink when PATH and checkout are absent", () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-claude-plugin-refuse-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-claude-plugin-refuse-"));
     try {
       const home = join(root, "home");
       const commands = join(home, ".claude/commands");
-      const tmpWorktree = join(root, ".tmp-fm337-echo");
+      const tmpWorktree = join(root, ".tmp-fm337-ecko");
       mkdirSync(commands, { recursive: true });
       mkdirSync(join(tmpWorktree, "adapters/claudecode/commands"), { recursive: true });
-      writeFakeCli(join(tmpWorktree, "cli/echo"), join(root, "wrong.log"));
-      writeFileSync(join(tmpWorktree, "adapters/claudecode/commands/echo-mute.md"), "stale\n");
+      writeFakeCli(join(tmpWorktree, "cli/ecko"), join(root, "wrong.log"));
+      writeFileSync(join(tmpWorktree, "adapters/claudecode/commands/ecko-mute.md"), "stale\n");
       symlinkSync(
-        join(tmpWorktree, "adapters/claudecode/commands/echo-mute.md"),
-        join(commands, "echo-mute.md"),
+        join(tmpWorktree, "adapters/claudecode/commands/ecko-mute.md"),
+        join(commands, "ecko-mute.md"),
       );
       mkdirSync(join(root, "unrelated"), { recursive: true });
 
@@ -206,7 +206,7 @@ describe("Claude Code mute plugin", () => {
         stderr: "pipe",
       });
       expect(result.exitCode).not.toBe(0);
-      expect(result.stderr.toString()).toContain("cli/echo not found");
+      expect(result.stderr.toString()).toContain("cli/ecko not found");
       expect(existsSync(join(root, "wrong.log"))).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -233,7 +233,7 @@ describe("Claude Code mute plugin", () => {
     expect(/^\d+\.\d+\.\d+$/.test(manifest.version)).toBe(true);
     const md = readFileSync(SKILL, "utf8");
     expect(md.startsWith("---\n")).toBe(true);
-    expect(md).toContain("name: echo-mute");
+    expect(md).toContain("name: ecko-mute");
     expect(existsSync(join(PLUGIN, "hooks/hooks.json"))).toBe(false);
   });
 });

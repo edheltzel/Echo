@@ -17,7 +17,7 @@ let capturePath: string;
 let handles: ConverseServerHandle[] = [];
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), "echo-converse-ask-"));
+  scratch = mkdtempSync(join(tmpdir(), "ecko-converse-ask-"));
   capturePath = join(scratch, "recording-state.json");
 });
 
@@ -454,7 +454,7 @@ describe("coordinator startup", () => {
 });
 
 describe("auto-started coordinator diagnostics", () => {
-  const originalMain = process.env.ECHO_CONVERSE_MAIN;
+  const originalMain = process.env.ECKO_CONVERSE_MAIN;
   // These two tests poll a real `bun` subprocess, and were budgeted 2s. One
   // failed once inside a full-suite run with an empty log and never reproduced
   // in isolation; the cause was not established. Measured spawn-to-flush stays
@@ -465,14 +465,14 @@ describe("auto-started coordinator diagnostics", () => {
   const SPAWN_TIMEOUT_MS = 20_000;
 
   afterEach(() => {
-    if (originalMain === undefined) delete process.env.ECHO_CONVERSE_MAIN;
-    else process.env.ECHO_CONVERSE_MAIN = originalMain;
+    if (originalMain === undefined) delete process.env.ECKO_CONVERSE_MAIN;
+    else process.env.ECKO_CONVERSE_MAIN = originalMain;
   });
 
   test("redirects stdout and stderr to a private user-owned log", async () => {
     const stub = join(scratch, "stub-coordinator.ts");
     writeFileSync(stub, 'console.log("coordinator stdout");\nconsole.error("coordinator stderr");\n');
-    process.env.ECHO_CONVERSE_MAIN = stub;
+    process.env.ECKO_CONVERSE_MAIN = stub;
     const config = resolveConverseConfig({}, scratch);
 
     spawnCoordinator(config);
@@ -490,14 +490,14 @@ describe("auto-started coordinator diagnostics", () => {
 
   test("honors a redirected log path", () => {
     const redirected = join(scratch, "logs", "converse.log");
-    expect(resolveConverseConfig({ ECHO_CONVERSE_LOG_PATH: redirected }, scratch).logPath).toBe(redirected);
+    expect(resolveConverseConfig({ ECKO_CONVERSE_LOG_PATH: redirected }, scratch).logPath).toBe(redirected);
   });
 
   test("an unwritable log costs diagnostics rather than coordinator startup", async () => {
     const stub = join(scratch, "stub-coordinator.ts");
     const marker = join(scratch, "started");
     writeFileSync(stub, `Bun.write(${JSON.stringify(marker)}, "ok");\n`);
-    process.env.ECHO_CONVERSE_MAIN = stub;
+    process.env.ECKO_CONVERSE_MAIN = stub;
     writeFileSync(join(scratch, "blocked"), "not a directory");
     const config = {
       ...resolveConverseConfig({}, scratch),

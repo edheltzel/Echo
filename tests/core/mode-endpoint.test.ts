@@ -1,4 +1,4 @@
-// POST /mode + GET /health `mode`: the daemon end of `cli/echo mode`. The
+// POST /mode + GET /health `mode`: the daemon end of `cli/ecko mode`. The
 // script tests stub this endpoint, so the real handler is proven here on the
 // ephemeral PORT=0 singleton with its own scratch mode file.
 process.env.PORT = "0";
@@ -31,8 +31,8 @@ mock.module("node:child_process", () => ({
 
 const TMP = mkdtempSync(join(tmpdir(), "mode-ep-"));
 const MODE_PATH = join(TMP, "mode.json");
-process.env.ECHO_MODE_STATE_PATH = MODE_PATH;
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_MODE_STATE_PATH = MODE_PATH;
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
 
 // Dynamic import on purpose: the daemon must load after the env paths above.
 const { server } = await import("../../core/server.ts");

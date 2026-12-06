@@ -1,11 +1,11 @@
 #!/bin/bash
-# echo status - one view of the daemon, its output, and every registered harness.
+# ecko status - one view of the daemon, its output, and every registered harness.
 # Reads GET /health (loopback, not rate-limited) and the host registration files.
 # Never changes anything. Degrades to "not running" when the daemon is down.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/echo-port.sh
-. "$SCRIPT_DIR/echo-port.sh"
+# shellcheck source=scripts/ecko-port.sh
+. "$SCRIPT_DIR/ecko-port.sh"
 
 use_color=false
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then use_color=true; fi
@@ -28,8 +28,8 @@ row() {
 }
 
 # --- daemon ---------------------------------------------------------------
-SERVICE_NAME="com.echo"
-SOURCE_HOME="${ECHO_SOURCE_HOME:-$HOME/Library/Application Support/echo/source}"
+SERVICE_NAME="com.ecko"
+SOURCE_HOME="${ECKO_SOURCE_HOME:-$HOME/Library/Application Support/ecko/source}"
 
 loaded="not loaded"
 if launchctl list 2>/dev/null | grep -E "[[:space:]]${SERVICE_NAME//./\\.}$" >/dev/null 2>&1; then
@@ -43,7 +43,7 @@ else
   health=""
   daemon_state="$(bad "not running")"
 fi
-row "Daemon" "$daemon_state on :${ECHO_PORT}  $(dim "$loaded")"
+row "Daemon" "$daemon_state on :${ECKO_PORT}  $(dim "$loaded")"
 
 for legacy in com.pai.voice-server com.atlas.voicesystem; do
   if launchctl list 2>/dev/null | grep "$legacy" >/dev/null; then
@@ -55,7 +55,7 @@ if [ -z "$health" ]; then
   echo
   dim "  The daemon is not answering, so there is no output state to show."
   echo
-  dim "  Install/re-stage:  echo install --adapter none     Diagnose:  echo doctor"
+  dim "  Install/re-stage:  ecko install --adapter none     Diagnose:  ecko doctor"
   echo
 fi
 
@@ -143,17 +143,17 @@ claude_settings="${PAI_SETTINGS_PATH:-$HOME/.claude/settings.json}"
 pi_settings="${PI_SETTINGS_PATH:-$HOME/.pi/agent/settings.json}"
 omp_ext="${OMP_EXTENSIONS_DIR:-$HOME/.omp/agent/extensions}"
 jcode_config="${JCODE_CONFIG_PATH:-${JCODE_HOME:-$HOME/.jcode}/config.toml}"
-grok_hooks="${ECHO_GROK_HOOKS_DIR:-${GROK_HOME:-$HOME/.grok}/hooks}"
-opencode_plugins="${ECHO_OPENCODE_PLUGINS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins}"
-empryo_hooks="${ECHO_EMPRYO_HOOKS_FILE:-$HOME/.empryo/hooks.json}"
-if [ -n "${ECHO_CODEX_HOOKS_FILE:-}" ]; then
-  codex_hooks="$ECHO_CODEX_HOOKS_FILE"
+grok_hooks="${ECKO_GROK_HOOKS_DIR:-${GROK_HOME:-$HOME/.grok}/hooks}"
+opencode_plugins="${ECKO_OPENCODE_PLUGINS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins}"
+empryo_hooks="${ECKO_EMPRYO_HOOKS_FILE:-$HOME/.empryo/hooks.json}"
+if [ -n "${ECKO_CODEX_HOOKS_FILE:-}" ]; then
+  codex_hooks="$ECKO_CODEX_HOOKS_FILE"
 elif [ -f "$PWD/.codex/hooks.json" ]; then
   codex_hooks="$PWD/.codex/hooks.json"
 else
   codex_hooks="${CODEX_HOME:-$HOME/.codex}/hooks.json"
 fi
-mcp_config="${ECHO_MCP_CONFIG_PATH:-$HOME/.claude.json}"
+mcp_config="${ECKO_MCP_CONFIG_PATH:-$HOME/.claude.json}"
 
 reg() { [ -f "$1" ] && grep -qE "$2" "$1"; }
 
@@ -173,11 +173,11 @@ fi
 
 harness "Claude"  "$(reg "$claude_settings" '"[^"]*/adapters/claudecode/hooks/[^/"]+\.hook\.ts"' && echo 1 || echo 0)" "$claude_settings"
 harness "Pi"      "$(reg "$pi_settings" '"([^":]*/)?adapters/pi/?"' && echo 1 || echo 0)" "$pi_settings"
-harness "omp"     "$([ -L "$omp_ext/echo-voice" ] && echo 1 || echo 0)" "$omp_ext"
+harness "omp"     "$([ -L "$omp_ext/ecko-voice" ] && echo 1 || echo 0)" "$omp_ext"
 harness "Jcode"   "$jcode_registered" "$jcode_config"
-harness "Grok"    "$(reg "$grok_hooks/echo-voice.json" 'adapters/grok/hook\.ts' && echo 1 || echo 0)" "$grok_hooks"
+harness "Grok"    "$(reg "$grok_hooks/ecko-voice.json" 'adapters/grok/hook\.ts' && echo 1 || echo 0)" "$grok_hooks"
 harness "Codex"   "$(reg "$codex_hooks" 'adapters/codex/hook\.ts' && echo 1 || echo 0)" "$codex_hooks"
-harness "OpenCode" "$([ -L "$opencode_plugins/echo-voice.ts" ] && echo 1 || echo 0)" "$opencode_plugins"
+harness "OpenCode" "$([ -L "$opencode_plugins/ecko-voice.ts" ] && echo 1 || echo 0)" "$opencode_plugins"
 harness "Empryo"  "$(reg "$empryo_hooks" 'adapters/empryo/hook\.ts' && echo 1 || echo 0)" "$empryo_hooks"
 harness "MCP"     "$(reg "$mcp_config" '"[^"]*/adapters/mcp/server\.ts"' && echo 1 || echo 0)" "$mcp_config"
 

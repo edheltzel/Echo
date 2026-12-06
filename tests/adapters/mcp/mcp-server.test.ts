@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { handleMessage, requestMcpSessionConsent, SUPPORTED_PROTOCOL_VERSIONS } from "../../../adapters/mcp/server.ts";
-import { ECHO_ASK_PARAMETERS } from "../../../converse/host-tool.ts";
+import { ECKO_ASK_PARAMETERS } from "../../../converse/host-tool.ts";
 
 // The MCP server is Claude Code's only route to a two-way turn: its hooks are
 // one-shot lifecycle interceptors with no channel for returning a transcript to
@@ -37,7 +37,7 @@ describe("initialize", () => {
     expect(response.id).toBe(1);
     expect(response.result.protocolVersion).toBe("2025-11-25");
     expect(response.result.capabilities.tools).toEqual({});
-    expect(response.result.serverInfo.name).toBe("echo-converse");
+    expect(response.result.serverInfo.name).toBe("ecko-converse");
     expect(response.result.serverInfo.version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
@@ -70,13 +70,13 @@ describe("initialize", () => {
 });
 
 describe("tools/list", () => {
-  test("advertises echo_ask with its input schema", async () => {
+  test("advertises ecko_ask with its input schema", async () => {
     const response: any = await handleMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
 
     expect(response.result.tools.length).toBe(1);
     const [tool] = response.result.tools;
-    expect(tool.name).toBe("echo_ask");
-    expect(tool.inputSchema).toEqual(ECHO_ASK_PARAMETERS);
+    expect(tool.name).toBe("ecko_ask");
+    expect(tool.inputSchema).toEqual(ECKO_ASK_PARAMETERS);
     expect(tool.description).toContain("spoken answer");
   });
 });
@@ -84,7 +84,7 @@ describe("tools/list", () => {
 describe("tools/call", () => {
   test("returns the transcript as tool content", async () => {
     const response: any = await handleMessage(
-      { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "echo_ask", arguments: { question: "Ready?" } } },
+      { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "ecko_ask", arguments: { question: "Ready?" } } },
       { ask: askReturns("yes, go ahead"), ensureConsent: consentGranted },
     );
 
@@ -94,7 +94,7 @@ describe("tools/call", () => {
 
   test("a turn nobody answered is a tool error, not a protocol error", async () => {
     const response: any = await handleMessage(
-      { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "echo_ask", arguments: { question: "Ready?" } } },
+      { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "ecko_ask", arguments: { question: "Ready?" } } },
       {
         ensureConsent: consentGranted,
         ask: async () => {
@@ -115,7 +115,7 @@ describe("tools/call", () => {
     let seen: AbortSignal | undefined;
 
     const response: any = await handleMessage(
-      { jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "echo_ask", arguments: { question: "Ready?" } } },
+      { jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "ecko_ask", arguments: { question: "Ready?" } } },
       {
         signal: controller.signal,
         ensureConsent: consentGranted,
@@ -140,7 +140,7 @@ describe("tools/call", () => {
   test("refuses capture when the MCP session has no consent gate", async () => {
     let asked = 0;
     const response: any = await handleMessage(
-      { jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "echo_ask", arguments: { question: "Ready?" } } },
+      { jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "ecko_ask", arguments: { question: "Ready?" } } },
       {
         ask: async () => {
           asked++;
@@ -163,7 +163,7 @@ describe("tools/call", () => {
     });
 
     expect(response.error.code).toBe(-32602);
-    expect(response.error.data.available).toEqual(["echo_ask"]);
+    expect(response.error.data.available).toEqual(["ecko_ask"]);
   });
 
   test("a call with no question is reported to the model, not thrown", async () => {
@@ -171,7 +171,7 @@ describe("tools/call", () => {
       jsonrpc: "2.0",
       id: 5,
       method: "tools/call",
-      params: { name: "echo_ask", arguments: {} },
+      params: { name: "ecko_ask", arguments: {} },
     });
 
     expect(response.result.isError).toBe(true);
@@ -233,8 +233,8 @@ describe("stdio transport", () => {
 
     // Exactly two replies for three messages: the notification is not answered.
     expect(lines.length).toBe(2);
-    expect(lines.find((line) => line.id === 1).result.serverInfo.name).toBe("echo-converse");
-    expect(lines.find((line) => line.id === 2).result.tools[0].name).toBe("echo_ask");
+    expect(lines.find((line) => line.id === 1).result.serverInfo.name).toBe("ecko-converse");
+    expect(lines.find((line) => line.id === 2).result.tools[0].name).toBe("ecko_ask");
   }, 15_000);
 
   // An ask holds the microphone for the better part of a minute. Awaiting it in
@@ -245,7 +245,7 @@ describe("stdio transport", () => {
     // Nothing real is touched: the injected consent surface never resolves, so
     // the ask cannot reach a coordinator, daemon or microphone. The stdio loop
     // must still answer ping while that one session-scoped prompt is pending.
-    const entry = join(mkdtempSync(join(tmpdir(), "echo-mcp-")), "server.ts");
+    const entry = join(mkdtempSync(join(tmpdir(), "ecko-mcp-")), "server.ts");
     const serverUrl = pathToFileURL(join(process.cwd(), "adapters/mcp/server.ts")).href;
     writeFileSync(
       entry,
@@ -263,7 +263,7 @@ describe("stdio transport", () => {
         jsonrpc: "2.0",
         id: 10,
         method: "tools/call",
-        params: { name: "echo_ask", arguments: { question: "Still there?" } },
+        params: { name: "ecko_ask", arguments: { question: "Still there?" } },
       }) + "\n",
     );
     await child.stdin.flush();

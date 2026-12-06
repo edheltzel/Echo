@@ -1,4 +1,4 @@
-// Which sound a notification earns when Echo plays sounds instead of speech:
+// Which sound a notification earns when Ecko plays sounds instead of speech:
 // `request` (an agent needs the operator), `done` (a turn finished), or
 // `generic` (everything else). Adapters set it; the daemon treats an omitted
 // slot as `generic`, so callers that predate slots keep working.

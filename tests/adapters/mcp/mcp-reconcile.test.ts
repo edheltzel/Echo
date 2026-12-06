@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-// Every run here points ECHO_MCP_CONFIG_PATH at a scratch file, so the
+// Every run here points ECKO_MCP_CONFIG_PATH at a scratch file, so the
 // operator's real ~/.claude.json is never read for mutation and never written.
 // This mirrors tests/adapters/claudecode/restore-hooks-paths.test.ts.
 
@@ -23,7 +23,7 @@ let scratch: string;
 let configPath: string;
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), "echo-mcp-reconcile-"));
+  scratch = mkdtempSync(join(tmpdir(), "ecko-mcp-reconcile-"));
   configPath = join(scratch, "claude.json");
 });
 
@@ -33,7 +33,7 @@ afterEach(() => {
 
 function run(args: string[] = [], path = configPath) {
   const result = Bun.spawnSync(["bun", RECONCILE, ...args], {
-    env: { ...process.env, ECHO_MCP_CONFIG_PATH: path },
+    env: { ...process.env, ECKO_MCP_CONFIG_PATH: path },
   });
   return {
     code: result.exitCode,
@@ -57,7 +57,7 @@ describe("registering the MCP server", () => {
     const result = run();
 
     expect(result.code).toBe(0);
-    const entry = readConfig().mcpServers["echo-converse"];
+    const entry = readConfig().mcpServers["ecko-converse"];
     expect(entry).toEqual({ type: "stdio", command: "bun", args: [CANONICAL] });
   });
 
@@ -65,7 +65,7 @@ describe("registering the MCP server", () => {
     const result = run();
 
     expect(result.code).toBe(0);
-    expect(readConfig().mcpServers["echo-converse"].args).toEqual([CANONICAL]);
+    expect(readConfig().mcpServers["ecko-converse"].args).toEqual([CANONICAL]);
   });
 
   test("rerunning against a correct config changes nothing", () => {
@@ -103,43 +103,43 @@ describe("pruning stale registrations", () => {
   test("repoints an entry left behind by a renamed clone", () => {
     writeConfig({
       mcpServers: {
-        "echo-converse": { type: "stdio", command: "bun", args: ["/old/clone/adapters/mcp/server.ts"] },
+        "ecko-converse": { type: "stdio", command: "bun", args: ["/old/clone/adapters/mcp/server.ts"] },
       },
     });
 
     const result = run();
 
     expect(result.code).toBe(0);
-    expect(readConfig().mcpServers["echo-converse"].args).toEqual([CANONICAL]);
+    expect(readConfig().mcpServers["ecko-converse"].args).toEqual([CANONICAL]);
     expect(result.stdout).toContain("repoint");
   });
 
-  test("removes an echo MCP registration hiding under another name", () => {
+  test("removes an ecko MCP registration hiding under another name", () => {
     // A duplicate would expose the same tool twice in every session.
     writeConfig({
       mcpServers: {
-        "echo-voice-ask": { type: "stdio", command: "bun", args: ["/old/clone/adapters/mcp/server.ts"] },
+        "ecko-voice-ask": { type: "stdio", command: "bun", args: ["/old/clone/adapters/mcp/server.ts"] },
       },
     });
 
     run();
 
     const servers = readConfig().mcpServers;
-    expect(servers["echo-voice-ask"]).toBeUndefined();
-    expect(servers["echo-converse"].args).toEqual([CANONICAL]);
+    expect(servers["ecko-voice-ask"]).toBeUndefined();
+    expect(servers["ecko-converse"].args).toEqual([CANONICAL]);
   });
 
   test("a foreign server holding our name is fatal, never overwritten", () => {
     writeConfig({
-      mcpServers: { "echo-converse": { type: "stdio", command: "python3", args: ["/somebody/else/thing.py"] } },
+      mcpServers: { "ecko-converse": { type: "stdio", command: "python3", args: ["/somebody/else/thing.py"] } },
     });
 
     const result = run();
 
     expect(result.code).toBe(2);
-    expect(result.stderr).toContain("not an echo adapter");
+    expect(result.stderr).toContain("not an ecko adapter");
     // The config must be exactly as it was.
-    expect(readConfig().mcpServers["echo-converse"].command).toBe("python3");
+    expect(readConfig().mcpServers["ecko-converse"].command).toBe("python3");
   });
 });
 
@@ -151,7 +151,7 @@ describe("--check", () => {
 
     expect(result.code).toBe(3);
     expect(result.stdout).toContain("pending:");
-    expect(readConfig().mcpServers["echo-converse"]).toBeUndefined();
+    expect(readConfig().mcpServers["ecko-converse"]).toBeUndefined();
   });
 
   test("reports a current config with exit 0", () => {
@@ -164,12 +164,12 @@ describe("--check", () => {
   });
 
   test("reports a fatal collision with exit 2 without mutating", () => {
-    writeConfig({ mcpServers: { "echo-converse": { type: "stdio", command: "node", args: ["/other.js"] } } });
+    writeConfig({ mcpServers: { "ecko-converse": { type: "stdio", command: "node", args: ["/other.js"] } } });
 
     const result = run(["--check"]);
 
     expect(result.code).toBe(2);
-    expect(readConfig().mcpServers["echo-converse"].command).toBe("node");
+    expect(readConfig().mcpServers["ecko-converse"].command).toBe("node");
   });
 });
 
@@ -184,9 +184,9 @@ describe("symlinked config", () => {
 
     expect(result.code).toBe(0);
     // The link survives and the real file behind it carries the entry.
-    expect(readConfig(realConfig).mcpServers["echo-converse"].args).toEqual([CANONICAL]);
+    expect(readConfig(realConfig).mcpServers["ecko-converse"].args).toEqual([CANONICAL]);
     expect(Bun.spawnSync(["test", "-L", linked]).exitCode).toBe(0);
-    expect(readdirSync(scratch).filter((name) => name.includes(".echo-mcp.tmp"))).toEqual([]);
+    expect(readdirSync(scratch).filter((name) => name.includes(".ecko-mcp.tmp"))).toEqual([]);
   });
 });
 

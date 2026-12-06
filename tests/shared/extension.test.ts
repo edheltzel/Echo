@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { FEATURES, HARNESS_IDS, HARNESSES, harnessUsageIds, isHarnessId, registerEchoMode, registerEchoMute, registerEchoVoice } from "../../shared/extension.ts";
-import { mergePersonaJson, type EchoVoiceCommand } from "../../shared/persona-scaffold.ts";
+import { FEATURES, HARNESS_IDS, HARNESSES, harnessUsageIds, isHarnessId, registerEckoMode, registerEckoMute, registerEckoVoice } from "../../shared/extension.ts";
+import { mergePersonaJson, type EckoVoiceCommand } from "../../shared/persona-scaffold.ts";
 import type { MuteRunResult } from "../../shared/mute-command.ts";
 
 function read(path: string): string {
@@ -18,14 +18,14 @@ describe("harness catalog", () => {
   test("catalog, installer and CLI advertise the shipped adapter choices", () => {
     const ids = "none|claudecode|jcode|grok|codex|mcp|pi|omp|opencode|empryo";
     // A scratch HOME: Bun writes its transpiler cache under $HOME/Library/Caches, which landed in the repo when HOME was the checkout.
-    const home = mkdtempSync(join(tmpdir(), "echo-catalog-home-"));
+    const home = mkdtempSync(join(tmpdir(), "ecko-catalog-home-"));
     try {
-      const env = { PATH: process.env.PATH, HOME: home, ECHO_CONFIG_FILE: join(home, "config.json") };
+      const env = { PATH: process.env.PATH, HOME: home, ECKO_CONFIG_FILE: join(home, "config.json") };
       const catalog = Bun.spawnSync([process.execPath, "scripts/harness-catalog.ts", "usage"], { env });
       expect(catalog.exitCode).toBe(0);
       expect(catalog.stdout.toString().trim()).toBe(ids);
       expect(harnessUsageIds()).toBe(ids);
-      for (const entry of ["scripts/install.sh", "cli/echo"]) {
+      for (const entry of ["scripts/install.sh", "cli/ecko"]) {
         const help = Bun.spawnSync(["/bin/bash", entry, "--help"], { env });
         expect(help.exitCode).toBe(0);
         expect(help.stdout.toString()).toContain(`--adapter ${ids}`);
@@ -45,7 +45,7 @@ describe("harness catalog", () => {
       };
       const deps = manifest.dependencies ?? {};
       expect(
-        deps["@echo/shared"] === "workspace:*" || deps["@echo/converse"] === "workspace:*",
+        deps["@ecko/shared"] === "workspace:*" || deps["@ecko/converse"] === "workspace:*",
       ).toBe(true);
     }
   });
@@ -92,70 +92,70 @@ describe("harness catalog", () => {
 
   test("feature table points at modules that exist", () => {
     for (const feature of Object.values(FEATURES)) {
-      const file = feature.module.replace("@echo/shared/", "shared/").replace("@echo/converse/", "converse/");
+      const file = feature.module.replace("@ecko/shared/", "shared/").replace("@ecko/converse/", "converse/");
       expect(existsSync(file)).toBe(true);
     }
-    expect(FEATURES.mute.cli).toBe("cli/echo mute");
-    expect(FEATURES.mode.cli).toBe("cli/echo mode");
+    expect(FEATURES.mute.cli).toBe("cli/ecko mute");
+    expect(FEATURES.mode.cli).toBe("cli/ecko mode");
   });
 });
 
 describe("feature register hooks", () => {
-  test("registerEchoMute binds echo-mute to the cli/echo mute runner", async () => {
-    const commands = new Map<string, EchoVoiceCommand>();
+  test("registerEckoMute binds ecko-mute to the cli/ecko mute runner", async () => {
+    const commands = new Map<string, EckoVoiceCommand>();
     let seen: { cliPath: string; muteArgs: string[] } | undefined;
-    registerEchoMute(
+    registerEckoMute(
       { registerCommand: (name, command) => commands.set(name, command) },
       {
-        cliPath: "/stub/cli/echo",
+        cliPath: "/stub/cli/ecko",
         run: async (cliPath, muteArgs): Promise<MuteRunResult> => {
           seen = { cliPath, muteArgs };
           return { exitCode: 0, stdout: '{"muted":true}\n', stderr: "" };
         },
       },
     );
-    const command = commands.get("echo-mute");
+    const command = commands.get("ecko-mute");
     expect(command).toBeDefined();
     const notes: Array<{ msg: string; type?: string }> = [];
     await command!.handler("30m", {
       cwd: "/tmp",
       ui: { input: async () => undefined, notify: (msg, type) => notes.push({ msg, type }) },
     });
-    expect(seen).toEqual({ cliPath: "/stub/cli/echo", muteArgs: ["30m"] });
+    expect(seen).toEqual({ cliPath: "/stub/cli/ecko", muteArgs: ["30m"] });
     expect(notes.at(-1)).toEqual({ msg: '{"muted":true}', type: "info" });
   });
 
-  test("registerEchoMode binds echo-mode to cli/echo mode", async () => {
-    const commands = new Map<string, EchoVoiceCommand>();
+  test("registerEckoMode binds ecko-mode to cli/ecko mode", async () => {
+    const commands = new Map<string, EckoVoiceCommand>();
     let seen: { cliPath: string; subcommand: string; args: string[] } | undefined;
-    registerEchoMode(
+    registerEckoMode(
       { registerCommand: (name, command) => commands.set(name, command) },
       {
-        cliPath: "/stub/cli/echo",
+        cliPath: "/stub/cli/ecko",
         run: async (cliPath, subcommand, args) => {
           seen = { cliPath, subcommand, args };
           return { exitCode: 0, stdout: "Mode: speech\n", stderr: "" };
         },
       },
     );
-    const command = commands.get("echo-mode");
+    const command = commands.get("ecko-mode");
     expect(command).toBeDefined();
     const notes: Array<{ msg: string; type?: string }> = [];
     await command!.handler("speech", {
       cwd: "/tmp",
       ui: { input: async () => undefined, notify: (msg, type) => notes.push({ msg, type }) },
     });
-    expect(seen).toEqual({ cliPath: "/stub/cli/echo", subcommand: "mode", args: ["speech"] });
+    expect(seen).toEqual({ cliPath: "/stub/cli/ecko", subcommand: "mode", args: ["speech"] });
     expect(notes.at(-1)).toEqual({ msg: "Mode: speech", type: "info" });
   });
 
-  test("registerEchoVoice binds echo-voice", () => {
-    const commands = new Map<string, EchoVoiceCommand>();
-    registerEchoVoice(
+  test("registerEckoVoice binds ecko-voice", () => {
+    const commands = new Map<string, EckoVoiceCommand>();
+    registerEckoVoice(
       { registerCommand: (name, command) => commands.set(name, command) },
       { configPath: [".pi", "settings.json"], merge: mergePersonaJson },
     );
-    expect(commands.has("echo-voice")).toBe(true);
-    expect(commands.get("echo-voice")?.description).toContain("persona");
+    expect(commands.has("ecko-voice")).toBe(true);
+    expect(commands.get("ecko-voice")?.description).toContain("persona");
   });
 });

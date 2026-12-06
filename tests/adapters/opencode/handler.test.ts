@@ -258,12 +258,12 @@ describe("OpenCode plugin event adapter", () => {
   });
 
   test("defaults to the OpenCode persona and voice key, greeting on", () => {
-    const resolved = loadOpenCodeVoiceConfig({}, undefined, "/tmp/echo-absent-home");
+    const resolved = loadOpenCodeVoiceConfig({}, undefined, "/tmp/ecko-absent-home");
     expect(resolved.personaName).toBe("OpenCode");
     expect(resolved.voiceId).toBe("opencode");
     expect(resolved.greetOnSessionStart).toBe(true);
     expect(
-      loadOpenCodeVoiceConfig({ ECHO_VOICE_GREET_ON_START: "false" }, undefined, "/tmp/echo-absent-home")
+      loadOpenCodeVoiceConfig({ ECKO_VOICE_GREET_ON_START: "false" }, undefined, "/tmp/ecko-absent-home")
         .greetOnSessionStart,
     ).toBe(false);
   });

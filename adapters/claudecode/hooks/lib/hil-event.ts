@@ -4,7 +4,7 @@ import {
   promptFromToolInput,
   type HilCandidate,
   type HilKind,
-} from "@echo/shared/hil.ts";
+} from "@ecko/shared/hil.ts";
 
 export interface ClaudeHilInput {
   hook_event_name?: string;

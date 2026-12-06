@@ -43,13 +43,13 @@ describe("Grok lifecycle hook adapter", () => {
     const fixture = loadFixture("stop-end-turn.json");
     expect(fixture.hookEventName).toBe("stop");
     expect(fixture.reason).toBe("end_turn");
-    expect(fixture.lastAssistantMessage).toBe("Hello from Echo capture.");
+    expect(fixture.lastAssistantMessage).toBe("Hello from Ecko capture.");
 
     const spoken = await handleGrokHook(fixture, config);
     expect(spoken).toBe(true);
     expect(payloads).toHaveLength(1);
     expect(payloads[0]).toEqual(expect.objectContaining({
-      message: "Hello from Echo capture.",
+      message: "Hello from Ecko capture.",
       title: "Grok Notification",
       voice_enabled: true,
       voice_id: "grok",
@@ -70,7 +70,7 @@ describe("Grok lifecycle hook adapter", () => {
     const fixture = loadFixture("stop-end-turn-voice-line.json");
     expect(await handleGrokHook(fixture, config)).toBe(true);
     expect(payloads[0]).toEqual(expect.objectContaining({
-      message: "Added and verified the new Echo adapter.",
+      message: "Added and verified the new Ecko adapter.",
       source: "grok",
       session_id: fixture.sessionId,
     }));
@@ -117,7 +117,7 @@ describe("Grok lifecycle hook adapter", () => {
       { ...config, greetOnSessionStart: true },
     )).toBe(false);
     expect(loadGrokVoiceConfig({}).greetOnSessionStart).toBe(true);
-    expect(loadGrokVoiceConfig({ ECHO_VOICE_GREET_ON_START: "false" }).greetOnSessionStart).toBe(false);
+    expect(loadGrokVoiceConfig({ ECKO_VOICE_GREET_ON_START: "false" }).greetOnSessionStart).toBe(false);
   });
 
   test("distinguishes skipped hooks from notify failures", async () => {
@@ -129,7 +129,7 @@ describe("Grok lifecycle hook adapter", () => {
 
   test("messageFromStop prefers voice line over fallback", () => {
     expect(messageFromStop("Done.\n🗣️ Grok: Wired the adapter.")).toBe("Wired the adapter.");
-    expect(extractFallbackSummary("Hello from Echo capture.")).toBe("Hello from Echo capture.");
+    expect(extractFallbackSummary("Hello from Ecko capture.")).toBe("Hello from Ecko capture.");
   });
 
   test("preserves notify URL aliases for Grok config", () => {
@@ -141,8 +141,8 @@ describe("Grok lifecycle hook adapter", () => {
     const hookPath = new URL("../../../adapters/grok/hook.ts", import.meta.url).pathname;
     const baseEnv = {
       ...process.env,
-      ECHO_NOTIFY_URL: "http://127.0.0.1:9/notify",
-      ECHO_VOICE_SPEAK_COMPLETIONS: "true",
+      ECKO_NOTIFY_URL: "http://127.0.0.1:9/notify",
+      ECKO_VOICE_SPEAK_COMPLETIONS: "true",
     };
 
     const skipped = Bun.spawnSync({

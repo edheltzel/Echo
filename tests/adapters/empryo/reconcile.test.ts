@@ -9,7 +9,7 @@ const dirs: string[] = [];
 
 function run(hooksFile: string, ...args: string[]) {
   return spawnSync("bun", ["run", reconcile, ...args], {
-    env: { ...process.env, ECHO_EMPRYO_HOOKS_FILE: hooksFile },
+    env: { ...process.env, ECKO_EMPRYO_HOOKS_FILE: hooksFile },
     encoding: "utf8",
   });
 }
@@ -19,7 +19,7 @@ function commands(doc: any, event: string): string[] {
 }
 
 function scratch(): string {
-  const dir = mkdtempSync(join(tmpdir(), "echo-empryo-"));
+  const dir = mkdtempSync(join(tmpdir(), "ecko-empryo-"));
   dirs.push(dir);
   return dir;
 }
@@ -33,12 +33,12 @@ describe("Empryo reconcile", () => {
     const dir = scratch();
     const result = spawnSync(process.execPath, [
       "--preload", join(import.meta.dir, "../../preload.ts"),
-      "-e", "console.log(JSON.stringify([process.env.ECHO_EMPRYO_HOOKS_FILE ?? null, process.env.ECHO_EMPRYO_SKILLS_DIR ?? null]))",
+      "-e", "console.log(JSON.stringify([process.env.ECKO_EMPRYO_HOOKS_FILE ?? null, process.env.ECKO_EMPRYO_SKILLS_DIR ?? null]))",
     ], {
       env: {
         ...process.env,
-        ECHO_EMPRYO_HOOKS_FILE: join(dir, "hooks.json"),
-        ECHO_EMPRYO_SKILLS_DIR: join(dir, "skills"),
+        ECKO_EMPRYO_HOOKS_FILE: join(dir, "hooks.json"),
+        ECKO_EMPRYO_SKILLS_DIR: join(dir, "skills"),
       },
       encoding: "utf8",
     });
@@ -91,27 +91,27 @@ describe("Empryo reconcile", () => {
     expect(commands(JSON.parse(readFileSync(target, "utf8")), "Stop")).toHaveLength(1);
   });
 
-  test("links $echo-mute and $echo-mode into the skills folder beside the hooks file", () => {
+  test("links $ecko-mute and $ecko-mode into the skills folder beside the hooks file", () => {
     const dir = scratch();
     const hooksFile = join(dir, "hooks.json");
     expect(run(hooksFile).status).toBe(0);
-    for (const name of ["echo-mute", "echo-mode"]) {
+    for (const name of ["ecko-mute", "ecko-mode"]) {
       const link = join(dir, "skills", name);
       expect(lstatSync(link).isSymbolicLink()).toBe(true);
       expect(realpathSync(link)).toBe(realpathSync(join(import.meta.dir, "../../../adapters/empryo/skills", name)));
     }
     expect(run(hooksFile, "--check").status).toBe(0);
-    rmSync(join(dir, "skills", "echo-mode"));
+    rmSync(join(dir, "skills", "ecko-mode"));
     expect(run(hooksFile, "--check").status).toBe(3);
   });
 
-  test("refuses to replace a skill folder Echo does not own", () => {
+  test("refuses to replace a skill folder Ecko does not own", () => {
     const dir = scratch();
     const hooksFile = join(dir, "hooks.json");
-    mkdirSync(join(dir, "skills", "echo-mute"), { recursive: true });
-    writeFileSync(join(dir, "skills", "echo-mute", "SKILL.md"), "mine\n");
+    mkdirSync(join(dir, "skills", "ecko-mute"), { recursive: true });
+    writeFileSync(join(dir, "skills", "ecko-mute", "SKILL.md"), "mine\n");
     expect(run(hooksFile).status).toBe(2);
-    expect(readFileSync(join(dir, "skills", "echo-mute", "SKILL.md"), "utf8")).toBe("mine\n");
+    expect(readFileSync(join(dir, "skills", "ecko-mute", "SKILL.md"), "utf8")).toBe("mine\n");
   });
 
   test("invalid JSON is fatal and left untouched", () => {

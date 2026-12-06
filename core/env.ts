@@ -2,7 +2,7 @@
 // Environment parsing helpers - host-neutral
 // =============================================================================
 
-import { loadEchoConfigurationWithStatus, type EchoConfigStatus } from "../shared/echo-env";
+import { eckoEnvValue, loadEckoConfigurationWithStatus, type EckoConfigStatus } from "../shared/ecko-env";
 
 // Parse a numeric environment variable, falling back to `fallback` when the
 // value is missing, non-numeric, below `min`, or above `max`. Guards against
@@ -22,27 +22,27 @@ export function parseBoundedInt(
   return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
 }
 
-// --- Echo configuration resolution (import-pure) ----------------------------
+// --- Ecko configuration resolution (import-pure) ----------------------------
 //
-// The daemon reads config from ~/.config/echo/config.json first. Real process
+// The daemon reads config from ~/.config/ecko/config.json first. Real process
 // values remain a deprecated one-release fallback, followed by legacy dotenv
-// files; see shared/echo-env.ts.
+// files; see shared/ecko-env.ts.
 //
 // IMPORT-PURITY CONTRACT: resolving config must NEVER write to process.env.
-// Host adapters resolve identity config (ECHO_VOICE_*) through the shared
+// Host adapters resolve identity config (ECKO_VOICE_*) through the shared
 // loader; the daemon historically hydrated process.env from files at module
 // load, which leaked the operator's identity (e.g. a configured
 // persona name) into any same-process adapter code loaded later - adapter
 // persona tests then saw the operator's name instead of their default, an
 // AGENTS.md #47 class file-order hazard. Core code therefore reads config
-// through resolveEchoEnv, which reads one lazily loaded, cached resolution
+// through resolveEckoEnv, which reads one lazily loaded, cached resolution
 // without mutating process.env.
 
 let fileEnv: Record<string, string | undefined> | undefined;
 let configuredKeys = new Set<string>();
-let fileConfigStatus: EchoConfigStatus | undefined;
+let fileConfigStatus: EckoConfigStatus | undefined;
 
-const NO_CONFIG_STATUS: EchoConfigStatus = {
+const NO_CONFIG_STATUS: EckoConfigStatus = {
   path: "",
   present: false,
   ignored: [],
@@ -50,6 +50,7 @@ const NO_CONFIG_STATUS: EchoConfigStatus = {
   errors: [],
   configured: [],
   deprecatedEnvironment: [],
+  legacyKeys: [],
 };
 
 // Cache only file-backed values. config.json keys are authoritative; deprecated
@@ -58,11 +59,13 @@ const NO_CONFIG_STATUS: EchoConfigStatus = {
 // process.env is passed for REPORTING only: the one deprecation warning must
 // cover the whole compatibility layer (dotenv-sourced keys plus the live
 // fallbacks the daemon honors) without caching live values.
-function loadEchoFileEnv(): Record<string, string | undefined> {
+function loadEckoFileEnv(): Record<string, string | undefined> {
   const seed: Record<string, string | undefined> = {};
-  if (process.env.ECHO_ENV_PATHS) seed.ECHO_ENV_PATHS = process.env.ECHO_ENV_PATHS;
-  if (process.env.ECHO_CONFIG_FILE) seed.ECHO_CONFIG_FILE = process.env.ECHO_CONFIG_FILE;
-  const { env, config } = loadEchoConfigurationWithStatus(seed, undefined, {
+  const envPaths = eckoEnvValue(process.env, "ECKO_ENV_PATHS");
+  const configFile = eckoEnvValue(process.env, "ECKO_CONFIG_FILE");
+  if (envPaths) seed.ECKO_ENV_PATHS = envPaths;
+  if (configFile) seed.ECKO_CONFIG_FILE = configFile;
+  const { env, config } = loadEckoConfigurationWithStatus(seed, undefined, {
     reportEnvironment: process.env,
   });
   configuredKeys = new Set(config.configured);
@@ -75,10 +78,10 @@ function loadEchoFileEnv(): Record<string, string | undefined> {
  * live process value, then legacy dotenv - without mutating process.env. File
  * contents and the compatibility layer are read once per process and cached.
  */
-export function resolveEchoEnv(key: string): string | undefined {
-  fileEnv ??= loadEchoFileEnv();
+export function resolveEckoEnv(key: string): string | undefined {
+  fileEnv ??= loadEckoFileEnv();
   if (configuredKeys.has(key)) return fileEnv[key];
-  const live = process.env[key];
+  const live = eckoEnvValue(process.env, key);
   return live !== undefined ? live : fileEnv[key];
 }
 
@@ -87,7 +90,7 @@ export function resolveEchoEnv(key: string): string | undefined {
  * default authoritative mode; tests modeling legacy dotenv pass false so a
  * live compatibility value still wins. `undefined` restores lazy loading.
  */
-export function primeEchoFileEnv(
+export function primeEckoFileEnv(
   env: Record<string, string | undefined> | undefined,
   authoritative: boolean = true,
 ): void {
@@ -101,7 +104,7 @@ export function primeEchoFileEnv(
  * that were dropped for failing validation. Reported by GET /health so an
  * ignored key is visible without reading the daemon log.
  */
-export function echoConfigStatus(): EchoConfigStatus {
-  fileEnv ??= loadEchoFileEnv();
+export function eckoConfigStatus(): EckoConfigStatus {
+  fileEnv ??= loadEckoFileEnv();
   return fileConfigStatus ?? NO_CONFIG_STATUS;
 }

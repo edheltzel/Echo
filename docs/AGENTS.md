@@ -2,10 +2,10 @@
 
 ## Purpose
 
-`docs/` owns Echo's durable project knowledge: operating guides, design decisions, agent
+`docs/` owns Ecko's durable project knowledge: operating guides, design decisions, agent
 workflows, implementation plans, and session handoffs that must remain available to future
-contributors. Human operating guides (`getting-started.md`, `what-echo-does.md`,
-`install-human.md`, `operations.md`) document shipped behavior, including when Echo does
+contributors. Human operating guides (`getting-started.md`, `what-ecko-does.md`,
+`install-human.md`, `operations.md`) document shipped behavior, including when Ecko does
 and does not announce that an agent is waiting.
 
 ## Ownership
@@ -33,7 +33,7 @@ and does not announce that an agent is waiting.
 - `.agents/atlas/` may hold disposable local artifacts and worktrees only. Promote anything a
   future contributor needs into `docs/` and link it from the owning plan or handoff.
 - Name handoffs `YYYY-MM-DD-HHMMSS-handoff-<slug>.md` and report the final repository path.
-- Guides listed in `site/src/docs.ts` are published at https://echo.edheltzel.codes/docs/ straight
+- Guides listed in `site/src/docs.ts` are published at https://ecko.edheltzel.codes/docs/ straight
   from these files at build time; the file here is the only copy. Keep them GitHub-friendly (no
   frontmatter, one `#` title, relative links and images) and never add site-only syntax. Renaming,
   moving, or deleting a published file needs the matching `site/src/docs.ts` change in the same

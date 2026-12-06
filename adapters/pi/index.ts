@@ -6,17 +6,17 @@ import {
   shouldSuppressVoice,
   type PiVoiceConfig,
 } from "./config.ts";
-import { loadEchoEnvironment } from "@echo/shared/echo-env.ts";
-import { sendNotification } from "@echo/shared/notify-client.ts";
-import type { NotifySlot } from "@echo/shared/notify-slot.ts";
-import { nativeContextFromAdapterContext } from "@echo/shared/terminal-notify.ts";
-import { extractVoiceLineFromMessage, stableMessageKey } from "@echo/shared/voice-line.ts";
-import { mergePersonaJson } from "@echo/shared/persona-scaffold.ts";
-import { registerEchoMode, registerEchoMute, registerEchoVoice } from "@echo/shared/extension.ts";
-import { startupGreeting } from "@echo/shared/greeting.ts";
-import { maybeSpeakHil, preferredHumanName, HilDedupe } from "@echo/shared/hil.ts";
-import { registerEchoAskTool } from "@echo/converse/host-tool.ts";
-import { SessionConsent, type SessionConsentDecision } from "@echo/converse/session-consent.ts";
+import { loadEckoEnvironment } from "@ecko/shared/ecko-env.ts";
+import { sendNotification } from "@ecko/shared/notify-client.ts";
+import type { NotifySlot } from "@ecko/shared/notify-slot.ts";
+import { nativeContextFromAdapterContext } from "@ecko/shared/terminal-notify.ts";
+import { extractVoiceLineFromMessage, stableMessageKey } from "@ecko/shared/voice-line.ts";
+import { mergePersonaJson } from "@ecko/shared/persona-scaffold.ts";
+import { registerEckoMode, registerEckoMute, registerEckoVoice } from "@ecko/shared/extension.ts";
+import { startupGreeting } from "@ecko/shared/greeting.ts";
+import { maybeSpeakHil, preferredHumanName, HilDedupe } from "@ecko/shared/hil.ts";
+import { registerEckoAskTool } from "@ecko/converse/host-tool.ts";
+import { SessionConsent, type SessionConsentDecision } from "@ecko/converse/session-consent.ts";
 
 const DEDUPE_WINDOW_MS = 5_000;
 
@@ -43,7 +43,7 @@ function sessionStartIsUserVisible(event: unknown): boolean {
 
 function logAdapterWarning(message: string, error?: unknown): void {
   const suffix = error ? `: ${error instanceof Error ? error.message : String(error)}` : "";
-  console.error(`[echo/pi] ${message}${suffix}`);
+  console.error(`[ecko/pi] ${message}${suffix}`);
 }
 
 function eventMessage(event: unknown): unknown {
@@ -65,7 +65,7 @@ function readSystemPrompt(event: unknown): string | string[] | undefined {
 }
 
 /**
- * One informed microphone-consent prompt for this Pi session's echo_ask calls.
+ * One informed microphone-consent prompt for this Pi session's ecko_ask calls.
  *
  * No UI means no consent surface: the human never saw a prompt, so the call is
  * "unavailable" (retryable) rather than a sticky denial. The same holds for a
@@ -77,8 +77,8 @@ async function promptForAskConsent(ctx: ExtensionContext, signal?: AbortSignal):
   if (signal?.aborted) return "unavailable";
   try {
     const allowed = await ctx.ui.confirm(
-      "Allow Echo voice replies for this Pi session?",
-      "Echo will record and transcribe microphone audio whenever echo_ask runs in this session. " +
+      "Allow Ecko voice replies for this Pi session?",
+      "Ecko will record and transcribe microphone audio whenever ecko_ask runs in this session. " +
         "You will not be prompted again until this session ends.",
       signal ? { signal } : undefined,
     );
@@ -99,7 +99,7 @@ function buildVoiceLineInstruction(personaName: string): string {
 
 export default function atlasVoicePiAdapter(
   pi: ExtensionAPI,
-  config: PiVoiceConfig = loadPiVoiceConfig(loadEchoEnvironment()),
+  config: PiVoiceConfig = loadPiVoiceConfig(loadEckoEnvironment()),
 ): void {
   const spoken = new Map<string, number>();
   const pending = new Set<string>();
@@ -183,7 +183,7 @@ export default function atlasVoicePiAdapter(
       eventName,
       sessionId: resolveSessionId(ctx) ?? "ephemeral",
       personaName: cfg.personaName,
-      preferredName: preferredHumanName(loadEchoEnvironment()),
+      preferredName: preferredHumanName(loadEckoEnvironment()),
       dedupe: hilDedupe,
       speak: (message, slot) => speak(message, ctx, slot),
     });
@@ -250,7 +250,7 @@ export default function atlasVoicePiAdapter(
   });
 
   pi.registerCommand("voice-status", {
-    description: "Show echo Pi adapter status",
+    description: "Show ecko Pi adapter status",
     handler: async (_args, ctx) => {
       const cfg = resolveConfig(resolveCwd(ctx));
       const state = [
@@ -266,13 +266,13 @@ export default function atlasVoicePiAdapter(
     },
   });
 
-  // `echo_ask` - the model-invocable two-way turn: speak a question, capture the
+  // `ecko_ask` - the model-invocable two-way turn: speak a question, capture the
   // spoken reply, return the transcript. A tool, not a command: a command is
   // human-initiated, and this has to be something the model itself can decide to
   // call mid-turn. The capture child is spawned from THIS process, which is what
   // makes macOS attribute the microphone grant to the host terminal rather than
   // to a background service (docs/converse.md).
-  registerEchoAskTool(pi, {
+  registerEckoAskTool(pi, {
     source: "pi",
     ensureConsent: (ctx, signal) => {
       const extensionContext = ctx as ExtensionContext;
@@ -284,10 +284,10 @@ export default function atlasVoicePiAdapter(
     },
   });
 
-  // `/echo-voice [name] [voice]` - set THIS repo's persona (name + edge-tts voice)
+  // `/ecko-voice [name] [voice]` - set THIS repo's persona (name + edge-tts voice)
   // in .pi/settings.json, merged so other settings are preserved. Cross-host analog
-  // of the Claude Code `/echo-voice` command; the resolver above reads it next session.
-  registerEchoVoice(pi, { configPath: [".pi", "settings.json"], merge: mergePersonaJson });
-  registerEchoMute(pi);
-  registerEchoMode(pi);
+  // of the Claude Code `/ecko-voice` command; the resolver above reads it next session.
+  registerEckoVoice(pi, { configPath: [".pi", "settings.json"], merge: mergePersonaJson });
+  registerEckoMute(pi);
+  registerEckoMode(pi);
 }

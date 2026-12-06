@@ -1,6 +1,6 @@
 // Single owner of the edge-tts voice-name grammar.
 //
-// The daemon (`core/server.ts`) and the adapters' `/echo-voice` scaffold both have to
+// The daemon (`core/server.ts`) and the adapters' `/ecko-voice` scaffold both have to
 // answer "is this string an edge-tts voice name?" - the daemon to decide whether a
 // caller-supplied `voice_id` is a literal provider voice, the scaffold to reject a typo
 // before writing it into a project config. That is ONE invariant, so it lives in ONE

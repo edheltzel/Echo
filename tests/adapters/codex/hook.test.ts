@@ -117,9 +117,9 @@ describe("Codex lifecycle hook adapter", () => {
       personaName: "Themis",
       voiceId: "en-GB-LibbyNeural",
     });
-    const base = loadCodexVoiceConfig({ ECHO_VOICE_PERSONA_NAME: "Codex" }, undefined);
+    const base = loadCodexVoiceConfig({ ECKO_VOICE_PERSONA_NAME: "Codex" }, undefined);
     expect(base.greetOnSessionStart).toBe(true);
-    expect(loadCodexVoiceConfig({ ECHO_VOICE_GREET_ON_START: "false" }, undefined).greetOnSessionStart).toBe(false);
+    expect(loadCodexVoiceConfig({ ECKO_VOICE_GREET_ON_START: "false" }, undefined).greetOnSessionStart).toBe(false);
     const resolved = applyPersonaOverride(base, override);
     expect(resolved.personaName).toBe("Themis");
     expect(resolved.voiceId).toBe("en-GB-LibbyNeural");

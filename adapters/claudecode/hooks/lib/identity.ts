@@ -9,17 +9,17 @@
  *   1. $projectDir/.claude/settings.local.json  (gitignored, per-machine)
  *   2. $projectDir/.claude/settings.json         (checked in, shared)
  *   3. ~/.claude/settings.json                   (global)
- *   4. the global ECHO_VOICE_ID, for the voice only
+ *   4. the global ECKO_VOICE_ID, for the voice only
  *   5. neutral defaults
  * A project's `daidentity` overrides the global one PER KEY (deep merge, local
- * leaf wins) - the same "tightest source wins per key" precedence shared/echo-env.ts
+ * leaf wins) - the same "tightest source wins per key" precedence shared/ecko-env.ts
  * commits to. A repo can set just its name + voice and inherit everything else
  * from global. projectDir defaults to CLAUDE_PROJECT_DIR, the hook's project root.
  */
 
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
-import { loadEchoConfiguration, type EchoEnvironment } from '@echo/shared/echo-env.ts';
+import { loadEckoConfiguration, type EckoEnvironment } from '@ecko/shared/ecko-env.ts';
 
 const HOME = process.env.HOME!;
 
@@ -186,12 +186,12 @@ function loadProjectDaidentity(projectDir?: string, home: string = HOME): Record
 
 /**
  * Get DA (Digital Assistant) identity, resolved with layered precedence
- * using the settings layers above and the voice-only Echo fallback.
+ * using the settings layers above and the voice-only Ecko fallback.
  */
 export function getIdentity(
   projectDir?: string,
   home: string = HOME,
-  env: EchoEnvironment = loadEchoConfiguration(),
+  env: EckoEnvironment = loadEckoConfiguration(),
 ): Identity {
   const settings = loadSettings(projectDir, home);
 
@@ -206,11 +206,11 @@ export function getIdentity(
   // Support both old (daidentity.voice) and new (daidentity.voices.main) structures
   const voices = (daidentity as any).voices || {};
   const voiceConfig = voices.main || (daidentity as any).voice;
-  // ECHO_VOICE_ID is the global fallback for every harness, so any daidentity voice beats it
-  // (docs/voices.md#which-voice-a-harness-speaks). Do not add an ECHO_VOICE_PERSONA_NAME
+  // ECKO_VOICE_ID is the global fallback for every harness, so any daidentity voice beats it
+  // (docs/voices.md#which-voice-a-harness-speaks). Do not add an ECKO_VOICE_PERSONA_NAME
   // fallback for the name: `name` decides which 🗣️ line is the DA's (resolvePersonaKey), so a
   // global name meant for other harnesses would reroute this DA's own lines.
-  const fallbackVoiceId = env.ECHO_VOICE_ID?.trim() || DEFAULT_IDENTITY.mainDAVoiceID;
+  const fallbackVoiceId = env.ECKO_VOICE_ID?.trim() || DEFAULT_IDENTITY.mainDAVoiceID;
 
   return {
     name: daidentity.name || envDA || DEFAULT_IDENTITY.name,

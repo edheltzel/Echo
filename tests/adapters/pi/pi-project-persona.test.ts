@@ -32,14 +32,14 @@ describe("loadProjectPersona - daidentity from .pi/settings.json layering", () =
   test("project daidentity → name + voice; leftover greeting keys are ignored", () => {
     const o = loadProjectPersona(CWD, reader({
       [PROJECT_PATH(CWD)]: daidentity({
-        name: "Echo",
+        name: "Ecko",
         voices: { main: { voiceId: "en-US-AndrewNeural" } },
-        startupCatchphrases: ["Echo online.", "Echo here."],
+        startupCatchphrases: ["Ecko online.", "Ecko here."],
         sayName: true,
       }),
     }), HOME);
     expect(o).toEqual({
-      personaName: "Echo",
+      personaName: "Ecko",
       voiceId: "en-US-AndrewNeural",
     });
   });
@@ -68,7 +68,7 @@ describe("loadProjectPersona - daidentity from .pi/settings.json layering", () =
 
   test("flat voiceId (no voices.main) also accepted", () => {
     const o = loadProjectPersona(CWD, reader({
-      [PROJECT_PATH(CWD)]: daidentity({ name: "Echo", voiceId: "en-AU-WilliamNeural" }),
+      [PROJECT_PATH(CWD)]: daidentity({ name: "Ecko", voiceId: "en-AU-WilliamNeural" }),
     }), HOME);
     expect(o?.voiceId).toBe("en-AU-WilliamNeural");
   });
@@ -86,7 +86,7 @@ describe("loadProjectPersona - daidentity from .pi/settings.json layering", () =
 
   test("greeting-only daidentity does not invent a persona override", () => {
     expect(loadProjectPersona(CWD, reader({
-      [PROJECT_PATH(CWD)]: daidentity({ startupCatchphrases: ["Echo online."], sayName: true }),
+      [PROJECT_PATH(CWD)]: daidentity({ startupCatchphrases: ["Ecko online."], sayName: true }),
     }), HOME)).toBeNull();
   });
 
@@ -115,8 +115,8 @@ describe("applyPersonaOverride - per-key override onto the base config", () => {
   });
 
   test("name + voice override leaves the other config fields", () => {
-    const out = applyPersonaOverride(base, { personaName: "Echo", voiceId: "en-US-AndrewNeural" });
-    expect(out.personaName).toBe("Echo");
+    const out = applyPersonaOverride(base, { personaName: "Ecko", voiceId: "en-US-AndrewNeural" });
+    expect(out.personaName).toBe("Ecko");
     expect(out.voiceId).toBe("en-US-AndrewNeural");
     expect(out.speakCompletions).toBe(true);
     expect(out.greetOnSessionStart).toBe(true);
@@ -151,22 +151,22 @@ let fakeHome: string;
 
 beforeEach(() => {
   process.env = { ...originalEnv };
-  process.env.ECHO_NOTIFY_URL = "http://voice.example/notify";
-  process.env.ECHO_VOICE_PERSONA_NAME = "Atlas";
-  process.env.ECHO_VOICE_ID = "pi";
+  process.env.ECKO_NOTIFY_URL = "http://voice.example/notify";
+  process.env.ECKO_VOICE_PERSONA_NAME = "Atlas";
+  process.env.ECKO_VOICE_ID = "pi";
   process.env.ECHO_VOICE_CATCHPHRASE = "Atlas online and standing by.";
   process.env.ECHO_VOICE_SAY_NAME = "true";
-  fakeHome = mkdtempSync(join(tmpdir(), "echo-pi-home-"));
+  fakeHome = mkdtempSync(join(tmpdir(), "ecko-pi-home-"));
   process.env.HOME = fakeHome;
-  projectDir = mkdtempSync(join(tmpdir(), "echo-pi-int-"));
+  projectDir = mkdtempSync(join(tmpdir(), "ecko-pi-int-"));
   mkdirSync(join(projectDir, ".pi"), { recursive: true });
   writeFileSync(
     join(projectDir, ".pi", "settings.json"),
     JSON.stringify({
       daidentity: {
-        name: "Echo",
+        name: "Ecko",
         voices: { main: { voiceId: "en-US-AndrewNeural" } },
-        startupCatchphrases: ["Echo online."],
+        startupCatchphrases: ["Ecko online."],
         sayName: true,
       },
     }),
@@ -207,7 +207,7 @@ describe("integration - project override flows through greeting + completion", (
     atlasVoicePiAdapter(api, loadPiVoiceConfig(process.env));
 
     await handlers.get("message_end")?.(
-      { message: { role: "assistant", id: "m1", content: "Did the thing.\n🗣️ Echo: Shipped the fix." } },
+      { message: { role: "assistant", id: "m1", content: "Did the thing.\n🗣️ Ecko: Shipped the fix." } },
       ctxWithCwd(projectDir),
     );
 
@@ -222,7 +222,7 @@ describe("integration - project override flows through greeting + completion", (
       payloads.push(JSON.parse(String(init?.body)));
       return new Response("{}", { status: 200 });
     });
-    const bare = mkdtempSync(join(tmpdir(), "echo-pi-bare-"));
+    const bare = mkdtempSync(join(tmpdir(), "ecko-pi-bare-"));
     try {
       const { handlers, api } = createMockPi();
       atlasVoicePiAdapter(api, loadPiVoiceConfig(process.env));

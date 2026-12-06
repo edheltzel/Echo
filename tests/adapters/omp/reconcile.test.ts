@@ -7,7 +7,7 @@ const SCRIPT = resolve("adapters/omp/reconcile.ts");
 // The script canonicalizes via realpathSync; match it so the suite passes on
 // checkouts reached through a symlinked path component.
 const ADAPTER_DIR = realpathSync(resolve("adapters/omp"));
-const LINK_NAME = "echo-voice";
+const LINK_NAME = "ecko-voice";
 
 async function runReconcile(extensionsDir: string, args: string[] = []) {
   const proc = Bun.spawn(["bun", "run", SCRIPT, ...args], {
@@ -24,7 +24,7 @@ async function runReconcile(extensionsDir: string, args: string[] = []) {
 }
 
 function tempExtensionsDir(): string {
-  return join(mkdtempSync(join(tmpdir(), "echo-omp-reconcile-")), "extensions");
+  return join(mkdtempSync(join(tmpdir(), "ecko-omp-reconcile-")), "extensions");
 }
 
 async function withExtensionsDir(fn: (dir: string) => Promise<void>) {
@@ -58,14 +58,14 @@ describe("omp extension registration reconcile (adapters/omp)", () => {
     });
   });
 
-  // #109 migration: an existing Echo echo-voice link pointing at the pre-split
-  // shared adapters/pi (live @echo/pi-adapter) is migrated onto adapters/omp.
-  test("MIGRATES a live echo-voice link from adapters/pi (@echo/pi-adapter) to adapters/omp", async () => {
+  // #109 migration: an existing Ecko ecko-voice link pointing at the pre-split
+  // shared adapters/pi (live @ecko/pi-adapter) is migrated onto adapters/omp.
+  test("MIGRATES a live ecko-voice link from adapters/pi (@ecko/pi-adapter) to adapters/omp", async () => {
     await withExtensionsDir(async (dir) => {
       mkdirSync(dir, { recursive: true });
-      const sharedPi = join(dir, "..", "echo-clone", "adapters", "pi");
+      const sharedPi = join(dir, "..", "ecko-clone", "adapters", "pi");
       mkdirSync(sharedPi, { recursive: true });
-      writeFileSync(join(sharedPi, "package.json"), JSON.stringify({ name: "@echo/pi-adapter" }));
+      writeFileSync(join(sharedPi, "package.json"), JSON.stringify({ name: "@ecko/pi-adapter" }));
       symlinkSync(sharedPi, join(dir, LINK_NAME));
       const result = await runReconcile(dir);
       expect(result.exitCode).toBe(0);
@@ -74,7 +74,7 @@ describe("omp extension registration reconcile (adapters/omp)", () => {
     });
   });
 
-  test("heals a dead echo-voice link from a renamed clone (pi or omp spelling)", async () => {
+  test("heals a dead ecko-voice link from a renamed clone (pi or omp spelling)", async () => {
     await withExtensionsDir(async (dir) => {
       mkdirSync(dir, { recursive: true });
       symlinkSync("/nonexistent/oldclone/adapters/pi", join(dir, LINK_NAME));
@@ -84,12 +84,12 @@ describe("omp extension registration reconcile (adapters/omp)", () => {
     });
   });
 
-  test("re-points a live echo-voice link into another omp clone (@echo/omp-adapter)", async () => {
+  test("re-points a live ecko-voice link into another omp clone (@ecko/omp-adapter)", async () => {
     await withExtensionsDir(async (dir) => {
       mkdirSync(dir, { recursive: true });
       const otherClone = join(dir, "..", "otherclone", "adapters", "omp");
       mkdirSync(otherClone, { recursive: true });
-      writeFileSync(join(otherClone, "package.json"), JSON.stringify({ name: "@echo/omp-adapter" }));
+      writeFileSync(join(otherClone, "package.json"), JSON.stringify({ name: "@ecko/omp-adapter" }));
       symlinkSync(otherClone, join(dir, LINK_NAME));
       const result = await runReconcile(dir);
       expect(result.exitCode).toBe(0);
@@ -104,21 +104,21 @@ describe("omp extension registration reconcile (adapters/omp)", () => {
       mkdirSync(dir, { recursive: true });
       const otherProject = join(dir, "..", "otherproject", "adapters", "omp");
       mkdirSync(otherProject, { recursive: true });
-      symlinkSync(otherProject, join(dir, "my-other-echo"));
+      symlinkSync(otherProject, join(dir, "my-other-ecko"));
       const result = await runReconcile(dir);
       expect(result.exitCode).toBe(0);
-      expect(readlinkSync(join(dir, "my-other-echo"))).toBe(otherProject);
+      expect(readlinkSync(join(dir, "my-other-ecko"))).toBe(otherProject);
       expect(readlinkSync(join(dir, LINK_NAME))).toBe(ADAPTER_DIR);
     });
   });
 
-  // A live-foreign link OCCUPYING echo-voice - adapters/omp spelling but not an
-  // Echo checkout - is FATAL, never silently replaced.
-  test("refuses a live non-Echo adapters/omp target occupying the canonical name", async () => {
+  // A live-foreign link OCCUPYING ecko-voice - adapters/omp spelling but not an
+  // Ecko checkout - is FATAL, never silently replaced.
+  test("refuses a live non-Ecko adapters/omp target occupying the canonical name", async () => {
     await withExtensionsDir(async (dir) => {
       mkdirSync(dir, { recursive: true });
       const otherProject = join(dir, "..", "otherproject", "adapters", "omp");
-      mkdirSync(otherProject, { recursive: true }); // no @echo/*-adapter package.json
+      mkdirSync(otherProject, { recursive: true }); // no @ecko/*-adapter package.json
       symlinkSync(otherProject, join(dir, LINK_NAME));
       const result = await runReconcile(dir);
       expect(result.exitCode).toBe(2);

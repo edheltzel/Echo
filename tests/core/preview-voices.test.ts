@@ -101,7 +101,7 @@ describe("preview-voices command", () => {
   // A bogus python path proves --help and errors never reach edge-tts or audio.
   const run = (args: string[]) => {
     const result = Bun.spawnSync(["scripts/preview-voices.ts", ...args], {
-      env: { ...process.env, ECHO_PYTHON3_PATH: "/nonexistent/python3" },
+      env: { ...process.env, ECKO_PYTHON3_PATH: "/nonexistent/python3" },
       stdout: "pipe",
       stderr: "pipe",
     });

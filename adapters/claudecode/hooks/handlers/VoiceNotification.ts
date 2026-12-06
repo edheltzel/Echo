@@ -18,11 +18,11 @@ import { matchesStartupGreeting } from '../lib/greeting';
 import { getISOTimestamp } from '../lib/time';
 import { isValidVoiceCompletion, getVoiceFallback } from '../lib/output-validators';
 import { parseFinalVoiceLine, type ParsedTranscript } from '../lib/TranscriptParser';
-import { resolveNotifyUrl, resolveVoicesUrl } from '@echo/shared/daemon-endpoints.ts';
-import { loadEchoConfiguration, isAutomationSession, type EchoEnvironment } from '@echo/shared/echo-env.ts';
-import { sendNotificationPayload, type NotifyPayload } from '@echo/shared/notify-client.ts';
-import { detectSpeakMode, type SpeakMode } from '@echo/shared/speak-mode.ts';
-import type { NotifySlot } from '@echo/shared/notify-slot.ts';
+import { resolveNotifyUrl, resolveVoicesUrl } from '@ecko/shared/daemon-endpoints.ts';
+import { loadEckoConfiguration, isAutomationSession, type EckoEnvironment } from '@ecko/shared/ecko-env.ts';
+import { sendNotificationPayload, type NotifyPayload } from '@ecko/shared/notify-client.ts';
+import { detectSpeakMode, type SpeakMode } from '@ecko/shared/speak-mode.ts';
+import type { NotifySlot } from '@ecko/shared/notify-slot.ts';
 import { createHookNativeVisualContext } from '../lib/native-terminal';
 
 // ElevenLabs voice notification payload
@@ -61,17 +61,17 @@ interface VoiceEvent {
   error?: string;
 }
 
-// Structured voice events live in the environment dir ~/.agents/Echo/ (created
+// Structured voice events live in the environment dir ~/.agents/Ecko/ (created
 // 0700), correlatable with the daemon's audio-lifecycle log by session_id.
-// Overridable via ECHO_VOICE_EVENTS_LOG; resolved at write time so a test can
+// Overridable via ECKO_VOICE_EVENTS_LOG; resolved at write time so a test can
 // redirect it. User-owned, never /tmp.
 //
 // `env` is injectable because the default reads the operator's real config.json:
 // a test asserting the BUILT-IN default has to pass its own environment, or an
 // operator who configures this key fails it locally while CI stays green (the
 // #47 class file/environment-order hazard).
-export function resolveVoiceEventsLogPath(env: EchoEnvironment = loadEchoConfiguration()): string {
-  return env.ECHO_VOICE_EVENTS_LOG ?? join(homedir(), '.agents', 'Echo', 'voice-events.jsonl');
+export function resolveVoiceEventsLogPath(env: EckoEnvironment = loadEckoConfiguration()): string {
+  return env.ECKO_VOICE_EVENTS_LOG ?? join(homedir(), '.agents', 'Ecko', 'voice-events.jsonl');
 }
 
 // True when a fetch was aborted (the 12s client timeout), vs. a genuine failure.
@@ -149,7 +149,7 @@ async function sendNotification(
   try {
     // The daemon's /notify endpoint, resolved from the shared config contract.
     const response = await sendNotificationPayload(
-      { endpoint: resolveNotifyUrl(loadEchoConfiguration()), title: payload.title },
+      { endpoint: resolveNotifyUrl(loadEckoConfiguration()), title: payload.title },
       payload as NotifyPayload,
       controller.signal,
       createHookNativeVisualContext(sessionId),
@@ -237,7 +237,7 @@ const AGENT_KEYS_TIMEOUT_MS = 2000;
 export async function fetchKnownAgentKeys(): Promise<Set<string>> {
   if (cachedAgentKeys) return cachedAgentKeys;
   try {
-    const response = await fetch(resolveVoicesUrl(loadEchoConfiguration()), {
+    const response = await fetch(resolveVoicesUrl(loadEckoConfiguration()), {
       signal: AbortSignal.timeout(AGENT_KEYS_TIMEOUT_MS),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);

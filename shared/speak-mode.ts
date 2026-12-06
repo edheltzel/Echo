@@ -1,4 +1,4 @@
-// Notify density for Echo: VoiceLayer announce/brief/consult/think, minus
+// Notify density for Ecko: VoiceLayer announce/brief/consult/think, minus
 // converse (two-way ask is a different product) and minus think-log / rate
 // auto-slow. Both the daemon and the adapters need the same four names, so the
 // mapping lives here once. `shared/` sits below both (core imports it, adapters

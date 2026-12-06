@@ -25,6 +25,6 @@ describe("CI gates every shipped adapter build", () => {
   });
 
   test("MCP has an explicit build gate", () => {
-    expect(workflow).toContain("bun build adapters/mcp/server.ts --target=bun --outdir /tmp/echo-mcp-build");
+    expect(workflow).toContain("bun build adapters/mcp/server.ts --target=bun --outdir /tmp/ecko-mcp-build");
   });
 });

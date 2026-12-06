@@ -21,7 +21,7 @@ const ALIVE = () => true;
 const DEAD = () => false;
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), "echo-converse-booking-"));
+  scratch = mkdtempSync(join(tmpdir(), "ecko-converse-booking-"));
   lockPath = join(scratch, "state", "booking.lock");
 });
 

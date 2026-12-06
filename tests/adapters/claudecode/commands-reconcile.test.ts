@@ -5,11 +5,11 @@ import { join, resolve } from "node:path";
 
 const RECONCILE = resolve("adapters/claudecode/reconcile-commands.ts");
 const SOURCES = resolve("adapters/claudecode/commands");
-const COMMAND_NAMES = ["echo-mute.md", "echo-voice.md"];
+const COMMAND_NAMES = ["ecko-mute.md", "ecko-voice.md"];
 
 function runReconcile(commandsDir: string, check = false) {
   const result = Bun.spawnSync([process.execPath, RECONCILE, ...(check ? ["--check"] : [])], {
-    env: { ...process.env, ECHO_CLAUDE_COMMANDS_DIR: commandsDir },
+    env: { ...process.env, ECKO_CLAUDE_COMMANDS_DIR: commandsDir },
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -18,7 +18,7 @@ function runReconcile(commandsDir: string, check = false) {
 
 describe("Claude Code slash-command reconciliation", () => {
   test("reports pending links, creates them, and becomes current", () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-claude-commands-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-claude-commands-"));
     const commands = join(root, "commands");
     try {
       const pending = runReconcile(commands, true);
@@ -41,25 +41,25 @@ describe("Claude Code slash-command reconciliation", () => {
   });
 
   test("refuses a foreign command without partially creating another link", () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-claude-commands-foreign-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-claude-commands-foreign-"));
     const commands = join(root, "commands");
     try {
       mkdirSync(commands, { recursive: true });
-      const foreign = join(commands, "echo-voice.md");
+      const foreign = join(commands, "ecko-voice.md");
       writeFileSync(foreign, "third-party command\n");
 
       const result = runReconcile(commands);
       expect(result.exitCode).toBe(2);
       expect(result.stderr).toContain("will not overwrite");
       expect(readFileSync(foreign, "utf8")).toBe("third-party command\n");
-      expect(existsSync(join(commands, "echo-mute.md"))).toBe(false);
+      expect(existsSync(join(commands, "ecko-mute.md"))).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
-  test("check preserves and install heals stale Echo-owned links", () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-claude-commands-stale-"));
+  test("check preserves and install heals stale Ecko-owned links", () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-claude-commands-stale-"));
     const commands = join(root, "commands");
     try {
       mkdirSync(commands, { recursive: true });
@@ -69,7 +69,7 @@ describe("Claude Code slash-command reconciliation", () => {
 
       const pending = runReconcile(commands, true);
       expect(pending.exitCode).toBe(3);
-      expect(readlinkSync(join(commands, "echo-mute.md"))).toContain("/old/clone/");
+      expect(readlinkSync(join(commands, "ecko-mute.md"))).toContain("/old/clone/");
 
       const healed = runReconcile(commands);
       expect(healed.exitCode, healed.stderr).toBe(0);

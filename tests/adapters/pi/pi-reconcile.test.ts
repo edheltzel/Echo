@@ -27,7 +27,7 @@ function writeSettings(path: string, packages: string[]): string {
 
 describe("Pi adapter registration reconcile", () => {
   test("replaces a stale renamed-clone entry with the canonical path in place (#77)", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-pi-reconcile-stale-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-pi-reconcile-stale-"));
     try {
       const settingsPath = join(root, "settings.json");
       writeSettings(settingsPath, [
@@ -58,7 +58,7 @@ describe("Pi adapter registration reconcile", () => {
   });
 
   test("collapses stale + canonical pair down to the single canonical entry", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-pi-reconcile-dup-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-pi-reconcile-dup-"));
     try {
       const settingsPath = join(root, "settings.json");
       const canonical = relative(root, CANONICAL_ADAPTER_DIR);
@@ -81,7 +81,7 @@ describe("Pi adapter registration reconcile", () => {
   });
 
   test("appends the canonical entry when no adapters/pi entry exists", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-pi-reconcile-fresh-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-pi-reconcile-fresh-"));
     try {
       const settingsPath = join(root, "settings.json");
       writeSettings(settingsPath, ["npm:pi-mcp-adapter"]);
@@ -98,7 +98,7 @@ describe("Pi adapter registration reconcile", () => {
   });
 
   test("edits through a symlinked settings.json without replacing the symlink (#77)", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-pi-reconcile-symlink-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-pi-reconcile-symlink-"));
     try {
       // Mirror the dotfiles layout: ~/.pi/agent/settings.json -> ../../dotfiles/.../settings.json
       const nominalDir = join(root, "pi/agent");
@@ -127,7 +127,7 @@ describe("Pi adapter registration reconcile", () => {
   });
 
   test("--check reports a stale entry without mutating", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-pi-reconcile-check-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-pi-reconcile-check-"));
     try {
       const settingsPath = join(root, "settings.json");
       const original = writeSettings(settingsPath, ["/dead/old-clone/adapters/pi"]);
@@ -145,7 +145,7 @@ describe("Pi adapter registration reconcile", () => {
   });
 
   test("refuses to rewrite when packages is not an array", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-pi-reconcile-badtype-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-pi-reconcile-badtype-"));
     try {
       const settingsPath = join(root, "settings.json");
       const original = JSON.stringify({ packages: "npm:foo", theme: "dark" }, null, 2) + "\n";
@@ -163,7 +163,7 @@ describe("Pi adapter registration reconcile", () => {
   });
 
   test("exits cleanly when no Pi settings file exists", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-pi-reconcile-missing-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-pi-reconcile-missing-"));
     try {
       const result = await runReconcile(join(root, "settings.json"));
       expect(result.exitCode).toBe(0);

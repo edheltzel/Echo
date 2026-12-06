@@ -1,9 +1,9 @@
 {
-  "name": "@echo/grok-adapter",
+  "name": "@ecko/grok-adapter",
   "version": "0.1.0",
-  "description": "Grok Build lifecycle-hook adapter for Echo",
+  "description": "Grok Build lifecycle-hook adapter for Ecko",
   "type": "module",
   "dependencies": {
-    "@echo/shared": "workspace:*"
+    "@ecko/shared": "workspace:*"
   }
 }

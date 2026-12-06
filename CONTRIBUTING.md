@@ -1,6 +1,6 @@
 # Contributing
 
-`echo` is a host-neutral localhost TTS daemon plus optional out-of-process adapters.
+`ecko` is a host-neutral localhost TTS daemon plus optional out-of-process adapters.
 A good change makes that boundary clearer, safer, or easier to install and verify.
 
 ## Assumptions
@@ -13,7 +13,7 @@ your change, say so in the PR rather than silently widening scope.
   [site workflow](docs/development.md#public-website).
 - You have read [`AGENTS.md`](AGENTS.md). It is the binding work contract; this file
   is the human/PR surface of the same rules.
-- PRs target `dev`. `master` moves only through a promotion PR that Ed merges.
+- `master` moves only through a PR that Ed merges. Never push it directly.
 - The [pull request checks](#pull-requests) must pass before a PR is ready.
 - Tests never touch the installed daemon on `:3246`. Isolated ports only.
 - One concern per PR. Release metadata (`package.json` version, generated
@@ -24,9 +24,8 @@ your change, say so in the PR rather than silently widening scope.
 ## Before you start
 
 ```bash
-git checkout dev
-bun install                 # required: adapters resolve @echo/shared through workspace links
-cli/echo doctor             # or: bash scripts/install.sh --check
+bun install                 # required: adapters resolve @ecko/shared through workspace links
+cli/ecko doctor             # or: bash scripts/install.sh --check
 ```
 
 For runtime work, `bun install` is not optional. Skip it and a registered adapter fails to load.
@@ -53,7 +52,7 @@ subject. One concern per commit when the history will be reviewed as-is.
 
 ## Pull requests
 
-1. Branch from current `dev`.
+1. Branch from the current integration branch.
 2. One concern. Link the issue.
 3. Add or update tests when behavior changes. A new observable contract needs a test
    that would fail if the contract were broken.
@@ -64,7 +63,7 @@ subject. One concern per commit when the history will be reviewed as-is.
    [verify.yml](.github/workflows/verify.yml) and [site.yml](.github/workflows/site.yml).
 
 Local equivalent: [`docs/development.md`](docs/development.md). Spoken test lines begin
-`Echo Test engaged. Beep, boop, bop.` so anything audible is unmistakably a test.
+`Ecko Test engaged. Beep, boop, bop.` so anything audible is unmistakably a test.
 
 GitHub requires the `verify` check on PRs into `dev` and `master`. The branch must
 be up to date with the base, and admins cannot bypass a red, pending, or stale
@@ -72,12 +71,12 @@ check. Direct pushes are still possible; do not use them.
 
 ## Branching and releases
 
-Work on `dev`. Open PRs into `dev`. Never push directly to `master`. Ed owns merges.
+Never push directly to `master`. Open a PR. Ed owns merges.
 
-Release flow - version bump, generated changelog, `dev` to `master` promotion
+Release flow - version bump, generated changelog, promotion into `master`
 (merge commit, never squash), tag `vX.Y.Z`, GitHub release - lives in
 [`AGENTS.md`](AGENTS.md) under *Release & versioning*. Read it before preparing a
-release. After a squash promotion, restore `master` as an ancestor of `dev` immediately.
+release. After a squash promotion, restore the source branch as an ancestor of `master` immediately.
 
 ## Issue filing
 
@@ -102,12 +101,12 @@ localhost, and unrelated coding-agent features.
 ## Adding a host adapter
 
 The extension surface is [`shared/extension.ts`](shared/extension.ts): types, the harness
-catalog, and the feature register hooks (`registerEchoMute`, `registerEchoVoice`).
+catalog, and the feature register hooks (`registerEckoMute`, `registerEckoVoice`).
 Step-by-step: [How to add a harness](docs/adapters.md#how-to-add-a-harness) and
 [How to add a feature](docs/adapters.md#how-to-add-a-feature).
 
 1. Create `adapters/<host>/` as a workspace package: its own `package.json` declaring
-   `@echo/shared`, listed in the root `workspaces` array. Relative imports stay inside
+   `@ecko/shared`, listed in the root `workspaces` array. Relative imports stay inside
    the package. The daemon's config is read over HTTP, never off disk. Contract:
    [`docs/adapters.md`](docs/adapters.md).
 2. Translate host lifecycle events into `/notify` payloads.
@@ -119,7 +118,7 @@ Step-by-step: [How to add a harness](docs/adapters.md#how-to-add-a-harness) and
    never append-only. `tests/shared/extension.test.ts` fails if the catalog, workspaces,
    installer, or CLI drift. Contract: [`docs/adapters.md`](docs/adapters.md) (#77).
 6. Add tests and a docs section in [`docs/adapters.md`](docs/adapters.md).
-7. Reuse feature register hooks instead of a second factory. Mute stays `cli/echo mute`.
+7. Reuse feature register hooks instead of a second factory. Mute stays `cli/ecko mute`.
 
 Copy `adapters/pi/` as the first non-Claude-Code reference, then `adapters/omp/` for
 the extension-symlink pattern. Claude Code is the thin-plugin reference.

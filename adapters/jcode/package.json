@@ -1,9 +1,9 @@
 {
-  "name": "@echo/jcode-adapter",
+  "name": "@ecko/jcode-adapter",
   "version": "0.1.0",
-  "description": "Jcode lifecycle-hook adapter for Echo",
+  "description": "Jcode lifecycle-hook adapter for Ecko",
   "type": "module",
   "dependencies": {
-    "@echo/shared": "workspace:*"
+    "@ecko/shared": "workspace:*"
   }
 }

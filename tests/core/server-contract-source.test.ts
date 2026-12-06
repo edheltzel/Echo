@@ -7,13 +7,13 @@ describe("core server route contract source", () => {
   test("the listen port is resolved through the import-pure env resolver", () => {
     // Core-wide enforcement of the no-process.env-writes rule lives in
     // architecture-invariants.test.ts (static) and import-purity.test.ts
-    // (runtime); this only pins the server's own reads to resolveEchoEnv.
-    expect(server).toContain('resolveEchoEnv("PORT")');
+    // (runtime); this only pins the server's own reads to resolveEckoEnv.
+    expect(server).toContain('resolveEckoEnv("PORT")');
     expect(server).not.toContain("process.env.PORT");
   });
 
-  test("keeps neutral default title in core, read from canonical ECHO_* with legacy fallback", () => {
-    expect(server).toContain('DEFAULT_NOTIFICATION_TITLE = resolveEchoEnv("ECHO_DEFAULT_TITLE") ?? "Voice Notification"');
+  test("keeps neutral default title in core, read from canonical ECKO_* with legacy fallback", () => {
+    expect(server).toContain('DEFAULT_NOTIFICATION_TITLE = resolveEckoEnv("ECKO_DEFAULT_TITLE") ?? "Voice Notification"');
     expect(server).not.toContain("PAI Notification");
   });
 
@@ -57,8 +57,8 @@ describe("core server route contract source", () => {
 
   // --- issue #25: edge-tts fallback tuning (retry + attribution + env knobs) ---
 
-  test("edge-tts synth timeout is env-configurable (ECHO_EDGETTS_TIMEOUT_MS, default 15000)", () => {
-    expect(server).toContain('parseBoundedInt(resolveEchoEnv("ECHO_EDGETTS_TIMEOUT_MS"), 15000, 1)');
+  test("edge-tts synth timeout is env-configurable (ECKO_EDGETTS_TIMEOUT_MS, default 15000)", () => {
+    expect(server).toContain('parseBoundedInt(resolveEckoEnv("ECKO_EDGETTS_TIMEOUT_MS"), 15000, 1)');
   });
 
   test("edge-tts retries transient synthesis failures before recording a provider failure", () => {
@@ -85,16 +85,16 @@ describe("core server route contract source", () => {
 
   test("numeric env overrides are bounded - a bad value cannot mask an outage", () => {
     // timeout/backoff floor 1 (0ms timeout = instant fail), retries floor 0.
-    expect(server).toContain('parseBoundedInt(resolveEchoEnv("ECHO_EDGETTS_TIMEOUT_MS"), 15000, 1)');
-    expect(server).toContain('parseBoundedInt(resolveEchoEnv("ECHO_EDGETTS_SYNTH_RETRIES"), 1, 0)');
-    expect(server).toContain('parseBoundedInt(resolveEchoEnv("ECHO_EDGETTS_SYNTH_BACKOFF_MS"), 250, 1)');
+    expect(server).toContain('parseBoundedInt(resolveEckoEnv("ECKO_EDGETTS_TIMEOUT_MS"), 15000, 1)');
+    expect(server).toContain('parseBoundedInt(resolveEckoEnv("ECKO_EDGETTS_SYNTH_RETRIES"), 1, 0)');
+    expect(server).toContain('parseBoundedInt(resolveEckoEnv("ECKO_EDGETTS_SYNTH_BACKOFF_MS"), 250, 1)');
     // Raw parseInt on these would let NaN/0/negative through.
-    expect(server).not.toContain('parseInt(resolveEchoEnv("ECHO_EDGETTS_TIMEOUT_MS")');
+    expect(server).not.toContain('parseInt(resolveEckoEnv("ECKO_EDGETTS_TIMEOUT_MS")');
     // PORT comes from a user-editable config file: floor 0 keeps the tests'
     // ephemeral-bind mode working, the 65535 ceiling keeps a typo from throwing
     // inside Bun.serve and crash-looping the daemon.
-    expect(server).toContain('parseBoundedInt(resolveEchoEnv("PORT"), 3246, 0, 65535)');
-    expect(server).not.toContain('parseInt(resolveEchoEnv("PORT")');
+    expect(server).toContain('parseBoundedInt(resolveEckoEnv("PORT"), 3246, 0, 65535)');
+    expect(server).not.toContain('parseInt(resolveEckoEnv("PORT")');
   });
 
   test("retired legacy aliases are absent from core source", () => {

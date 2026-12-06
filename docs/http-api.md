@@ -12,7 +12,7 @@ in the request flow, [`../SECURITY.md`](../SECURITY.md) for the trust boundary, 
 every local caller that does not set that header shares one bucket. Carve-outs:
 
 - `GET /health` from a loopback peer is not limited. It is a read-only diagnostic
-  (`cli/echo status`, `doctor`, `mute status`, `mode status`, install, converse)
+  (`cli/ecko status`, `doctor`, `mute status`, `mode status`, install, converse)
   and must not spend the notification budget. All other `GET /health` requests have
   their own bucket at the same 10/60s, so they still cannot spend `/notify`. The
   exemption uses the socket address, not `X-Forwarded-For`. `GET /health` runs
@@ -66,15 +66,15 @@ Primary host-neutral endpoint. Body (every field optional):
 
 | Field | Default | Notes |
 | --- | --- | --- |
-| `title` | `Voice Notification` (`ECHO_DEFAULT_TITLE`) | macOS notification title |
+| `title` | `Voice Notification` (`ECKO_DEFAULT_TITLE`) | macOS notification title |
 | `message` | `"Task completed"` | The spoken/displayed text |
 | `voice_enabled` | `true` | `false` = silent (notification only, no TTS, **no resolution-log event**) |
 | `voice_id` | - (identity voice) | Short persona **name key** (e.g. `"themis"`), not a raw provider voice id - resolution order and traps in [`voices.md`](voices.md). `voice_name` is accepted as an alias; `voice_id` wins when both are present |
 | `voice_settings` | - | Pass-through override, see below |
 | `session_id`, `source` | - | Echoed into the daemon log for correlation |
-| `speak_mode` | - (today's density) | Optional notify density borrowed from VoiceLayer's speak names, not a fifth TTS taxonomy. `announce` (short ping, speed ×1.10), `brief` (longer explanation, ×0.90), `consult` (checkpoint/question, ×1.05), `think` (banner only, no TTS). Omitted keeps the resolved persona speed. Invalid is `400`. Adapters fill a mode when they shape a notify; they never infer `think` (silence is already `voice_enabled: false`). Converse stays out of this field. Needs-input announcements also use ordinary `/notify`; supported hosts and behavior: [`what-echo-does.md`](what-echo-does.md#when-an-agent-needs-you). |
-| `slot` | `generic` | Which notification sound this line earns when Echo plays sounds instead of speech: `request` (an agent needs a response, approval, or attention), `done` (an agent finished its turn), or `generic` (everything else). Adapters set it; omitted means `generic`. Invalid is `400`. In speech mode it changes nothing. See [`POST /mode`](#post-mode) |
-| `visual_delivery` | - | Only the exact value `"native"` is recognized. An adapter sets it after Herdr's `notification.show` replies `shown: true`, or after an OSC write when terminal notifications are opted in (`ECHO_TERMINAL_NOTIFICATIONS`); the daemon then skips its own macOS banner for that request. Any other value, or omitting the field, keeps the legacy banner - raw HTTP callers are unaffected |
+| `speak_mode` | - (today's density) | Optional notify density borrowed from VoiceLayer's speak names, not a fifth TTS taxonomy. `announce` (short ping, speed ×1.10), `brief` (longer explanation, ×0.90), `consult` (checkpoint/question, ×1.05), `think` (banner only, no TTS). Omitted keeps the resolved persona speed. Invalid is `400`. Adapters fill a mode when they shape a notify; they never infer `think` (silence is already `voice_enabled: false`). Converse stays out of this field. Needs-input announcements also use ordinary `/notify`; supported hosts and behavior: [`what-ecko-does.md`](what-ecko-does.md#when-an-agent-needs-you). |
+| `slot` | `generic` | Which notification sound this line earns when Ecko plays sounds instead of speech: `request` (an agent needs a response, approval, or attention), `done` (an agent finished its turn), or `generic` (everything else). Adapters set it; omitted means `generic`. Invalid is `400`. In speech mode it changes nothing. See [`POST /mode`](#post-mode) |
+| `visual_delivery` | - | Only the exact value `"native"` is recognized. An adapter sets it after Herdr's `notification.show` replies `shown: true`, or after an OSC write when terminal notifications are opted in (`ECKO_TERMINAL_NOTIFICATIONS`); the daemon then skips its own macOS banner for that request. Any other value, or omitting the field, keeps the legacy banner - raw HTTP callers are unaffected |
 | `capture_reservation` | - | Optional converse-only reservation: client-known `reservation_id`, positive `owner_pid`, and positive `lease_ms` (at most 300000, five minutes - a completed reservation holds every later voice line, so the daemon rejects a lease that could silence it indefinitely). It opts this request into exact completion tracking and holds the play queue for the capture owner after playback completes. Ordinary callers should omit it |
 
 ### Native terminal visual delivery
@@ -85,7 +85,7 @@ host adapters attempt visual delivery before they POST to `/notify`, in this ord
 1. Herdr's `notification.show` route, when the adapter has a documented Herdr session or
    socket context and Herdr returns `shown: true`.
 2. The adapter's explicitly owned controlling TTY, using the terminal protocol selected from
-   its environment. Only when `ECHO_TERMINAL_NOTIFICATIONS` is true in config.json (default
+   its environment. Only when `ECKO_TERMINAL_NOTIFICATIONS` is true in config.json (default
    false); otherwise no bytes are written (`reason: "terminal-notifications-off"`).
 3. The normal `/notify` request without `visual_delivery: "native"`; the daemon then uses its
    macOS `osascript` notification as the final visual fallback.
@@ -94,7 +94,7 @@ Herdr is one socket call: method `notification.show`, params `{title, body, soun
 
 `tryHerdr` (`shared/terminal-notify.ts`) maps that result as follows. `shown: true` is native success (`route: "herdr"`) and stops the chain. Any other result is `unavailable`, with `reason` set to Herdr's reason string, or `"not-shown"` when the reason is missing. A socket or parse error is `failed` with the error message. No Herdr session or socket context never calls Herdr (`reason: "no-herdr-context"`). Unavailable and failed both continue to the terminal route. An opted-in terminal `shown` replaces the Herdr result. A terminal `failed` is returned alone (the Herdr reason is dropped). If the terminal route is also unavailable, the reason is `"<herdr reason>; <terminal reason>"` and the daemon still shows the AppleScript banner.
 
-Click-to-focus is not available on this route. `notification.show` cannot name a target, and Echo does not focus panes itself. Herdr's `keys.open_notification_target` only focuses a target Herdr already attached; Echo cannot set it.
+Click-to-focus is not available on this route. `notification.show` cannot name a target, and Ecko does not focus panes itself. Herdr's `keys.open_notification_target` only focuses a target Herdr already attached; Ecko cannot set it.
 
 The native marker is an exact success contract. It is added after Herdr reports
 `status: "shown"`, or after an opted-in terminal write; the daemon then suppresses its
@@ -114,12 +114,12 @@ Supported terminal protocols and limits:
 | WezTerm | OSC 777 | Requires `TERM_PROGRAM_VERSION` as well as WezTerm identity. |
 | Kitty | OSC 99 | Recognized route; with terminal notifications on, a successful write counts as `shown`, with no capability-query negotiation (verified live against Kitty 0.48.1). |
 | iTerm2 | OSC 9 | Uses iTerm2 identity or `ITERM_SESSION_ID`; delivery is terminal-native but less structured than OSC 777/99. |
-| Alacritty | Unsupported | Echo deliberately refuses the route, even if another environment variable looks supported. |
+| Alacritty | Unsupported | Ecko deliberately refuses the route, even if another environment variable looks supported. |
 
-Echo never writes escape sequences to arbitrary `stdout` or `stderr`: adapters must provide an
+Ecko never writes escape sequences to arbitrary `stdout` or `stderr`: adapters must provide an
 explicit TTY writer, and a controlling TTY is opened only when it is actually a TTY. This keeps
 hook protocols and piped/headless/SSH sessions free of terminal control bytes. When running
-inside tmux, Echo reads `allow-passthrough` and sends the tmux DCS envelope only for `on` or
+inside tmux, Ecko reads `allow-passthrough` and sends the tmux DCS envelope only for `on` or
 `all`; it never changes the tmux setting. Verify it without changing state with:
 
 ```bash
@@ -130,13 +130,13 @@ SSH or headless runs normally have no safe local TTY and therefore use the fallb
 delivery never focuses a pane or terminal: Kitty uses `a=-focus`, and the other protocols do
 not send focus actions. To inspect an adapter-level result, inspect its `NotifyResult.visual`
 value; it reports `shown` for a confirmed Herdr delivery or an opted-in terminal
-write, plus `route` (`herdr` or `terminal`) and, for terminal delivery, the terminal name. The daemon's `/health`, `~/Library/Logs/echo.log`, and the audio lifecycle and
+write, plus `route` (`herdr` or `terminal`) and, for terminal delivery, the terminal name. The daemon's `/health`, `~/Library/Logs/ecko.log`, and the audio lifecycle and
 voice-resolution logs remain the authoritative service diagnostics.
 
 A macOS notification from **Script Editor** is the daemon's banner. Each notification
 shows once: the daemon banner by default, Herdr when it confirms `shown: true`, or the
-terminal when `ECHO_TERMINAL_NOTIFICATIONS` is on. If Herdr's UI then fails to render the
-toast, that is a host-display boundary, not duplicate Echo delivery.
+terminal when `ECKO_TERMINAL_NOTIFICATIONS` is on. If Herdr's UI then fails to render the
+toast, that is a host-display boundary, not duplicate Ecko delivery.
 For focused WezTerm diagnostics, `notification_handling="AlwaysShow"` can be supplied as a
 temporary command-line override. Do not change the user's global WezTerm configuration merely
 to make an acceptance screenshot pass.
@@ -192,20 +192,20 @@ never interrupted. A `voice_enabled: false` request is banner-only: it never ent
 queue and can never delay or supersede a queued voice line. Queued voice lines coalesce
 newest-per-session (an older *queued* line from the same `session_id` is replaced and
 recorded `superseded` - its banner already showed) and age out (`dropped-stale`) past
-`ECHO_PLAY_QUEUE_AGE_CAP_MS`; a hung player is bounded by the queue's watchdog
-(`ECHO_PLAY_QUEUE_PLAYER_TIMEOUT_MS`). Knobs in [`configuration.md`](configuration.md).
+`ECKO_PLAY_QUEUE_AGE_CAP_MS`; a hung player is bounded by the queue's watchdog
+(`ECKO_PLAY_QUEUE_PLAYER_TIMEOUT_MS`). Knobs in [`configuration.md`](configuration.md).
 
 *Compatibility note (pre-Phase-2 callers):* the response stays 2xx, so `response.ok`
 remains `true` and callers that treat any 2xx as success - including the shipped adapters,
 which only log the status - are unaffected. The semantics shift from "delivered" to
 "accepted": a `202` no longer means the line was spoken. True playback outcome now lives in
-the audio-lifecycle log (`~/.agents/Echo/audio-lifecycle.jsonl`), where each request's row
+the audio-lifecycle log (`~/.agents/Ecko/audio-lifecycle.jsonl`), where each request's row
 records a `disposition` - `played` (reached the player; carries the measured play window
 unless muted), `played-sound` (the line's notification sound played instead of speech; see
 [`POST /mode`](#post-mode)), `superseded`, `dropped-stale` (waited past the age cap at dequeue, or
 evicted by the depth cap at enqueue - `disposition_reason` says which), or
 `held-for-capture` (skipped at speak time because an external mic capture was live - see
-`ECHO_CAPTURE_STATE_PATH` in [`configuration.md`](configuration.md); the banner still
+`ECKO_CAPTURE_STATE_PATH` in [`configuration.md`](configuration.md); the banner still
 showed). Voice-disabled lines are not logged (the lifecycle log records spoken lines only).
 
 ## `POST /notify/personality`
@@ -220,7 +220,7 @@ session (one queue, one key).
 
 `GET /` (and `/dashboard`) serves the local control page; `GET /dashboard/config` returns a
 read-only view of `config.json` with secret-looking keys redacted. `.env` is never read. Both
-answer loopback peers whose `Host` is `localhost:3246` or `127.0.0.1:3246` only (`403` otherwise, which blocks DNS rebinding). Open the page with `cli/echo dashboard`.
+answer loopback peers whose `Host` is `localhost:3246` or `127.0.0.1:3246` only (`403` otherwise, which blocks DNS rebinding). Open the page with `cli/ecko dashboard`.
 
 `POST /mute`, `/mode`, `/banner`, `/feedback`, and `/replay` reject a browser request whose `Origin` (or, without one,
 `Referer`) is not `http://localhost:3246` or `http://127.0.0.1:3246` with `403`. Requests with
@@ -231,7 +231,7 @@ neither header (CLI, curl, host adapters) are unchanged. This is a guard, not au
 Runtime mute (#83, FM-446). Scopes:
 
 - `tts` — speech only. Notifications are accepted, logged, and voice-resolved; speech is suppressed across every provider, including macOS `say`. A line with a sound slot plays its notification sound instead; converse questions and replays stay silent.
-- `mic` — capture / converse / `echo_ask` booking only. TTS may still speak. The daemon does not open the microphone; this scope refuses the capture-reservation paths Echo already owns.
+- `mic` — capture / converse / `ecko_ask` booking only. TTS may still speak. The daemon does not open the microphone; this scope refuses the capture-reservation paths Ecko already owns.
 - `all` — both. This is today's mute, and the default when `scope` is omitted.
 
 Muted TTS lines are not held for later replay: they flow through the play queue as usual and are suppressed at speak time; the `/notify` contract is unchanged. Under `tts`, a line with a slot plays its notification sound instead of speaking (see [`POST /mode`](#post-mode)); `all` stays fully silent, and converse questions stay silent under either. The resolution drop-off log tags suppressed events `"muted": true`. `mute.muted` in the response and in `/health` remains the speaker flag (`true` for `tts` and `all`). A mic-only mute reports `muted: false` with `"scope": "mic"`.
@@ -259,13 +259,13 @@ An explicit JSON body sets state; an **empty body toggles `all`** (a one-keystro
   when set. An explicit `{"muted": false}` clears both.
 
 State persists across daemon restarts, deadline included, in a user-owned state file - its
-location and the `ECHO_MUTE_STATE_PATH` override are in [`configuration.md`](configuration.md).
+location and the `ECKO_MUTE_STATE_PATH` override are in [`configuration.md`](configuration.md).
 A missing or corrupt state file means unmuted - never a crash.
 
 Day-to-day mute usage - the `scripts/mute.sh` wrapper - lives in
 [`operations.md`](operations.md#mute); snooze and the dashboard in
 [`mute-dashboard.md`](mute-dashboard.md). This is runtime mute. It does not unload LaunchAgent
-`com.echo`. That is `bash scripts/stop.sh`
+`com.ecko`. That is `bash scripts/stop.sh`
 ([Mute vs daemon disable](operations.md#mute-vs-daemon-disable)).
 
 ### Hotkey bindings
@@ -308,7 +308,7 @@ response `{"enabled": …}`, `400` for anything else. When on, speech mode plays
 notification's slot sound and then speaks it. It changes nothing in `sounds` (the sound is
 already the whole notification) or `silent` mode, and never adds a sound to replays or
 converse questions. Default off. `feedback.enabled` in `GET /health`; persisted in
-`feedback.json` beside the mute state (`ECHO_FEEDBACK_STATE_PATH` overrides it).
+`feedback.json` beside the mute state (`ECKO_FEEDBACK_STATE_PATH` overrides it).
 
 ## `POST /banner`
 
@@ -318,7 +318,7 @@ logged and still speak or play their sound by the output mode; only the daemon's
 banner is skipped, and `GET /health` `visual.outcome` reads `disabled`. Terminal toasts
 that an adapter shows before posting are not affected. The current value is
 `banner.enabled` in `GET /health`. It persists in `banner.json` beside the mute state
-(`ECHO_BANNER_STATE_PATH` overrides it); a missing or malformed file means on. Same-origin
+(`ECKO_BANNER_STATE_PATH` overrides it); a missing or malformed file means on. Same-origin
 write guard and its own rate-limit bucket, like `/mode`.
 
 ```bash
@@ -344,17 +344,17 @@ lines already waiting, and lines the queue coalesces or ages out never sound. Ru
 - Converse questions (`capture_reservation`) and `/replay` ignore the mode and keep the speech path, including its mute.
 - A line that played as a sound, or was silenced by `silent`, is not added to the replay ring.
 
-Sounds per slot: Echo's bundled files under `core/sounds/`, overridden per slot by
-`ECHO_SOUND_REQUEST`, `ECHO_SOUND_DONE`, and `ECHO_SOUND_GENERIC` in `config.json`. A file
+Sounds per slot: Ecko's bundled files under `core/sounds/`, overridden per slot by
+`ECKO_SOUND_REQUEST`, `ECKO_SOUND_DONE`, and `ECKO_SOUND_GENERIC` in `config.json`. A file
 that is missing or fails to play falls back to a macOS system sound (`Glass`, `Hero`,
 `Pop`). The audio-lifecycle log records these plays as disposition `played-sound`.
 
 The mode persists across daemon restarts in a state file beside the mute state
-(`ECHO_MODE_STATE_PATH` overrides it). A missing or malformed file means `speech`.
+(`ECKO_MODE_STATE_PATH` overrides it). A missing or malformed file means `speech`.
 
 ```bash
 curl -fsS -X POST http://localhost:3246/mode -H 'Content-Type: application/json' -d '{"mode": "sounds"}'
-cli/echo mode sounds   # same, from the terminal
+cli/ecko mode sounds   # same, from the terminal
 ```
 
 For host commands, see [Sounds-only mode](operations.md#sounds-only-mode).
@@ -380,8 +380,8 @@ is nothing later to replay. Same product truth as `/mute`: muted lines are not h
 curl -fsS -X POST http://localhost:3246/replay
 curl -fsS -X POST http://localhost:3246/replay -H 'Content-Type: application/json' \
   -d '{"n": 3}'
-cli/echo replay      # last line
-cli/echo replay 3    # last three, oldest first
+cli/ecko replay      # last line
+cli/ecko replay 3    # last three, oldest first
 ```
 
 ## `GET /health`
@@ -405,17 +405,17 @@ reading; `state` is `idle` unless an external mic capture is live), the last-N s
 audit below.
 
 Playback is also published to a cross-process signal file (default
-`~/.local/state/echo/playback-state.json`, override `ECHO_PLAYBACK_STATE_PATH`; an empty string
+`~/.local/state/ecko/playback-state.json`, override `ECKO_PLAYBACK_STATE_PATH`; an empty string
 disables writes): `{ "state": "idle" | "speaking", "queue_depth": <n>, "pid": <daemon pid>,
 "updated_at": "<ISO>" }`. `queue_depth` matches `play_queue.depth`. Readers treat a missing or
 malformed file, or a dead `pid`, as idle. See [`configuration.md`](configuration.md).
 
 `config: {path, present, valid, ignored_keys, retired_keys, errors}` reports what
-`~/.config/echo/config.json` contributed at startup: where it was resolved from, whether it
+`~/.config/ecko/config.json` contributed at startup: where it was resolved from, whether it
 existed, and - because a key that fails validation is dropped on its own rather than
 discarding the file - exactly which keys were ignored and why. `valid: false` with a
 non-empty `ignored_keys` is the machine-readable form of "your config partly applied", so a
-typo is discoverable without reading `~/Library/Logs/echo.log`. `retired_keys` lists
+typo is discoverable without reading `~/Library/Logs/ecko.log`. `retired_keys` lists
 retired properties separately from `ignored_keys` and `errors`; `valid` is true when
 `errors` is empty. Retirement and cleanup behavior:
 [`Invalid keys`](configuration.md#invalid-keys).
@@ -466,7 +466,7 @@ default (see [`voices.md`](voices.md)). Callers must fail closed: an unreachable
 an unexpected body means "no known personas", never "assume it resolves".
 
 Adapters resolve this URL through `shared/daemon-endpoints.ts` rather than hard-coding a
-port, so pointing a host at a second instance is one config.json property (`ECHO_DAEMON_URL`) -
+port, so pointing a host at a second instance is one config.json property (`ECKO_DAEMON_URL`) -
 see [`configuration.md`](configuration.md).
 
 ## Unsupported paths

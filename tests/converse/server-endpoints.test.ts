@@ -18,7 +18,7 @@ let handles: ConverseServerHandle[] = [];
 const CAPTURE_PATH = "/scratch/recording-state.json";
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), "echo-converse-server-"));
+  scratch = mkdtempSync(join(tmpdir(), "ecko-converse-server-"));
   lockPath = join(scratch, "booking.lock");
 });
 
@@ -126,7 +126,7 @@ describe("GET /health", () => {
     const body = await (await fetch(`${base}/health`)).json();
 
     expect(body.status).toBe("healthy");
-    expect(body.capability).toBe("echo-converse");
+    expect(body.capability).toBe("ecko-converse");
     expect(body.booking.held).toBe(false);
     expect(body.core.base_url).toBe("http://core.test");
     expect(body.capture.owner).toBe("caller");
@@ -452,7 +452,7 @@ describe("POST /turn", () => {
     expect(existsSync(lockPath)).toBe(false);
   });
 
-  test("refuses while core microphone is muted, so echo_ask does not open the mic", async () => {
+  test("refuses while core microphone is muted, so ecko_ask does not open the mic", async () => {
     const { base } = startServer(fakeCore({
       health: coreHealth({ mute: { muted: false, muted_until: null, scope: "mic" } }),
     }));

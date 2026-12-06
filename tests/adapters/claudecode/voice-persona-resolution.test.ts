@@ -343,7 +343,7 @@ describe("fetchKnownAgentKeys - persona keys come from the daemon, not its confi
   afterEach(() => {
     globalThis.fetch = originalFetch;
     clearAgentKeysCache();
-    delete process.env.ECHO_DAEMON_URL;
+    delete process.env.ECKO_DAEMON_URL;
   });
 
   test("reads GET /voices and never touches core/voices.json", async () => {
@@ -357,8 +357,8 @@ describe("fetchKnownAgentKeys - persona keys come from the daemon, not its confi
     expect(requestedUrls.some((u) => u.includes("voices.json"))).toBe(false);
   });
 
-  test("honors ECHO_DAEMON_URL so a second instance is reachable", async () => {
-    process.env.ECHO_DAEMON_URL = "http://localhost:8899";
+  test("honors ECKO_DAEMON_URL so a second instance is reachable", async () => {
+    process.env.ECKO_DAEMON_URL = "http://localhost:8899";
     stubDaemon(() => Response.json({ agents: ["themis"] }));
 
     await fetchKnownAgentKeys();

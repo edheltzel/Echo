@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Idempotently re-applies echo's Claude Code settings.json hook registrations.
+// Idempotently re-applies ecko's Claude Code settings.json hook registrations.
 // Safe to run repeatedly. Backs up settings.json before mutating.
 
 import { chmodSync, copyFileSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";

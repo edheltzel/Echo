@@ -7,7 +7,7 @@
 // the end-to-end wiring: ALS capture → event write → session/request threading.
 //
 // Mirrors resolution-log.test.ts: PORT=0 for an ephemeral port, spawn stubbed so
-// nothing shells out, ECHO_AUDIO_LIFECYCLE_LOG set before the first /notify (the
+// nothing shells out, ECKO_AUDIO_LIFECYCLE_LOG set before the first /notify (the
 // daemon resolves the path at write time). afinfo (Bun.spawnSync) is not stubbed
 // and runs against the empty stub temp file → clip_duration_s null, which is the
 // documented best-effort degrade.
@@ -42,10 +42,10 @@ mock.module("node:child_process", () => ({
 
 const TMP = mkdtempSync(join(tmpdir(), "audio-lifecycle-srv-"));
 const LOG = join(TMP, "audio-lifecycle.jsonl");
-process.env.ECHO_AUDIO_LIFECYCLE_LOG = LOG;
-process.env.ECHO_RESOLUTION_LOG ??= join(TMP, "resolution.jsonl");
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
-process.env.ECHO_MUTE_STATE_PATH ??= join(TMP, "mute.json");
+process.env.ECKO_AUDIO_LIFECYCLE_LOG = LOG;
+process.env.ECKO_RESOLUTION_LOG ??= join(TMP, "resolution.jsonl");
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_MUTE_STATE_PATH ??= join(TMP, "mute.json");
 
 const { server, voicesConfig, drainNotifications } = await import("../../core/server.ts");
 const PORT = (server as any).port;
@@ -111,9 +111,9 @@ describe("audio-lifecycle event per /notify", () => {
 
   test("muted /notify records a row with no playback and muted flag", async () => {
     if (existsSync(LOG)) rmSync(LOG);
-    process.env.ECHO_MUTE_STATE_PATH = join(TMP, "mute-on.json");
+    process.env.ECKO_MUTE_STATE_PATH = join(TMP, "mute-on.json");
     const { writeFileSync } = await import("node:fs");
-    writeFileSync(process.env.ECHO_MUTE_STATE_PATH, JSON.stringify({ muted: true, muted_until: null }));
+    writeFileSync(process.env.ECKO_MUTE_STATE_PATH, JSON.stringify({ muted: true, muted_until: null }));
 
     const res = await fetch(`http://localhost:${PORT}/notify`, {
       method: "POST",
@@ -131,6 +131,6 @@ describe("audio-lifecycle event per /notify", () => {
     expect(ev.play_time_ms).toBe(null);   // no playback happened
     expect(ev.exit_reason).toBe(null);
 
-    process.env.ECHO_MUTE_STATE_PATH = join(TMP, "mute.json");
+    process.env.ECKO_MUTE_STATE_PATH = join(TMP, "mute.json");
   });
 });

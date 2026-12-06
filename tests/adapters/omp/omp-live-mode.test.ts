@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { stubFetch } from "../../fetch-stub.ts";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
-import echoVoiceOmpAdapter from "../../../adapters/omp/index.ts";
+import eckoVoiceOmpAdapter from "../../../adapters/omp/index.ts";
 import type { OmpVoiceConfig } from "../../../adapters/omp/config.ts";
-import { ECHO_ASK_TOOL_NAME } from "../../../converse/host-tool.ts";
+import { ECKO_ASK_TOOL_NAME } from "../../../converse/host-tool.ts";
 
 type Handler = (event: unknown, ctx: unknown) => Promise<void> | void;
 
@@ -75,7 +75,7 @@ describe("omp live mode suppression", () => {
     const requests = captureRequests();
 
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, config);
+    eckoVoiceOmpAdapter(api, config);
     const liveSession = context("session-live");
     const normalSession = context("session-normal");
 
@@ -104,7 +104,7 @@ describe("omp live mode suppression", () => {
     // Releasing only on role "user" would keep those turns silent indefinitely.
     const requests = captureRequests();
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, config);
+    eckoVoiceOmpAdapter(api, config);
     const session = context("session-live");
 
     await handlers.get("message_start")?.(liveDelegation, session);
@@ -125,7 +125,7 @@ describe("omp live mode suppression", () => {
     // next turn, so releasing on it would cancel suppression before it ever applied.
     const requests = captureRequests();
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, config);
+    eckoVoiceOmpAdapter(api, config);
     const session = context("session-live");
 
     await handlers.get("message_start")?.(liveDelegation, session);
@@ -138,7 +138,7 @@ describe("omp live mode suppression", () => {
   test("suppression is capped, so a session that never sees another turn recovers", async () => {
     const requests = captureRequests();
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, config);
+    eckoVoiceOmpAdapter(api, config);
     const session = context("session-live");
 
     setSystemTime(new Date("2026-08-24T12:00:00Z"));
@@ -151,7 +151,7 @@ describe("omp live mode suppression", () => {
     await handlers.get("message_end")?.(completion("live-2", "Still live."), session);
     expect(requests).toEqual([]);
 
-    // Past the cap with no releasing turn in sight: Echo speaks again rather than staying
+    // Past the cap with no releasing turn in sight: Ecko speaks again rather than staying
     // silent forever.
     setSystemTime(new Date("2026-08-24T12:11:00Z"));
     await handlers.get("message_end")?.(completion("live-3", "Recovered after the cap."), session);
@@ -163,7 +163,7 @@ describe("omp live mode suppression", () => {
     // live mode reads a stale flag and strips the 🗣️ contract from the first turn after live
     // ends - the turn that most needs to be spoken.
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, config);
+    eckoVoiceOmpAdapter(api, config);
     const session = context("session-live");
 
     await handlers.get("message_start")?.(liveDelegation, session);
@@ -178,7 +178,7 @@ describe("omp live mode suppression", () => {
   test("session shutdown forgets the mark so a reused session id is not born silent", async () => {
     const requests = captureRequests();
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, config);
+    eckoVoiceOmpAdapter(api, config);
     const session = context("session-live");
 
     await handlers.get("message_start")?.(liveDelegation, session);
@@ -188,13 +188,13 @@ describe("omp live mode suppression", () => {
     expect(requests.map((request) => request.body.message)).toEqual(["New session speaks."]);
   });
 
-  test("echo_ask is unavailable during live mode and never reaches consent or the microphone", async () => {
-    // omp's live conversation already owns the microphone, and echo_ask is the one Echo path
+  test("ecko_ask is unavailable during live mode and never reaches consent or the microphone", async () => {
+    // omp's live conversation already owns the microphone, and ecko_ask is the one Ecko path
     // that opens it in the host process. The refusal happens before consent, so the human is
-    // not prompted for a grant Echo could not honor.
+    // not prompted for a grant Ecko could not honor.
     const { handlers, tools, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, config);
-    const tool = tools.get(ECHO_ASK_TOOL_NAME)!;
+    eckoVoiceOmpAdapter(api, config);
+    const tool = tools.get(ECKO_ASK_TOOL_NAME)!;
 
     let prompts = 0;
     const session = context("session-live", {

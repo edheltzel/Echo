@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { validateEchoConfig } from "../../shared/echo-env.ts";
+import { validateEckoConfig } from "../../shared/ecko-env.ts";
 
 // The suite's core/server.ts singleton captured tests/preload.ts's no-op banner
 // executable at first import, so the default and the override are each proved in
@@ -33,8 +33,8 @@ mock.module("node:child_process", () => ({
 }));
 
 const bin = process.env.BANNER_CHILD_BIN;
-if (bin) process.env.ECHO_OSASCRIPT_BIN = bin;
-else delete process.env.ECHO_OSASCRIPT_BIN;
+if (bin) process.env.ECKO_OSASCRIPT_BIN = bin;
+else delete process.env.ECKO_OSASCRIPT_BIN;
 
 test("banner spawn", async () => {
   // Dynamic on purpose: core must load after the child_process mock and the env above.
@@ -50,7 +50,7 @@ test("banner spawn", async () => {
 `;
 
 function bannerSpawn(bin: string | undefined): { command: string; args: string[] } {
-  const scratch = mkdtempSync(join(tmpdir(), "echo-banner-bin-"));
+  const scratch = mkdtempSync(join(tmpdir(), "ecko-banner-bin-"));
   try {
     const child = join(scratch, "banner-child.test.ts");
     const result = join(scratch, "spawned.json");
@@ -75,7 +75,7 @@ function bannerSpawn(bin: string | undefined): { command: string; args: string[]
   }
 }
 
-describe("ECHO_OSASCRIPT_BIN", () => {
+describe("ECKO_OSASCRIPT_BIN", () => {
   test("unset: the banner spawns /usr/bin/osascript with a display notification script", () => {
     const banner = bannerSpawn(undefined);
     expect(banner.command).toBe("/usr/bin/osascript");
@@ -91,6 +91,6 @@ describe("ECHO_OSASCRIPT_BIN", () => {
   }, 40_000);
 
   test("config.json accepts the key", () => {
-    expect(validateEchoConfig({ ECHO_OSASCRIPT_BIN: "/usr/bin/true" })).toEqual([]);
+    expect(validateEckoConfig({ ECKO_OSASCRIPT_BIN: "/usr/bin/true" })).toEqual([]);
   });
 });

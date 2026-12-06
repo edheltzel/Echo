@@ -225,7 +225,7 @@
       "description": "Contrarian, fact-based researcher - unbiased, long-term truth",
       "catchphrase": "Johannes here. Let's find the truth.",
       "kokoro": {
-        "voice": "am_echo",
+        "voice": "am_ecko",
         "speed": 1.0
       },
       "edgetts": {

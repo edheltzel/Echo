@@ -1,5 +1,5 @@
 // POST /banner + GET /health `banner` and `visual`: the daemon end of
-// `cli/echo banner` and the menu bar's Notifications switch. Runs on the
+// `cli/ecko banner` and the menu bar's Notifications switch. Runs on the
 // ephemeral PORT=0 singleton with its own scratch banner file.
 process.env.PORT = "0";
 
@@ -32,9 +32,9 @@ mock.module("node:child_process", () => ({
 
 const TMP = mkdtempSync(join(tmpdir(), "banner-ep-"));
 const BANNER_PATH = join(TMP, "banner.json");
-process.env.ECHO_BANNER_STATE_PATH = BANNER_PATH;
-process.env.ECHO_FEEDBACK_STATE_PATH = join(TMP, "feedback.json");
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_BANNER_STATE_PATH = BANNER_PATH;
+process.env.ECKO_FEEDBACK_STATE_PATH = join(TMP, "feedback.json");
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
 
 const { server } = await import("../../core/server.ts");
 const PORT = server.port;

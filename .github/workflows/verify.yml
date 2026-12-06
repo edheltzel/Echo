@@ -32,34 +32,34 @@ jobs:
         run: PORT=8889 tests/smoke-core.sh
       - name: Adapter boundary e2e (isolated daemon, silent)
         id: adapters
-        run: ECHO_E2E_PORT=8899 tests/e2e-adapters.sh
+        run: ECKO_E2E_PORT=8899 tests/e2e-adapters.sh
       - name: Voice-ask e2e (isolated core + coordinator, no microphone)
         id: converse
-        run: ECHO_E2E_PORT=8921 ECHO_E2E_CONVERSE_PORT=8922 tests/e2e-converse.sh
+        run: ECKO_E2E_PORT=8921 ECKO_E2E_CONVERSE_PORT=8922 tests/e2e-converse.sh
       - name: Pi adapter build
         id: pi
-        run: bun build adapters/pi/index.ts --target=bun --external @earendil-works/pi-coding-agent --outdir /tmp/echo-pi-build
+        run: bun build adapters/pi/index.ts --target=bun --external @earendil-works/pi-coding-agent --outdir /tmp/ecko-pi-build
       - name: omp adapter build
         id: omp
-        run: bun build adapters/omp/index.ts --target=bun --external @oh-my-pi/pi-coding-agent --outdir /tmp/echo-omp-build
+        run: bun build adapters/omp/index.ts --target=bun --external @oh-my-pi/pi-coding-agent --outdir /tmp/ecko-omp-build
       - name: MCP adapter build
         id: mcp
-        run: bun build adapters/mcp/server.ts --target=bun --outdir /tmp/echo-mcp-build
+        run: bun build adapters/mcp/server.ts --target=bun --outdir /tmp/ecko-mcp-build
       - name: Jcode adapter build
         id: jcode
-        run: bun build adapters/jcode/hook.ts --target=bun --outdir /tmp/echo-jcode-build
+        run: bun build adapters/jcode/hook.ts --target=bun --outdir /tmp/ecko-jcode-build
       - name: Grok adapter build
         id: grok
-        run: bun build adapters/grok/hook.ts --target=bun --outdir /tmp/echo-grok-build
+        run: bun build adapters/grok/hook.ts --target=bun --outdir /tmp/ecko-grok-build
       - name: Build Codex adapter
         id: codex
-        run: bun build adapters/codex/hook.ts --target=bun --outdir /tmp/echo-codex-build
+        run: bun build adapters/codex/hook.ts --target=bun --outdir /tmp/ecko-codex-build
       - name: Build OpenCode adapter
         id: opencode
-        run: bun build adapters/opencode/plugin.ts adapters/opencode/reconcile.ts --target=bun --outdir /tmp/echo-opencode-build
+        run: bun build adapters/opencode/plugin.ts adapters/opencode/reconcile.ts --target=bun --outdir /tmp/ecko-opencode-build
       - name: Build Empryo adapter
         id: empryo
-        run: bun build adapters/empryo/hook.ts adapters/empryo/reconcile.ts --target=bun --outdir /tmp/echo-empryo-build
+        run: bun build adapters/empryo/hook.ts adapters/empryo/reconcile.ts --target=bun --outdir /tmp/ecko-empryo-build
       - name: Fail closed unless every check ran
         if: always() && !cancelled()
         env:

@@ -4,7 +4,7 @@ type TextBlock = { type?: unknown; text?: unknown };
 // spoken content (for example, "Fixed: the parser bug"). Custom personas are
 // added by callers from their resolved adapter config.
 const DEFAULT_PERSONA_NAMES = new Set([
-  "atlas", "themis", "pi", "omp", "grok", "codex", "jcode", "echo",
+  "atlas", "themis", "pi", "omp", "grok", "codex", "jcode", "ecko",
   "kai", "researcher", "engineer", "architect", "designer", "writer",
   "qa-tester", "clauderesearcher", "perplexityresearcher", "geminiresearcher",
   "grokresearcher", "codexresearcher", "artist", "silas", "algorithm",

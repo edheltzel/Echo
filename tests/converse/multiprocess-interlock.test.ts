@@ -11,7 +11,7 @@ let scratch: string;
 let handle: ConverseServerHandle | undefined;
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), "echo-converse-process-race-"));
+  scratch = mkdtempSync(join(tmpdir(), "ecko-converse-process-race-"));
 });
 
 afterEach(() => {

@@ -60,7 +60,7 @@ export class CaptureError extends Error {
 type Which = (bin: string) => string | null;
 
 // An explicit path is checked for existence rather than trusted: a stale
-// ECHO_CONVERSE_YAP_BIN should report "no transcriber available", not ENOENT
+// ECKO_CONVERSE_YAP_BIN should report "no transcriber available", not ENOENT
 // from deep inside a turn that has already recorded the human.
 const defaultWhich: Which = (bin) => {
   if (!bin.includes("/")) return Bun.which(bin);
@@ -68,7 +68,7 @@ const defaultWhich: Which = (bin) => {
 };
 
 /**
- * Pick the transcriber. An explicit `ECHO_CONVERSE_STT_TIER` is honored even if
+ * Pick the transcriber. An explicit `ECKO_CONVERSE_STT_TIER` is honored even if
  * the binary is missing, so a misconfiguration reports itself instead of
  * silently transcribing through a rung the operator did not choose.
  */
@@ -283,7 +283,7 @@ export async function recordReply(
   requireBinary(
     config.recBin,
     "no_recorder",
-    "Install sox (`brew install sox`), which provides `rec`, or configure ECHO_CONVERSE_REC_BIN in config.json.",
+    "Install sox (`brew install sox`), which provides `rec`, or configure ECKO_CONVERSE_REC_BIN in config.json.",
   );
 
   const startedAt = Date.now();
@@ -366,7 +366,7 @@ async function toWhisperInput(
   requireBinary(
     config.soxBin,
     "transcriber_failed",
-    "whisper needs 16kHz mono; install sox (`brew install sox`) or configure ECHO_CONVERSE_SOX_BIN in config.json.",
+    "whisper needs 16kHz mono; install sox (`brew install sox`) or configure ECKO_CONVERSE_SOX_BIN in config.json.",
   );
 
   const converted = `${wavPath.replace(/\.wav$/, "")}.16k.wav`;
@@ -408,7 +408,7 @@ export async function transcribeFile(
   }
 
   if (config.whisperModel === undefined) {
-    throw new CaptureError("no_stt_tier", "whisper needs ECHO_CONVERSE_WHISPER_MODEL to point at a ggml model file");
+    throw new CaptureError("no_stt_tier", "whisper needs ECKO_CONVERSE_WHISPER_MODEL to point at a ggml model file");
   }
   const input = await toWhisperInput(config, wavPath, deadline, signal);
   try {
@@ -444,7 +444,7 @@ export const captureAndTranscribe: CaptureEngine = async (config, signal) => {
     throw new CaptureError(
       "no_stt_tier",
       `no local transcriber available: install ${config.yapBin} (macOS 26 Tier 1) or ` +
-        `configure ECHO_CONVERSE_WHISPER_MODEL in config.json for ${config.whisperBin} (Tier 2)`,
+        `configure ECKO_CONVERSE_WHISPER_MODEL in config.json for ${config.whisperBin} (Tier 2)`,
     );
   }
 

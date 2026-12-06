@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const RECONCILE = resolve("adapters/opencode/reconcile.ts");
-const MUTE_SOURCE = resolve("adapters/opencode/commands/echo-mute.md");
+const MUTE_SOURCE = resolve("adapters/opencode/commands/ecko-mute.md");
 const PLUGIN_SOURCE = resolve("adapters/opencode/plugin.ts");
 
 // Every OpenCode path lives under `root`, never the operator's ~/.config/opencode.
@@ -12,9 +12,9 @@ function runReconcile(root: string, check = false, overrides: Record<string, str
   const result = Bun.spawnSync([process.execPath, RECONCILE, ...(check ? ["--check"] : [])], {
     env: {
       ...process.env,
-      ECHO_OPENCODE_COMMANDS_DIR: join(root, "commands"),
-      ECHO_OPENCODE_PLUGINS_DIR: join(root, "plugins"),
-      ECHO_OPENCODE_CONFIG: join(root, "opencode.json"),
+      ECKO_OPENCODE_COMMANDS_DIR: join(root, "commands"),
+      ECKO_OPENCODE_PLUGINS_DIR: join(root, "plugins"),
+      ECKO_OPENCODE_CONFIG: join(root, "opencode.json"),
       ...overrides,
     },
     stdout: "pipe",
@@ -24,7 +24,7 @@ function runReconcile(root: string, check = false, overrides: Record<string, str
 }
 
 function withRoot(run: (root: string) => void) {
-  const root = mkdtempSync(join(tmpdir(), "echo-opencode-reconcile-"));
+  const root = mkdtempSync(join(tmpdir(), "ecko-opencode-reconcile-"));
   try {
     run(root);
   } finally {
@@ -33,7 +33,7 @@ function withRoot(run: (root: string) => void) {
 }
 
 describe("OpenCode registration", () => {
-  test("command file drives bash cli/echo mute and never Bun or POST /mute", () => {
+  test("command file drives bash cli/ecko mute and never Bun or POST /mute", () => {
     expect(existsSync(MUTE_SOURCE)).toBe(true);
     const md = readFileSync(MUTE_SOURCE, "utf8");
     expect(md).toContain('bash "$CLI" mute "$ARGS"');
@@ -46,24 +46,24 @@ describe("OpenCode registration", () => {
       expect(runReconcile(root, true).exitCode).toBe(3);
       expect(existsSync(join(root, "plugins"))).toBe(false);
       expect(runReconcile(root).exitCode).toBe(0);
-      expect(readlinkSync(join(root, "plugins", "echo-voice.ts"))).toBe(realpathSync(PLUGIN_SOURCE));
-      expect(readlinkSync(join(root, "commands", "echo-mute.md"))).toBe(realpathSync(MUTE_SOURCE));
+      expect(readlinkSync(join(root, "plugins", "ecko-voice.ts"))).toBe(realpathSync(PLUGIN_SOURCE));
+      expect(readlinkSync(join(root, "commands", "ecko-mute.md"))).toBe(realpathSync(MUTE_SOURCE));
       expect(runReconcile(root, true).exitCode).toBe(0);
     });
   });
 
-  test("heals a dead Echo plugin link from a moved checkout", () => {
+  test("heals a dead Ecko plugin link from a moved checkout", () => {
     withRoot((root) => {
       mkdirSync(join(root, "plugins"), { recursive: true });
-      symlinkSync("/gone/Echo/adapters/opencode/plugin.ts", join(root, "plugins", "echo-voice.ts"));
+      symlinkSync("/gone/Echo/adapters/opencode/plugin.ts", join(root, "plugins", "ecko-voice.ts"));
       expect(runReconcile(root, true).exitCode).toBe(3);
       expect(runReconcile(root).exitCode).toBe(0);
-      expect(readlinkSync(join(root, "plugins", "echo-voice.ts"))).toBe(realpathSync(PLUGIN_SOURCE));
+      expect(readlinkSync(join(root, "plugins", "ecko-voice.ts"))).toBe(realpathSync(PLUGIN_SOURCE));
     });
   });
 
   test("refuses foreign occupants without mutating them", () => {
-    for (const [dir, name] of [["commands", "echo-mute.md"], ["plugins", "echo-voice.ts"]]) {
+    for (const [dir, name] of [["commands", "ecko-mute.md"], ["plugins", "ecko-voice.ts"]]) {
       withRoot((root) => {
         mkdirSync(join(root, dir), { recursive: true });
         const foreign = join(root, dir, name);
@@ -75,7 +75,7 @@ describe("OpenCode registration", () => {
     }
   });
 
-  test("prunes Echo plugin entries from a symlinked JSON config, keeping everything else", () => {
+  test("prunes Ecko plugin entries from a symlinked JSON config, keeping everything else", () => {
     withRoot((root) => {
       const dotfiles = join(root, "dotfiles");
       mkdirSync(dotfiles);
@@ -105,7 +105,7 @@ describe("OpenCode registration", () => {
     });
   });
 
-  test("refuses to rewrite a JSONC config that lists Echo, leaving it untouched", () => {
+  test("refuses to rewrite a JSONC config that lists Ecko, leaving it untouched", () => {
     withRoot((root) => {
       const text = '{\n  // my plugins\n  "plugin": ["/Echo/adapters/opencode/plugin.ts"],\n}\n';
       writeFileSync(join(root, "opencode.json"), text);
@@ -127,7 +127,7 @@ describe("OpenCode registration", () => {
       chmodSync(locked, 0o555); // backup and temp file cannot be written
       try {
         expect(runReconcile(root).exitCode).not.toBe(0);
-        expect(existsSync(join(root, "plugins", "echo-voice.ts"))).toBe(false);
+        expect(existsSync(join(root, "plugins", "ecko-voice.ts"))).toBe(false);
         expect(JSON.parse(readFileSync(real, "utf8")).plugin).toHaveLength(1);
       } finally {
         chmodSync(locked, 0o755);
@@ -141,7 +141,7 @@ describe("OpenCode registration", () => {
         writeFileSync(join(root, "opencode.json"), text);
         expect(runReconcile(root, true).exitCode).toBe(3);
         expect(runReconcile(root).exitCode).toBe(0);
-        expect(existsSync(join(root, "plugins", "echo-voice.ts"))).toBe(true);
+        expect(existsSync(join(root, "plugins", "ecko-voice.ts"))).toBe(true);
         expect(readFileSync(join(root, "opencode.json"), "utf8")).toBe(text);
       });
     }
@@ -158,17 +158,17 @@ describe("OpenCode registration", () => {
   });
 
   test("prunes the global file OpenCode takes its plugin list from, not a shadowed one", () => {
-    const echo = "file:///old/Echo/adapters/opencode/plugin.ts";
+    const ecko = "file:///old/Echo/adapters/opencode/plugin.ts";
     // Unpinned discovery: every global file lives under a scratch XDG_CONFIG_HOME.
-    const unpinned = (root: string) => ({ ECHO_OPENCODE_CONFIG: "", XDG_CONFIG_HOME: join(root, "xdg"), HOME: root });
+    const unpinned = (root: string) => ({ ECKO_OPENCODE_CONFIG: "", XDG_CONFIG_HOME: join(root, "xdg"), HOME: root });
     withRoot((root) => {
       const dir = join(root, "xdg", "opencode");
       mkdirSync(dir, { recursive: true });
       // opencode.jsonc has no `plugin` key, so opencode.json's list is the one OpenCode loads.
       writeFileSync(join(dir, "opencode.jsonc"), '{\n  // theme only\n  "theme": "tokyonight"\n}\n');
-      writeFileSync(join(dir, "opencode.json"), JSON.stringify({ plugin: [echo, "opencode-wakatime"] }));
+      writeFileSync(join(dir, "opencode.json"), JSON.stringify({ plugin: [ecko, "opencode-wakatime"] }));
       const check = runReconcile(root, true, unpinned(root));
-      expect(check.stdout).toContain(`"plugin" -= ${echo}`);
+      expect(check.stdout).toContain(`"plugin" -= ${ecko}`);
       expect(runReconcile(root, false, unpinned(root)).exitCode).toBe(0);
       expect(JSON.parse(readFileSync(join(dir, "opencode.json"), "utf8")).plugin).toEqual(["opencode-wakatime"]);
       expect(readFileSync(join(dir, "opencode.jsonc"), "utf8")).toContain("// theme only");
@@ -178,9 +178,9 @@ describe("OpenCode registration", () => {
       mkdirSync(dir, { recursive: true });
       // opencode.jsonc defines `plugin`, so the entry in opencode.json never loads: leave it.
       writeFileSync(join(dir, "opencode.jsonc"), JSON.stringify({ plugin: ["opencode-wakatime"] }));
-      writeFileSync(join(dir, "opencode.json"), JSON.stringify({ plugin: [echo] }));
+      writeFileSync(join(dir, "opencode.json"), JSON.stringify({ plugin: [ecko] }));
       expect(runReconcile(root, false, unpinned(root)).exitCode).toBe(0);
-      expect(JSON.parse(readFileSync(join(dir, "opencode.json"), "utf8")).plugin).toEqual([echo]);
+      expect(JSON.parse(readFileSync(join(dir, "opencode.json"), "utf8")).plugin).toEqual([ecko]);
     });
   });
 });

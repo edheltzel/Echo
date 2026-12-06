@@ -1,4 +1,4 @@
-// scripts/mode.sh + cli/echo mode against an isolated stub. Never :3246.
+// scripts/mode.sh + cli/ecko mode against an isolated stub. Never :3246.
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,14 +33,14 @@ const stub = Bun.serve({
 });
 
 const port = String(stub.port);
-const home = mkdtempSync(join(tmpdir(), "echo-mode-home-"));
+const home = mkdtempSync(join(tmpdir(), "ecko-mode-home-"));
 
 function scriptEnv(): Record<string, string> {
   return {
     ...process.env,
     HOME: home,
     PORT: port,
-    ECHO_CONFIG_FILE: join(home, "missing-config.json"),
+    ECKO_CONFIG_FILE: join(home, "missing-config.json"),
     PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
   };
 }
@@ -102,21 +102,21 @@ describe("scripts/mode.sh", () => {
   });
 });
 
-describe("cli/echo mode", () => {
+describe("cli/ecko mode", () => {
   test("sounds posts /mode and status prints it", async () => {
     hits.length = 0;
     mode = "speech";
-    const set = await run("cli/echo", ["mode", "sounds"]);
+    const set = await run("cli/ecko", ["mode", "sounds"]);
     expect(set.exitCode).toBe(0);
     expect(hits).toContainEqual({ method: "POST", path: "/mode", body: '{"mode":"sounds"}' });
-    const status = await run("cli/echo", ["mode", "status"]);
+    const status = await run("cli/ecko", ["mode", "status"]);
     expect(status.exitCode).toBe(0);
     expect(status.stdout).toContain("Mode: sounds");
   });
 
   test("unknown argument prints usage, exits non-zero, and does not POST", async () => {
     hits.length = 0;
-    const result = await run("cli/echo", ["mode", "banana"]);
+    const result = await run("cli/ecko", ["mode", "banana"]);
     expect(result.exitCode).not.toBe(0);
     expect(`${result.stderr}\n${result.stdout}`.toLowerCase()).toContain("usage");
     expect(hits).toEqual([]);
@@ -133,29 +133,29 @@ describe("mute status mode line", () => {
   });
 });
 
-describe("reconcile --check missing echo-mode", () => {
+describe("reconcile --check missing ecko-mode", () => {
   test("codex, grok, and opencode report pending", () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-mode-reconcile-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-mode-reconcile-"));
     try {
       const cases = [
         {
           script: "adapters/codex/reconcile.ts",
-          env: { ECHO_CODEX_HOOKS_FILE: join(root, "codex", "hooks.json") },
-          link: join(root, "codex", "skills", "echo-mode"),
+          env: { ECKO_CODEX_HOOKS_FILE: join(root, "codex", "hooks.json") },
+          link: join(root, "codex", "skills", "ecko-mode"),
         },
         {
           script: "adapters/grok/reconcile.ts",
-          env: { ECHO_GROK_HOOKS_DIR: join(root, "grok", "hooks") },
-          link: join(root, "grok", "skills", "echo-mode"),
+          env: { ECKO_GROK_HOOKS_DIR: join(root, "grok", "hooks") },
+          link: join(root, "grok", "skills", "ecko-mode"),
         },
         {
           script: "adapters/opencode/reconcile.ts",
           env: {
-            ECHO_OPENCODE_COMMANDS_DIR: join(root, "opencode", "commands"),
-            ECHO_OPENCODE_PLUGINS_DIR: join(root, "opencode", "plugins"),
-            ECHO_OPENCODE_CONFIG: join(root, "opencode", "opencode.json"),
+            ECKO_OPENCODE_COMMANDS_DIR: join(root, "opencode", "commands"),
+            ECKO_OPENCODE_PLUGINS_DIR: join(root, "opencode", "plugins"),
+            ECKO_OPENCODE_CONFIG: join(root, "opencode", "opencode.json"),
           },
-          link: join(root, "opencode", "commands", "echo-mode.md"),
+          link: join(root, "opencode", "commands", "ecko-mode.md"),
         },
       ];
       for (const item of cases) {

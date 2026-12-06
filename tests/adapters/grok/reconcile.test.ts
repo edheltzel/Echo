@@ -18,7 +18,7 @@ const HOOK = resolve("adapters/grok/hook.ts");
 
 async function run(hooksDir: string, args: string[] = [], extraEnv: Record<string, string> = {}) {
   const proc = Bun.spawn(["bun", "run", SCRIPT, ...args], {
-    env: { ...process.env, ECHO_GROK_HOOKS_DIR: hooksDir, ...extraEnv },
+    env: { ...process.env, ECKO_GROK_HOOKS_DIR: hooksDir, ...extraEnv },
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -31,8 +31,8 @@ async function run(hooksDir: string, args: string[] = [], extraEnv: Record<strin
 }
 
 describe("Grok hook registration reconcile", () => {
-  test("adds echo-voice.json while preserving foreign siblings including fm-turn-end", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-grok-reconcile-"));
+  test("adds ecko-voice.json while preserving foreign siblings including fm-turn-end", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-grok-reconcile-"));
     try {
       const hooksDir = join(root, "hooks");
       mkdirSync(hooksDir, { recursive: true });
@@ -44,12 +44,12 @@ describe("Grok hook registration reconcile", () => {
       writeFileSync(foreignSh, foreignScript);
 
       expect((await run(hooksDir)).exitCode).toBe(0);
-      const owned = join(hooksDir, "echo-voice.json");
+      const owned = join(hooksDir, "ecko-voice.json");
       expect(readFileSync(owned, "utf8")).toContain("adapters/grok/hook.ts");
       expect(readFileSync(owned, "utf8")).toContain(HOOK);
-      const muteSkill = join(root, "skills", "echo-mute");
+      const muteSkill = join(root, "skills", "ecko-mute");
       expect(lstatSync(muteSkill).isSymbolicLink()).toBe(true);
-      expect(readlinkSync(muteSkill)).toContain("adapters/grok/skills/echo-mute");
+      expect(readlinkSync(muteSkill)).toContain("adapters/grok/skills/ecko-mute");
       // Foreign firstmate files must be byte-identical.
       expect(readFileSync(foreignJson, "utf8")).toBe(foreignBody);
       expect(readFileSync(foreignSh, "utf8")).toBe(foreignScript);
@@ -59,12 +59,12 @@ describe("Grok hook registration reconcile", () => {
     }
   });
 
-  test("replaces stale Echo paths but refuses a foreign owner of echo-voice.json", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-grok-stale-"));
+  test("replaces stale Ecko paths but refuses a foreign owner of ecko-voice.json", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-grok-stale-"));
     try {
       const hooksDir = join(root, "hooks");
       mkdirSync(hooksDir, { recursive: true });
-      const owned = join(hooksDir, "echo-voice.json");
+      const owned = join(hooksDir, "ecko-voice.json");
       writeFileSync(
         owned,
         JSON.stringify({
@@ -87,7 +87,7 @@ describe("Grok hook registration reconcile", () => {
   });
 
   test("check mode is read-only and reports pending changes", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-grok-check-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-grok-check-"));
     try {
       const hooksDir = join(root, "hooks");
       mkdirSync(hooksDir, { recursive: true });
@@ -95,23 +95,23 @@ describe("Grok hook registration reconcile", () => {
       expect(result.exitCode).toBe(3);
       // No owned file created in check mode.
       try {
-        readFileSync(join(hooksDir, "echo-voice.json"));
-        expect.unreachable("echo-voice.json must not exist after --check");
+        readFileSync(join(hooksDir, "ecko-voice.json"));
+        expect.unreachable("ecko-voice.json must not exist after --check");
       } catch (error) {
         expect((error as NodeJS.ErrnoException).code).toBe("ENOENT");
       }
-      expect(existsSync(join(root, "skills", "echo-mute"))).toBe(false);
+      expect(existsSync(join(root, "skills", "ecko-mute"))).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
   test("heals a canonical-command document that is missing SessionStart", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-grok-partial-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-grok-partial-"));
     try {
       const hooksDir = join(root, "hooks");
       mkdirSync(hooksDir, { recursive: true });
-      const owned = join(hooksDir, "echo-voice.json");
+      const owned = join(hooksDir, "ecko-voice.json");
       writeFileSync(
         owned,
         JSON.stringify(
@@ -135,11 +135,11 @@ describe("Grok hook registration reconcile", () => {
   });
 
   test("heals timeout drift in an otherwise canonical document", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-grok-timeout-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-grok-timeout-"));
     try {
       const hooksDir = join(root, "hooks");
       mkdirSync(hooksDir, { recursive: true });
-      const owned = join(hooksDir, "echo-voice.json");
+      const owned = join(hooksDir, "ecko-voice.json");
       expect((await run(hooksDir)).exitCode).toBe(0);
       writeFileSync(owned, readFileSync(owned, "utf8").replace('"timeout": 30', '"timeout": 5'));
 
@@ -151,12 +151,12 @@ describe("Grok hook registration reconcile", () => {
     }
   });
 
-  test("honors GROK_HOME when ECHO_GROK_HOOKS_DIR is unset", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-grok-home-"));
+  test("honors GROK_HOME when ECKO_GROK_HOOKS_DIR is unset", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-grok-home-"));
     try {
       const grokHome = join(root, "grokhome");
       const env: Record<string, string | undefined> = { ...process.env, GROK_HOME: grokHome };
-      delete env.ECHO_GROK_HOOKS_DIR;
+      delete env.ECKO_GROK_HOOKS_DIR;
       const proc = Bun.spawn(["bun", "run", SCRIPT], {
         env,
         stdout: "pipe",
@@ -164,23 +164,23 @@ describe("Grok hook registration reconcile", () => {
       });
       const exitCode = await proc.exited;
       expect(exitCode).toBe(0);
-      const owned = readFileSync(join(grokHome, "hooks", "echo-voice.json"), "utf8");
+      const owned = readFileSync(join(grokHome, "hooks", "ecko-voice.json"), "utf8");
       expect(owned).toContain("adapters/grok/hook.ts");
-      expect(lstatSync(join(grokHome, "skills", "echo-mute")).isSymbolicLink()).toBe(true);
+      expect(lstatSync(join(grokHome, "skills", "ecko-mute")).isSymbolicLink()).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
   test("edits through a symlink without replacing it", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-grok-symlink-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-grok-symlink-"));
     try {
       const hooksDir = join(root, "hooks");
       const realDir = join(root, "dotfiles", "hooks");
       mkdirSync(hooksDir, { recursive: true });
       mkdirSync(realDir, { recursive: true });
-      const real = join(realDir, "echo-voice.json");
-      const nominal = join(hooksDir, "echo-voice.json");
+      const real = join(realDir, "ecko-voice.json");
+      const nominal = join(hooksDir, "ecko-voice.json");
       writeFileSync(
         real,
         JSON.stringify({
@@ -201,15 +201,15 @@ describe("Grok hook registration reconcile", () => {
   });
 
   test("refuses a dead owned symlink without replacing it", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-grok-dead-symlink-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-grok-dead-symlink-"));
     try {
       const hooksDir = join(root, "hooks");
       mkdirSync(hooksDir, { recursive: true });
-      symlinkSync("missing.json", join(hooksDir, "echo-voice.json"));
+      symlinkSync("missing.json", join(hooksDir, "ecko-voice.json"));
       const result = await run(hooksDir);
       expect(result.exitCode).toBe(2);
       expect(result.stderr).toContain("dead symlink");
-      expect(lstatSync(join(hooksDir, "echo-voice.json")).isSymbolicLink()).toBe(true);
+      expect(lstatSync(join(hooksDir, "ecko-voice.json")).isSymbolicLink()).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

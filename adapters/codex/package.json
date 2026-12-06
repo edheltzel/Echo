@@ -1,8 +1,8 @@
 {
-  "name": "@echo/codex-adapter",
+  "name": "@ecko/codex-adapter",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@echo/shared": "workspace:*"
+    "@ecko/shared": "workspace:*"
   }
 }

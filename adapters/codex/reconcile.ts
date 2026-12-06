@@ -3,8 +3,8 @@
 /**
  * Idempotent reconcile for the Codex host adapter.
  *
- * Echo owns bun '<repo>/adapters/codex/hook.ts' in the Codex hooks document
- * and ~/.codex/skills/echo-mute/ (bash cli/echo mute; not the bun hook).
+ * Ecko owns bun '<repo>/adapters/codex/hook.ts' in the Codex hooks document
+ * and ~/.codex/skills/ecko-mute/ (bash cli/ecko mute; not the bun hook).
  * Other hooks are preserved. --check: exit 0 current, 3 pending, 2 fatal.
  */
 
@@ -19,7 +19,14 @@ import {
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyOwnedSymlink, ownedLinkLog, planOwnedSymlink } from "@echo/shared/owned-symlink.ts";
+import {
+  applyLegacySymlinkPrune,
+  applyOwnedSymlink,
+  legacyLinkLog,
+  ownedLinkLog,
+  planLegacySkillPrunes,
+  planOwnedSymlink,
+} from "@ecko/shared/owned-symlink.ts";
 
 const CHECK_ONLY = process.argv.includes("--check");
 const ADAPTER_DIR = dirname(fileURLToPath(import.meta.url));
@@ -36,17 +43,17 @@ function shellQuote(path: string): string {
 }
 
 function skillsDir(): string {
-  const override = process.env.ECHO_CODEX_SKILLS_DIR?.trim();
+  const override = process.env.ECKO_CODEX_SKILLS_DIR?.trim();
   if (override) return override;
-  if (process.env.ECHO_CODEX_HOOKS_FILE?.trim()) {
-    return join(dirname(process.env.ECHO_CODEX_HOOKS_FILE.trim()), "skills");
+  if (process.env.ECKO_CODEX_HOOKS_FILE?.trim()) {
+    return join(dirname(process.env.ECKO_CODEX_HOOKS_FILE.trim()), "skills");
   }
   return join(process.env.CODEX_HOME?.trim() || join(homedir(), ".codex"), "skills");
 }
 
 function resolveHooksFile(): string {
-  if (process.env.ECHO_CODEX_HOOKS_FILE?.trim()) {
-    return process.env.ECHO_CODEX_HOOKS_FILE.trim();
+  if (process.env.ECKO_CODEX_HOOKS_FILE?.trim()) {
+    return process.env.ECKO_CODEX_HOOKS_FILE.trim();
   }
   // Prefer project hooks when running from a repo that already has them.
   const project = join(process.cwd(), ".codex", "hooks.json");
@@ -63,11 +70,11 @@ function canonicalHookPath(): string {
   }
 }
 
-function isEchoCommand(command: unknown): boolean {
+function isEckoCommand(command: unknown): boolean {
   return typeof command === "string" && command.includes(MARKER);
 }
 
-function echoHook(command: string, timeout: number) {
+function eckoHook(command: string, timeout: number) {
   return {
     type: "command",
     command,
@@ -83,13 +90,13 @@ function ensureEvent(
 ): boolean {
   if (!Array.isArray(hooksRoot[event])) hooksRoot[event] = [];
   const groups = hooksRoot[event] as any[];
-  // Find an existing Echo command anywhere under this event.
+  // Find an existing Ecko command anywhere under this event.
   for (const group of groups) {
     const list = group?.hooks;
     if (!Array.isArray(list)) continue;
     for (let i = 0; i < list.length; i++) {
-      if (isEchoCommand(list[i]?.command)) {
-        const desired = echoHook(command, timeout);
+      if (isEckoCommand(list[i]?.command)) {
+        const desired = eckoHook(command, timeout);
         const same =
           list[i].type === desired.type
           && list[i].command === desired.command
@@ -100,12 +107,12 @@ function ensureEvent(
       }
     }
   }
-  // Append a new group with only the Echo hook.
-  groups.push({ hooks: [echoHook(command, timeout)] });
+  // Append a new group with only the Ecko hook.
+  groups.push({ hooks: [eckoHook(command, timeout)] });
   return true;
 }
 
-function pruneStaleEcho(hooksRoot: Record<string, any>, command: string): boolean {
+function pruneStaleEcko(hooksRoot: Record<string, any>, command: string): boolean {
   let changed = false;
   for (const event of Object.keys(hooksRoot)) {
     const groups = hooksRoot[event];
@@ -114,7 +121,7 @@ function pruneStaleEcho(hooksRoot: Record<string, any>, command: string): boolea
       if (!Array.isArray(group?.hooks)) continue;
       const before = group.hooks.length;
       group.hooks = group.hooks.filter((h: any) => {
-        if (!isEchoCommand(h?.command)) return true;
+        if (!isEckoCommand(h?.command)) return true;
         return h.command === command;
       });
       if (group.hooks.length !== before) changed = true;
@@ -147,9 +154,9 @@ const hooksRoot = doc.hooks as Record<string, any>;
 let hooksChanged = false;
 hooksChanged = ensureEvent(hooksRoot, "SessionStart", command, 10) || hooksChanged;
 hooksChanged = ensureEvent(hooksRoot, "Stop", command, 30) || hooksChanged;
-hooksChanged = pruneStaleEcho(hooksRoot, command) || hooksChanged;
+hooksChanged = pruneStaleEcko(hooksRoot, command) || hooksChanged;
 
-const skillNames = ["echo-mute", "echo-mode"] as const;
+const skillNames = ["ecko-mute", "ecko-mode"] as const;
 const skills = skillNames.map((name) => {
   const sourceDir = join(ADAPTER_DIR, "skills", name);
   let source: string;
@@ -161,17 +168,19 @@ const skills = skillNames.map((name) => {
   const plan = planOwnedSymlink({
     destination: join(skillsDir(), name),
     source,
-    isEchoSpelling: (target) => new RegExp(`(^|/)adapters/codex/skills/${name}/?$`).test(target),
+    isEckoSpelling: (target) => new RegExp(`(^|/)adapters/codex/skills/${name}/?$`).test(target),
     fatal,
   });
   log.push(ownedLinkLog(plan, `skills/${name}`));
   return plan;
 });
-const changed = hooksChanged || skills.some((plan) => plan.kind !== "current");
+const legacySkills = planLegacySkillPrunes(skillsDir(), "codex", skillNames);
+for (const plan of legacySkills) log.push(legacyLinkLog(plan, `skills/${plan.destination.split("/").pop()}`));
+const changed = hooksChanged || skills.some((plan) => plan.kind !== "current") || legacySkills.length > 0;
 
 if (CHECK_ONLY) {
   if (changed) {
-    console.log("pending: Codex Echo hook/mute/mode registration needs update");
+    console.log("pending: Codex Ecko hook/mute/mode registration needs update");
     process.exit(3);
   }
   console.log("✓ preflight passed - Codex hooks, mute skill, and mode skill already current");
@@ -186,8 +195,9 @@ if (hooksChanged) {
   renameSync(tmp, hooksFile);
   console.log(`✓ Codex hooks updated → ${hooksFile}`);
 } else {
-  console.log("= Codex Echo hooks already current");
+  console.log("= Codex Ecko hooks already current");
 }
 
 for (const plan of skills) applyOwnedSymlink(plan);
+for (const plan of legacySkills) applyLegacySymlinkPrune(plan);
 for (const line of log) console.log(line);

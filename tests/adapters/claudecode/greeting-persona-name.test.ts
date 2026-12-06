@@ -14,7 +14,7 @@ async function runGreeting(
   config: Record<string, unknown> = {},
   extraEnv: Record<string, string> = {},
 ): Promise<unknown[]> {
-  const home = mkdtempSync(join(tmpdir(), "echo-claude-startup-"));
+  const home = mkdtempSync(join(tmpdir(), "ecko-claude-startup-"));
   scratch.push(home);
   const project = join(home, "project");
   mkdirSync(join(home, ".claude"), { recursive: true });
@@ -23,7 +23,7 @@ async function runGreeting(
     daidentity: { name: "Atlas", startupCatchphrases: ["Atlas online."], sayName: true },
   }));
   writeFileSync(join(project, ".claude", "settings.json"), JSON.stringify({
-    daidentity: { name: "Echo", voices: { main: { voiceId: "en-GB-LibbyNeural" } } },
+    daidentity: { name: "Ecko", voices: { main: { voiceId: "en-GB-LibbyNeural" } } },
   }));
   const payloads: unknown[] = [];
   const receiver = Bun.serve({
@@ -35,21 +35,21 @@ async function runGreeting(
     },
   });
   const configPath = join(home, "config.json");
-  writeFileSync(configPath, JSON.stringify({ ECHO_AUTOMATION_ENV: "", ECHO_DAEMON_URL: `http://127.0.0.1:${receiver.port}`, ...config }));
+  writeFileSync(configPath, JSON.stringify({ ECKO_AUTOMATION_ENV: "", ECKO_DAEMON_URL: `http://127.0.0.1:${receiver.port}`, ...config }));
   try {
     const child = Bun.spawn([process.execPath, "adapters/claudecode/hooks/VoiceGreeting.hook.ts"], {
       env: {
         ...process.env,
         HOME: home,
         CLAUDE_PROJECT_DIR: project,
-        ECHO_CONFIG_FILE: configPath,
+        ECKO_CONFIG_FILE: configPath,
         PAI_SUPPRESS_VOICE: "false",
         CLAUDE_CODE_AGENT_TASK_ID: "",
         CLAUDE_AGENT_TYPE: "",
         HERDR_SOCKET_PATH: "",
         HERDR_SESSION: "",
         HERDR_CONFIG_PATH: "",
-        TERM_PROGRAM: "echo-test-unsupported",
+        TERM_PROGRAM: "ecko-test-unsupported",
         TERM: "dumb",
         KITTY_WINDOW_ID: "",
         ITERM_SESSION_ID: "",
@@ -77,7 +77,7 @@ describe("Claude Code startup speech", () => {
   });
 
   test("an explicit greeting disable sends nothing", async () => {
-    expect(await runGreeting("startup", { ECHO_VOICE_GREET_ON_START: false })).toEqual([]);
+    expect(await runGreeting("startup", { ECKO_VOICE_GREET_ON_START: false })).toEqual([]);
   });
 
   test.each(["resume", "compact", "reload", "unknown"])("%s does not announce startup", async (source) => {
@@ -89,7 +89,7 @@ describe("Claude Code startup speech", () => {
   });
 
   test("an automation marker exits cleanly and posts nothing", async () => {
-    expect(await runGreeting("startup", { ECHO_AUTOMATION_ENV: "NO_MISTAKES_GATE" }, { NO_MISTAKES_GATE: "1" })).toEqual([]);
+    expect(await runGreeting("startup", { ECKO_AUTOMATION_ENV: "NO_MISTAKES_GATE" }, { NO_MISTAKES_GATE: "1" })).toEqual([]);
   });
 
   test("completion suppression matches only the complete startup announcement", () => {

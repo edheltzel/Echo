@@ -4,7 +4,7 @@ import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import echoVoiceOmpAdapter from "../../../adapters/omp/index";
+import eckoVoiceOmpAdapter from "../../../adapters/omp/index";
 import {
   applyPersonaOverride,
   loadOmpVoiceConfig,
@@ -145,15 +145,15 @@ let fakeHome: string;
 
 beforeEach(() => {
   process.env = { ...originalEnv };
-  process.env.ECHO_NOTIFY_URL = "http://voice.example/notify";
-  process.env.ECHO_VOICE_PERSONA_NAME = "Atlas";
-  process.env.ECHO_VOICE_ID = "pi";
+  process.env.ECKO_NOTIFY_URL = "http://voice.example/notify";
+  process.env.ECKO_VOICE_PERSONA_NAME = "Atlas";
+  process.env.ECKO_VOICE_ID = "pi";
   process.env.ECHO_VOICE_CATCHPHRASE = "Atlas online.";
   process.env.ECHO_VOICE_SAY_NAME = "true";
-  fakeHome = mkdtempSync(join(tmpdir(), "echo-omp-home-"));
+  fakeHome = mkdtempSync(join(tmpdir(), "ecko-omp-home-"));
   mkdirSync(join(fakeHome, ".omp", "agent"), { recursive: true });
   process.env.PI_CODING_AGENT_DIR = join(fakeHome, ".omp", "agent");
-  projectDir = mkdtempSync(join(tmpdir(), "echo-omp-int-"));
+  projectDir = mkdtempSync(join(tmpdir(), "ecko-omp-int-"));
   mkdirSync(join(projectDir, ".omp"), { recursive: true });
   writeFileSync(
     join(projectDir, ".omp", "config.yml"),
@@ -189,7 +189,7 @@ describe("integration - omp project override flows through greeting + completion
       return new Response("{}", { status: 200 });
     });
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, loadOmpVoiceConfig(process.env));
+    eckoVoiceOmpAdapter(api, loadOmpVoiceConfig(process.env));
 
     await handlers.get("session_start")?.({}, ctxWithCwd(projectDir));
 
@@ -206,22 +206,22 @@ describe("integration - omp project override flows through greeting + completion
       return new Response("{}", { status: 200 });
     });
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, loadOmpVoiceConfig(process.env));
+    eckoVoiceOmpAdapter(api, loadOmpVoiceConfig(process.env));
 
     await handlers.get("session_start")?.({ reason: "resume" }, ctxWithCwd(projectDir));
     await handlers.get("session_start")?.({}, ctxWithCwd(projectDir, { parentId: "parent", depth: 1, name: "task" }));
     expect(payloads).toHaveLength(0);
   });
 
-  test("ECHO_VOICE_GREET_ON_START=false stays silent", async () => {
-    process.env.ECHO_VOICE_GREET_ON_START = "false";
+  test("ECKO_VOICE_GREET_ON_START=false stays silent", async () => {
+    process.env.ECKO_VOICE_GREET_ON_START = "false";
     let calls = 0;
     globalThis.fetch = stubFetch(async () => {
       calls += 1;
       return new Response("{}", { status: 200 });
     });
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, loadOmpVoiceConfig(process.env));
+    eckoVoiceOmpAdapter(api, loadOmpVoiceConfig(process.env));
     await handlers.get("session_start")?.({}, ctxWithCwd(projectDir));
     expect(calls).toBe(0);
   });
@@ -233,7 +233,7 @@ describe("integration - omp project override flows through greeting + completion
       return new Response("{}", { status: 200 });
     });
     const { handlers, api } = createMockOmp();
-    echoVoiceOmpAdapter(api, loadOmpVoiceConfig(process.env));
+    eckoVoiceOmpAdapter(api, loadOmpVoiceConfig(process.env));
 
     await handlers.get("message_end")?.(
       { message: { role: "assistant", id: "m1", content: "Did the thing.\n🗣️ Libby: Shipped the fix." } },
@@ -252,10 +252,10 @@ describe("integration - omp project override flows through greeting + completion
       payloads.push(JSON.parse(String(init?.body)));
       return new Response("{}", { status: 200 });
     });
-    const bare = mkdtempSync(join(tmpdir(), "echo-omp-bare-"));
+    const bare = mkdtempSync(join(tmpdir(), "ecko-omp-bare-"));
     try {
       const { handlers, api } = createMockOmp();
-      echoVoiceOmpAdapter(api, loadOmpVoiceConfig(process.env));
+      eckoVoiceOmpAdapter(api, loadOmpVoiceConfig(process.env));
       await handlers.get("session_start")?.({}, ctxWithCwd(bare));
       expect(payloads[0].voice_id).toBe("pi");
       expect(payloads[0].message).toBe("Oh em pee, ready.");

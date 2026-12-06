@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Registers the echo-converse MCP server in Claude Code's config, following the
+// Registers the ecko-converse MCP server in Claude Code's config, following the
 // reconcile-and-prune contract (#77, docs/adapters.md):
 //
 //   1. the canonical path comes from this file's own location, never a hardcoded clone
@@ -9,9 +9,9 @@
 //   5. the resolved real file is replaced, so a config symlinked into a dotfiles
 //      repo keeps its symlink
 //
-// Ownership is strict, exactly as the omp reconciler is: echo owns the
-// `echo-converse` server name and nothing else. If that name is occupied by
-// something that is not an echo MCP adapter, this aborts rather than
+// Ownership is strict, exactly as the omp reconciler is: ecko owns the
+// `ecko-converse` server name and nothing else. If that name is occupied by
+// something that is not an ecko MCP adapter, this aborts rather than
 // overwriting a config entry it does not own.
 
 import { chmodSync, copyFileSync, existsSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -23,13 +23,13 @@ const ADAPTER_DIR = dirname(fileURLToPath(import.meta.url));
 const SERVER_ENTRY = join(ADAPTER_DIR, "server.ts");
 
 /** Claude Code keeps user-scope MCP servers in ~/.claude.json. Overridable for tests. */
-const CONFIG_PATH = process.env.ECHO_MCP_CONFIG_PATH || join(homedir(), ".claude.json");
+const CONFIG_PATH = process.env.ECKO_MCP_CONFIG_PATH || join(homedir(), ".claude.json");
 
-const SERVER_NAME = "echo-converse";
+const SERVER_NAME = "ecko-converse";
 const CHECK_ONLY = process.argv.includes("--check");
 
-/** Any registration whose command line points at an echo MCP adapter. */
-const ECHO_MCP_ENTRY_RE = /\/adapters\/mcp\/server\.ts$/;
+/** Any registration whose command line points at an ecko MCP adapter. */
+const ECKO_MCP_ENTRY_RE = /\/adapters\/mcp\/server\.ts$/;
 
 interface McpServerEntry {
   type?: string;
@@ -73,8 +73,8 @@ function entryTargets(entry: McpServerEntry): string[] {
 }
 
 /** True when this entry is one of ours (any clone), rather than a foreign server. */
-function looksLikeEchoAdapter(entry: McpServerEntry): boolean {
-  return entryTargets(entry).some((arg) => ECHO_MCP_ENTRY_RE.test(arg));
+function looksLikeEckoAdapter(entry: McpServerEntry): boolean {
+  return entryTargets(entry).some((arg) => ECKO_MCP_ENTRY_RE.test(arg));
 }
 
 function resolveOrKeep(path: string): string {
@@ -94,22 +94,22 @@ const desired: McpServerEntry = { type: "stdio", command: "bun", args: [canonica
 
 // 1) Refuse to touch the name if something else already holds it.
 const existing = servers[SERVER_NAME];
-if (existing !== undefined && !looksLikeEchoAdapter(existing)) {
+if (existing !== undefined && !looksLikeEckoAdapter(existing)) {
   fatal(
-    `${CONFIG_PATH} already has an MCP server named "${SERVER_NAME}" that is not an echo adapter ` +
+    `${CONFIG_PATH} already has an MCP server named "${SERVER_NAME}" that is not an ecko adapter ` +
       `(command: ${existing.command ?? "?"} ${entryTargets(existing).join(" ")}). ` +
-      "Echo will not overwrite a registration it does not own; rename or remove that entry first.",
+      "Ecko will not overwrite a registration it does not own; rename or remove that entry first.",
   );
 }
 
-// 2) Prune echo MCP registrations under any other name: a rename leaves the old
+// 2) Prune ecko MCP registrations under any other name: a rename leaves the old
 // one behind, and two servers exposing the same tool is a duplicate tool in
 // every session.
 for (const [name, entry] of Object.entries(servers)) {
   if (name === SERVER_NAME) continue;
-  if (!looksLikeEchoAdapter(entry)) continue;
+  if (!looksLikeEckoAdapter(entry)) continue;
   delete servers[name];
-  changes.push(`remove stale echo MCP registration "${name}" (${entryTargets(entry).join(" ")})`);
+  changes.push(`remove stale ecko MCP registration "${name}" (${entryTargets(entry).join(" ")})`);
 }
 
 // 3) Set the canonical entry, in place.
@@ -146,7 +146,7 @@ config.mcpServers = servers;
 // Replace the resolved real file so a config symlinked into a dotfiles repo is
 // updated through the link rather than replaced by a regular file.
 const realPath = resolveOrKeep(CONFIG_PATH);
-const temp = `${realPath}.echo-mcp.tmp-${process.pid}`;
+const temp = `${realPath}.ecko-mcp.tmp-${process.pid}`;
 
 // ~/.claude.json is the operator's whole Claude Code state - project history,
 // onboarding flags, MCP approvals - and Claude Code rewrites it from memory

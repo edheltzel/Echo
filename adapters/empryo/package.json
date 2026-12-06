@@ -1,9 +1,9 @@
 {
-  "name": "@echo/empryo-adapter",
+  "name": "@ecko/empryo-adapter",
   "version": "0.1.0",
-  "description": "Empryo lifecycle-hook adapter for Echo",
+  "description": "Empryo lifecycle-hook adapter for Ecko",
   "type": "module",
   "dependencies": {
-    "@echo/shared": "workspace:*"
+    "@ecko/shared": "workspace:*"
   }
 }

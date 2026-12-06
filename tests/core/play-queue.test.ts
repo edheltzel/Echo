@@ -5,7 +5,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { PlayQueue, type PlayJob } from "../../core/play-queue";
-import { primeEchoFileEnv } from "../../core/env";
+import { primeEckoFileEnv } from "../../core/env";
 import { waitFor } from "./poll";
 
 
@@ -236,13 +236,13 @@ describe("PlayQueue - player watchdog + liveness (enforced, not borrowed)", () =
   });
 });
 
-describe("PlayQueue - env knobs (U4, ECHO_* bounded parses)", () => {
+describe("PlayQueue - env knobs (U4, ECKO_* bounded parses)", () => {
   const noopPlayer = async () => {};
 
-  // Pin the env-file layer to empty so the operator's real ~/.config/echo/.env
+  // Pin the env-file layer to empty so the operator's real ~/.config/ecko/.env
   // can never leak into the DEFAULTS expectations below.
-  beforeAll(() => primeEchoFileEnv({}));
-  afterAll(() => primeEchoFileEnv(undefined));
+  beforeAll(() => primeEckoFileEnv({}));
+  afterAll(() => primeEckoFileEnv(undefined));
 
   function withEnv(name: string, value: string | undefined, fn: () => void): void {
     const saved = process.env[name];
@@ -257,8 +257,8 @@ describe("PlayQueue - env knobs (U4, ECHO_* bounded parses)", () => {
   }
 
   test("defaults: age cap 5min, depth 20, watchdog 2min when env is unset", () => {
-    withEnv("ECHO_PLAY_QUEUE_AGE_CAP_MS", undefined, () => {
-      withEnv("ECHO_PLAY_QUEUE_MAX_DEPTH", undefined, () => {
+    withEnv("ECKO_PLAY_QUEUE_AGE_CAP_MS", undefined, () => {
+      withEnv("ECKO_PLAY_QUEUE_MAX_DEPTH", undefined, () => {
         const q = new PlayQueue<string>({ player: noopPlayer });
         expect(q.ageCapMs).toBe(300_000);
         expect(q.playerTimeoutMs).toBe(120_000);
@@ -268,8 +268,8 @@ describe("PlayQueue - env knobs (U4, ECHO_* bounded parses)", () => {
   });
 
   test("valid overrides are honored", () => {
-    withEnv("ECHO_PLAY_QUEUE_AGE_CAP_MS", "5000", () => {
-      withEnv("ECHO_PLAY_QUEUE_MAX_DEPTH", "3", () => {
+    withEnv("ECKO_PLAY_QUEUE_AGE_CAP_MS", "5000", () => {
+      withEnv("ECKO_PLAY_QUEUE_MAX_DEPTH", "3", () => {
         const q = new PlayQueue<string>({ player: noopPlayer });
         expect(q.ageCapMs).toBe(5000);
         expect(q.maxDepth).toBe(3);
@@ -279,19 +279,19 @@ describe("PlayQueue - env knobs (U4, ECHO_* bounded parses)", () => {
 
   test("NaN / negative / zero / below-floor values fall back to the default", () => {
     for (const bad of ["garbage", "-5", "0", "999"]) { // age-cap floor is 1000
-      withEnv("ECHO_PLAY_QUEUE_AGE_CAP_MS", bad, () => {
+      withEnv("ECKO_PLAY_QUEUE_AGE_CAP_MS", bad, () => {
         expect(new PlayQueue<string>({ player: noopPlayer }).ageCapMs).toBe(300_000);
       });
     }
     for (const bad of ["garbage", "-1", "0"]) { // depth floor is 1
-      withEnv("ECHO_PLAY_QUEUE_MAX_DEPTH", bad, () => {
+      withEnv("ECKO_PLAY_QUEUE_MAX_DEPTH", bad, () => {
         expect(new PlayQueue<string>({ player: noopPlayer }).maxDepth).toBe(20);
       });
     }
   });
 
   test("explicit options win over env", () => {
-    withEnv("ECHO_PLAY_QUEUE_AGE_CAP_MS", "5000", () => {
+    withEnv("ECKO_PLAY_QUEUE_AGE_CAP_MS", "5000", () => {
       const q = new PlayQueue<string>({ player: noopPlayer, ageCapMs: 1234 });
       expect(q.ageCapMs).toBe(1234);
     });

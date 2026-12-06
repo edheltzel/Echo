@@ -12,8 +12,8 @@
 // a single size-capped JSONL file, oldest whole lines pruned on write, all
 // failures swallowed so logging can NEVER break a /notify.
 //
-// Path: ~/.agents/Echo/audio-lifecycle.jsonl (created 0700), overridable via
-// ECHO_AUDIO_LIFECYCLE_LOG. User-owned, never /tmp, never the repo. Resolved at
+// Path: ~/.agents/Ecko/audio-lifecycle.jsonl (created 0700), overridable via
+// ECKO_AUDIO_LIFECYCLE_LOG. User-owned, never /tmp, never the repo. Resolved at
 // write time (not frozen at module load) so a process setting the override
 // after import - e.g. a test - writes to the intended path regardless of import
 // order. Host-neutral: no host-adapter knowledge here.
@@ -22,7 +22,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { parseBoundedInt, resolveEchoEnv } from './env';
+import { parseBoundedInt, resolveEckoEnv } from './env';
 
 // How playback ended (KTD6): clean exit → completed; the process-timeout kill →
 // timed-out; non-zero exit / signal → killed; spawn or other failure → error.
@@ -59,14 +59,14 @@ export interface AudioLifecycleEvent {
 }
 
 export function resolveAudioLifecycleLogPath(): string {
-  return resolveEchoEnv('ECHO_AUDIO_LIFECYCLE_LOG') ?? join(homedir(), '.agents', 'Echo', 'audio-lifecycle.jsonl');
+  return resolveEckoEnv('ECKO_AUDIO_LIFECYCLE_LOG') ?? join(homedir(), '.agents', 'Ecko', 'audio-lifecycle.jsonl');
 }
 
-// ~1MB cap (floor 1KB). Override via ECHO_AUDIO_LIFECYCLE_LOG_MAX_BYTES,
+// ~1MB cap (floor 1KB). Override via ECKO_AUDIO_LIFECYCLE_LOG_MAX_BYTES,
 // resolved through the daemon's config layer (live process value, then
 // config.json, then the dotenv migration fallback) and frozen at module load.
 export const AUDIO_LIFECYCLE_LOG_MAX_BYTES = parseBoundedInt(
-  resolveEchoEnv('ECHO_AUDIO_LIFECYCLE_LOG_MAX_BYTES'),
+  resolveEckoEnv('ECKO_AUDIO_LIFECYCLE_LOG_MAX_BYTES'),
   1_000_000,
   1024,
 );

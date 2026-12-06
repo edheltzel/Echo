@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Echo dashboard</title>
+<title>Ecko dashboard</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cstyle%3Epath{stroke:%231A1A1A}@media%20(prefers-color-scheme:dark){path{stroke:%23EDEDED}}%3C/style%3E%3Cpath%20d='M3%2010v4M6%207v10M9%204v16M12%208v8M15%203v18M18%206v12M21%209.5v5'%20fill='none'%20stroke-width='2'%20stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   .neutral.dark{--bg:#131313;--card:#1F1F1F;--in:#181818;--sel:#313131;--b:#2E2E2E;--t:#EDEDED;--m:#A3A3A3;--f:#7A7A7A;--pri:#EDEDED;--pt:#181818;--err:#E0948D;--ok:#7CC793}
@@ -128,7 +128,7 @@
 </style>
 <script>
   (function () {
-    var p = localStorage.getItem("echo.palette"), s = localStorage.getItem("echo.scheme");
+    var p = localStorage.getItem("ecko.palette"), s = localStorage.getItem("ecko.scheme");
     if (["neutral", "hc", "slate", "amber"].indexOf(p) < 0) p = "neutral";
     if (s !== "light" && s !== "dark") s = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
     document.documentElement.className = p + " " + s;
@@ -140,9 +140,9 @@
 <header class="top">
   <div class="brand">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4M6 7v10M9 4v16M12 8v8M15 3v18M18 6v12M21 9.5v5"/></svg></div>
-    <div><h1>Echo</h1><div class="cap mono" id="meta">localhost &middot; one setting for every agent</div></div>
+    <div><h1>Ecko</h1><div class="cap mono" id="meta">localhost &middot; one setting for every agent</div></div>
   </div>
-  <span class="pill" id="conn" data-conn="checking" role="status"><span class="dot" aria-hidden="true"></span><span id="conn-text">Checking Echo</span></span>
+  <span class="pill" id="conn" data-conn="checking" role="status"><span class="dot" aria-hidden="true"></span><span id="conn-text">Checking Ecko</span></span>
   <span class="pill v mono" id="version" hidden></span>
   <div class="theme">
     <label class="sr" for="palette">Theme</label>
@@ -160,8 +160,8 @@
 <section class="c hero" id="hero" data-state="checking" aria-labelledby="state-title">
   <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="ico-waves" d="M17 9a4 4 0 010 6M19.5 6.5a8 8 0 010 11"/></svg></div>
   <div class="hero-text" aria-live="polite">
-    <h2 class="big" id="state-title">Checking Echo</h2>
-    <div class="hero-line" id="state-line">Looking for the Echo service on this Mac.</div>
+    <h2 class="big" id="state-title">Checking Ecko</h2>
+    <div class="hero-line" id="state-line">Looking for the Ecko service on this Mac.</div>
     <div class="facts" id="facts"></div>
   </div>
   <div class="actions">
@@ -174,20 +174,20 @@
 <div class="col">
 <section class="c" aria-labelledby="h-sound">
   <h2 id="h-sound">Sound and alerts</h2>
-  <p class="cap sub">The same switches as the Echo menu bar app. They change every agent at once.</p>
+  <p class="cap sub">The same switches as the Ecko menu bar app. They change every agent at once.</p>
   <div class="set">
     <div class="set-text"><div class="name" id="n-banner">Notifications</div><div class="desc" id="d-banner">Show a macOS banner for each message.</div></div>
     <button type="button" class="sw" role="switch" aria-checked="false" data-switch="banner" data-live aria-labelledby="n-banner" aria-describedby="d-banner"><span class="track"><span class="knob"></span></span><span class="state" aria-hidden="true">Off</span></button>
   </div>
   <div class="set" style="display:block">
-    <div class="name" id="n-mode">How Echo sounds</div>
+    <div class="name" id="n-mode">How Ecko sounds</div>
     <div class="desc" id="d-mode" style="margin-bottom:var(--s3)">Speak reads each message out loud. Sounds only plays a short sound. Silent shows banners only.</div>
     <div class="seg full" role="group" aria-labelledby="n-mode" aria-describedby="d-mode">
       <button type="button" data-mode="speech" data-live>Speak</button><button type="button" data-mode="sounds" data-live>Sounds only</button><button type="button" data-mode="silent" data-live>Silent</button>
     </div>
   </div>
   <div class="set">
-    <div class="set-text"><div class="name" id="n-feedback">Audio feedback</div><div class="desc" id="d-feedback">Play the notification sound before Echo speaks.</div><div class="why" id="why-feedback"></div></div>
+    <div class="set-text"><div class="name" id="n-feedback">Audio feedback</div><div class="desc" id="d-feedback">Play the notification sound before Ecko speaks.</div><div class="why" id="why-feedback"></div></div>
     <button type="button" class="sw" role="switch" aria-checked="false" data-switch="feedback" data-live aria-labelledby="n-feedback" aria-describedby="d-feedback why-feedback"><span class="track"><span class="knob"></span></span><span class="state" aria-hidden="true">Off</span></button>
   </div>
   <div class="set">
@@ -218,7 +218,7 @@
 <div class="col">
 <section class="c" aria-labelledby="h-quiet">
   <h2 id="h-quiet">Quiet time</h2>
-  <p class="cap sub">Muting keeps Echo running. Messages still arrive and are logged, they just make no sound.</p>
+  <p class="cap sub">Muting keeps Ecko running. Messages still arrive and are logged, they just make no sound.</p>
   <div class="block">
     <h3 id="h-mute">Mute until you turn it back on</h3>
     <p class="desc">Press the lit button again to unmute.</p>
@@ -228,7 +228,7 @@
   </div>
   <div class="block" aria-labelledby="h-snooze" role="group">
     <h3 id="h-snooze">Snooze for a while</h3>
-    <p class="desc">Echo turns itself back on when the time is up.</p>
+    <p class="desc">Ecko turns itself back on when the time is up.</p>
     <span class="lab" id="scope-label">What to quiet</span>
     <div class="seg small" role="group" aria-labelledby="scope-label" style="margin-bottom:var(--s3)">
       <button type="button" data-scope="all" aria-pressed="true">Everything</button><button type="button" data-scope="tts">Spoken voice</button><button type="button" data-scope="mic">Microphone</button>
@@ -292,7 +292,7 @@ const SCOPE_WORDS = { all: "everything", tts: "the spoken voice", mic: "the micr
 
 function applyTheme(p, s) {
   document.documentElement.className = p + " " + s;
-  localStorage.setItem("echo.palette", p); localStorage.setItem("echo.scheme", s);
+  localStorage.setItem("ecko.palette", p); localStorage.setItem("ecko.scheme", s);
   $("palette").value = p; press("[data-scheme]", "scheme", s);
 }
 const [curP, curS] = document.documentElement.className.split(" ");
@@ -320,10 +320,10 @@ async function post(path, body) {
   let r;
   try {
     r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body === undefined ? "" : JSON.stringify(body) });
-  } catch { throw new Error("Can't reach Echo. Run cli/echo doctor in a terminal."); }
+  } catch { throw new Error("Can't reach Ecko. Run cli/ecko doctor in a terminal."); }
   const j = await r.json().catch(() => ({}));
   if (r.status === 429) throw new Error("Too many changes in a short time. Wait a minute and try again.");
-  if (!r.ok) throw new Error(j.message || ("Echo answered with error " + r.status));
+  if (!r.ok) throw new Error(j.message || ("Ecko answered with error " + r.status));
   return j;
 }
 
@@ -333,7 +333,7 @@ function render(h) {
   health = h;
   document.body.dataset.conn = "up";
   $("conn").dataset.conn = h.status === "healthy" ? "up" : "warn";
-  $("conn-text").textContent = h.status === "healthy" ? "Echo is running" : "Echo needs attention: " + (h.status ?? "unknown");
+  $("conn-text").textContent = h.status === "healthy" ? "Ecko is running" : "Ecko needs attention: " + (h.status ?? "unknown");
   $("meta").textContent = "localhost:" + (h.port ?? location.port) + " \u00b7 one setting for every agent";
   $("version").textContent = h.version ? "v" + String(h.version).replace(/^v/, "") : "";
   $("version").hidden = !h.version;
@@ -350,23 +350,23 @@ function render(h) {
   if (snoozed) {
     state = "quiet";
     title = "Snoozed until " + fmtLocal(m.muted_until);
-    line = "Quiet: " + SCOPE_WORDS[m.scope] + ". " + left + ", then Echo comes back on its own.";
-    main = { label: "Resume now", run: () => post("/mute", m.resume ? { muted: true, scope: m.resume } : { muted: false }), ok: m.resume ? "Snooze ended. Back to the earlier mute." : "Snooze ended. Echo is back on." };
+    line = "Quiet: " + SCOPE_WORDS[m.scope] + ". " + left + ", then Ecko comes back on its own.";
+    main = { label: "Resume now", run: () => post("/mute", m.resume ? { muted: true, scope: m.resume } : { muted: false }), ok: m.resume ? "Snooze ended. Back to the earlier mute." : "Snooze ended. Ecko is back on." };
   } else if (speakerMuted) {
     state = "quiet";
-    title = m.scope === "tts" ? "Spoken voice is muted" : "Echo is muted";
+    title = m.scope === "tts" ? "Spoken voice is muted" : "Ecko is muted";
     line = m.scope === "tts" ? "Messages play a sound instead of speaking, until you unmute." : "No speech, no sounds, and no voice-ask microphone, until you unmute.";
-    main = { label: "Unmute", run: () => post("/mute", { muted: false }), ok: "Unmuted. Echo is back on." };
+    main = { label: "Unmute", run: () => post("/mute", { muted: false }), ok: "Unmuted. Ecko is back on." };
   } else if (mode === "silent") {
-    title = "Echo is silent";
+    title = "Ecko is silent";
     line = banner ? "You see a banner for each message, but hear nothing." : "No sound and no banners. Messages are only logged.";
-    main = { label: "Turn sound on", run: () => post("/mode", { mode: "speech" }), ok: "Sound on. Echo will speak." };
+    main = { label: "Turn sound on", run: () => post("/mode", { mode: "speech" }), ok: "Sound on. Ecko will speak." };
   } else if (mode === "sounds") {
-    title = "Echo plays sounds";
+    title = "Ecko plays sounds";
     line = "A short sound for each message, no speech.";
   } else {
-    title = "Echo is speaking";
-    line = "Echo reads each message out loud.";
+    title = "Ecko is speaking";
+    line = "Ecko reads each message out loud.";
   }
   if (!snoozed) alt = { label: "Snooze 30 min", run: () => post("/mute", { muted: true, scope: "all", duration_minutes: 30 }), ok: "Snoozed for 30 minutes." };
   if (!main) { main = alt; alt = null; }
@@ -406,13 +406,13 @@ function renderDown() {
   health = null;
   document.body.dataset.conn = "down";
   $("conn").dataset.conn = "down";
-  $("conn-text").textContent = "Can't reach Echo";
+  $("conn-text").textContent = "Can't reach Ecko";
   $("hero").dataset.state = "down";
-  $("state-title").textContent = "Can't reach Echo";
-  $("state-line").textContent = "The Echo service is not answering. Run cli/echo doctor in a terminal to find out why. This page will reconnect by itself.";
+  $("state-title").textContent = "Can't reach Ecko";
+  $("state-line").textContent = "The Ecko service is not answering. Run cli/ecko doctor in a terminal to find out why. This page will reconnect by itself.";
   $("facts").replaceChildren();
   $("ico-waves").setAttribute("d", "M17 9l4 6M21 9l-4 6");
-  heroButton($("hero-main"), { label: "Try again", run: async () => { await refresh(); if (!health) throw new Error("Still can't reach Echo. Run cli/echo doctor in a terminal."); }, ok: "Connected to Echo." });
+  heroButton($("hero-main"), { label: "Try again", run: async () => { await refresh(); if (!health) throw new Error("Still can't reach Ecko. Run cli/ecko doctor in a terminal."); }, ok: "Connected to Ecko." });
   heroButton($("hero-alt"), null);
   all("[data-live]").forEach((b) => b.disabled = true);
 }
@@ -436,7 +436,7 @@ async function act(btn, fn, ok) {
     const res = await fn();
     const msg = typeof ok === "function" ? ok(res) : ok;
     if (msg) toast(msg);
-  } catch (e) { toast("Couldn't change Echo: " + e.message, true); }
+  } catch (e) { toast("Couldn't change Ecko: " + e.message, true); }
   btn.removeAttribute("aria-busy"); btn.disabled = false;
   await refresh();
 }
@@ -515,10 +515,10 @@ all("[data-preset]").forEach((b) => b.onclick = () => act(b, () => {
 const MUTE_DONE = { all: "Muted everything.", tts: "Muted the spoken voice. Messages play a sound instead.", mic: "Microphone off. Agents can't ask you questions out loud." };
 all("[data-mute]").forEach((b) => b.onclick = () => {
   const on = b.getAttribute("aria-pressed") === "true";
-  act(b, () => post("/mute", on ? { muted: false } : { muted: true, scope: b.dataset.mute }), on ? "Unmuted. Echo is back on." : MUTE_DONE[b.dataset.mute]);
+  act(b, () => post("/mute", on ? { muted: false } : { muted: true, scope: b.dataset.mute }), on ? "Unmuted. Ecko is back on." : MUTE_DONE[b.dataset.mute]);
 });
 
-const MODE_DONE = { speech: "Echo will speak each message.", sounds: "Echo will play a sound instead of speaking.", silent: "Echo is silent. Banners only." };
+const MODE_DONE = { speech: "Ecko will speak each message.", sounds: "Ecko will play a sound instead of speaking.", silent: "Ecko is silent. Banners only." };
 all("[data-mode]").forEach((b) => b.onclick = () => {
   if (b.getAttribute("aria-pressed") === "true") return toast(MODE_DONE[b.dataset.mode]);
   act(b, () => post("/mode", { mode: b.dataset.mode }), MODE_DONE[b.dataset.mode]);
@@ -566,7 +566,7 @@ async function loadStatic() {
   } catch { $("voices").replaceChildren(li("Can't load voices right now", true)); }
   try {
     const c = await (await fetch("/dashboard/config")).json();
-    $("config").textContent = c.present ? JSON.stringify(c.config, null, 2) + (c.error ? "\n" + c.error : "") : "No config.json yet (" + (c.path || "path not found") + "). Echo is using its defaults.";
+    $("config").textContent = c.present ? JSON.stringify(c.config, null, 2) + (c.error ? "\n" + c.error : "") : "No config.json yet (" + (c.path || "path not found") + "). Ecko is using its defaults.";
   } catch { $("config").textContent = "Can't load the settings file right now."; }
 }
 

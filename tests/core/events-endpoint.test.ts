@@ -6,11 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const TMP = mkdtempSync(join(tmpdir(), "events-ep-"));
-process.env.ECHO_MUTE_STATE_PATH = join(TMP, "mute.json");
-process.env.ECHO_MODE_STATE_PATH = join(TMP, "mode.json");
-process.env.ECHO_BANNER_STATE_PATH = join(TMP, "banner.json");
-process.env.ECHO_FEEDBACK_STATE_PATH = join(TMP, "feedback.json");
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_MUTE_STATE_PATH = join(TMP, "mute.json");
+process.env.ECKO_MODE_STATE_PATH = join(TMP, "mode.json");
+process.env.ECKO_BANNER_STATE_PATH = join(TMP, "banner.json");
+process.env.ECKO_FEEDBACK_STATE_PATH = join(TMP, "feedback.json");
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
 
 const { server } = await import("../../core/server.ts");
 const BASE = `http://127.0.0.1:${server.port}`;
@@ -112,7 +112,7 @@ describe("GET /events", () => {
     const { stream } = await open();
     try {
       await stream.next();
-      writeFileSync(process.env.ECHO_MUTE_STATE_PATH!, JSON.stringify({
+      writeFileSync(process.env.ECKO_MUTE_STATE_PATH!, JSON.stringify({
         muted: true, muted_until: new Date(Date.now() + 1500).toISOString(), scope: "all",
       }));
       let seen = await stream.next(3000);

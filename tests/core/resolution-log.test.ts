@@ -8,7 +8,7 @@
 //      write so the file never exceeds the cap and always keeps the newest line.
 //
 // PORT=0 binds an ephemeral port so importing the daemon never collides with a
-// running :3246 instance. ECHO_RESOLUTION_LOG is set before the first
+// running :3246 instance. ECKO_RESOLUTION_LOG is set before the first
 // /notify; the daemon resolves the log path at write time (not frozen at module
 // load), so this test reads its own temp file regardless of sibling import order.
 process.env.PORT = "0";
@@ -47,15 +47,15 @@ mock.module("node:child_process", () => ({
 // --- temp log path (captured by the daemon at import) -----------------------
 const TMP = mkdtempSync(join(tmpdir(), "vrlog-"));
 const HTTP_LOG = join(TMP, "http-resolution.jsonl");
-process.env.ECHO_RESOLUTION_LOG = HTTP_LOG;
+process.env.ECKO_RESOLUTION_LOG = HTTP_LOG;
 // The agent-key test drives a stubbed edgetts speak, which creates real temp
 // dirs under AUDIO_CACHE_DIR (a module-load const) - point it at scratch. If a
 // sibling file already imported the daemon its own scratch dir won, which is
 // equally safe.
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
 // Pin the runtime-mute state (#83) away from the operator's real mute.json -
 // a live muted state would suppress the `say`/edgetts positive controls here.
-process.env.ECHO_MUTE_STATE_PATH ??= join(TMP, "mute.json");
+process.env.ECKO_MUTE_STATE_PATH ??= join(TMP, "mute.json");
 
 const { server, voicesConfig, writeResolutionEvent, drainNotifications } = await import("../../core/server.ts");
 const PORT = (server as any).port;

@@ -10,7 +10,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { createConnection, type Socket } from "node:net";
 import { isatty } from "node:tty";
-import { loadEchoConfiguration, parseEchoBoolean } from "./echo-env";
+import { loadEckoConfiguration, parseEckoBoolean } from "./ecko-env";
 
 const ESC = "\x1b";
 const ST = `${ESC}\\`;
@@ -42,7 +42,7 @@ export interface TerminalNotificationContext {
   env?: Record<string, string | undefined>;
   /**
    * Show notifications through the terminal (OSC) instead of the daemon's macOS
-   * banner. Unset reads ECHO_TERMINAL_NOTIFICATIONS from config.json (default off).
+   * banner. Unset reads ECKO_TERMINAL_NOTIFICATIONS from config.json (default off).
    */
   terminalNotifications?: boolean;
   writer?: NativeTerminalWriter;
@@ -52,7 +52,7 @@ export interface TerminalNotificationContext {
     show?: (notification: VisualNotification) => Promise<HerdrShowResult>;
   };
   tmux?: {
-    /** Read-only evidence; Echo never changes this setting. */
+    /** Read-only evidence; Ecko never changes this setting. */
     allowPassthrough?: PassthroughMode;
     readOnlyEvidence?: () => PassthroughMode | Promise<PassthroughMode>;
   };
@@ -97,7 +97,7 @@ export function nativeContextFromAdapterContext(
   return context;
 }
 
-/** Read-only tmux passthrough evidence for a given env; Echo never mutates this setting. */
+/** Read-only tmux passthrough evidence for a given env; Ecko never mutates this setting. */
 export function tmuxContextFromEnv(
   env: Record<string, string | undefined>,
 ): TerminalNotificationContext["tmux"] | undefined {
@@ -194,10 +194,10 @@ function base64(value: string): string {
 
 function safeKittyId(value: string): string {
   const id = value.replace(/[^a-zA-Z0-9_+.\-]/g, "-").slice(0, 48);
-  return id || "echo";
+  return id || "ecko";
 }
 
-export function encodeKittyOsc99(notification: VisualNotification, notificationId = "echo"): string {
+export function encodeKittyOsc99(notification: VisualNotification, notificationId = "ecko"): string {
   const title = normalizeVisualText(notification.title, MAX_TITLE);
   const body = normalizeVisualText(notification.body, MAX_BODY);
   const id = safeKittyId(notificationId);
@@ -211,7 +211,7 @@ export function wrapTmuxPassthrough(sequence: string): string {
   return `${ESC}Ptmux;${sequence.replaceAll(ESC, ESC + ESC)}${ST}`;
 }
 
-export function kittyCapabilityQuery(notificationId = "echo"): string {
+export function kittyCapabilityQuery(notificationId = "ecko"): string {
   const id = safeKittyId(notificationId);
   return `${ESC}]99;i=${id}:p=?${ST}`;
 }
@@ -257,7 +257,7 @@ function requestHerdr(socketPath: string, notification: VisualNotification): Pro
     socket.setTimeout(HERDR_TIMEOUT_MS, () => finish(new Error("Herdr notification timed out")));
     socket.on("connect", () => {
       socket.write(JSON.stringify({
-        id: `echo-${Date.now()}`,
+        id: `ecko-${Date.now()}`,
         method: "notification.show",
         params: { title: notification.title, body: notification.body, sound: "none" },
       }) + "\n");
@@ -321,7 +321,7 @@ async function tryTerminal(
   if (!writer || writer.isTTY !== true) return { status: "unavailable", reason: "no-safe-tty", route: "terminal" };
 
   const enabled = context.terminalNotifications
-    ?? parseEchoBoolean(loadEchoConfiguration().ECHO_TERMINAL_NOTIFICATIONS, false);
+    ?? parseEckoBoolean(loadEckoConfiguration().ECKO_TERMINAL_NOTIFICATIONS, false);
   if (!enabled) return { status: "unavailable", reason: "terminal-notifications-off", route: "terminal" };
 
   const env = context.env ?? process.env;
