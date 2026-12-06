@@ -1,6 +1,6 @@
 # Voices & per-turn persona voice
 
-How to customize Echo's voices - the default (Atlas) voice, named personas, and
+How to customize Ecko's voices - the default (Atlas) voice, named personas, and
 ElevenLabs - plus how a `voice_id` actually resolves, how to debug the wrong voice, and how
 the Claude Code Stop hook speaks each turn in the right persona's voice. See
 [`configuration.md`](configuration.md) for the full config reference,
@@ -72,13 +72,13 @@ scripts/preview-voices.ts --dry-run --voices en-GB-RyanNeural   # print synth co
 
 1. Audition candidates: `bun scripts/preview-voices.ts --list` / `--locale en-GB` (see above).
 2. Edit `identity.edgetts.voice` (and optional `speed`) in `core/voices.json`.
-3. Re-stage and reload: `cli/echo update`.
+3. Re-stage and reload: `cli/ecko update`.
 4. Verify:
 
    ```bash
    curl -fsS -X POST http://localhost:3246/notify -H 'Content-Type: application/json' \
      -d '{"message":"default voice check"}'
-   tail -1 ~/Library/Logs/echo/voice-resolution.jsonl | jq
+   tail -1 ~/Library/Logs/ecko/voice-resolution.jsonl | jq
    ```
 
    You should hear the new voice, and the event should read
@@ -110,7 +110,7 @@ Grok, Codex, and Empryo use JSON `settings.json`; OpenCode uses its own `opencod
 Each genuine harness startup says one fixed line: `Claude code, ready.`, `Jay code, ready.`,
 `Grok, ready.`, `Codex, ready.`, `Pie, ready.`, `Oh em pee, ready.`, `Open code, ready.`, or `Empryo, ready.`.
 The line identifies the harness, not the persona. Persona name and voice still apply to normal
-per-turn speech; the startup line uses the resolved voice. Set `ECHO_VOICE_GREET_ON_START` to
+per-turn speech; the startup line uses the resolved voice. Set `ECKO_VOICE_GREET_ON_START` to
 `false` to silence it. Resume, reload, compact, and known child sessions stay silent.
 
 ### Which voice a harness speaks
@@ -119,19 +119,19 @@ Harnesses with native `daidentity` support pick their voice in this order:
 
 1. The project `daidentity` voice (table above).
 2. The global `daidentity` voice in the host's own config.
-3. The global fallback, `ECHO_VOICE_ID` in `~/.config/echo/config.json` (set it with
-   `cli/echo voice <name> <edge-tts-voice-id>`).
+3. The global fallback, `ECKO_VOICE_ID` in `~/.config/ecko/config.json` (set it with
+   `cli/ecko voice <name> <edge-tts-voice-id>`).
 4. The harness's own key in `core/voices.json` (below). Claude Code and Jcode have no key and
    send no `voice_id` when no voice is configured, so the daemon speaks the `identity` voice.
 
-Jcode has no native `daidentity` reader: it uses `ECHO_VOICE_ID`, then the daemon's
+Jcode has no native `daidentity` reader: it uses `ECKO_VOICE_ID`, then the daemon's
 `identity` voice.
 
 The global fallback is only for a harness that has no voice of its own. Give it a voice no
 persona uses, and you hear at once when a harness's own voice is missing or not being read.
 Names and voices fall back independently: a `daidentity` name alone does not override
-`ECHO_VOICE_ID`, and a voice alone does not override `ECHO_VOICE_PERSONA_NAME`. Claude Code
-deliberately ignores `ECHO_VOICE_PERSONA_NAME` so the global name cannot change which
+`ECKO_VOICE_ID`, and a voice alone does not override `ECKO_VOICE_PERSONA_NAME`. Claude Code
+deliberately ignores `ECKO_VOICE_PERSONA_NAME` so the global name cannot change which
 response lines belong to its DA.
 
 Harness keys apply when no `daidentity` voice or global fallback is configured. Their
@@ -165,7 +165,7 @@ Drop a `daidentity` block into the project's `.claude/settings.json`:
 ```jsonc
 {
   "daidentity": {
-    "name": "Echo",
+    "name": "Ecko",
     "voices": { "main": { "voiceId": "en-US-AndrewNeural" } }
   }
 }
@@ -176,7 +176,7 @@ Drop a `daidentity` block into the project's `.claude/settings.json`:
 takes effect on the **next** Claude Code session started in that repo. `~/.claude/settings.json`
 is never touched, so the global persona is unchanged everywhere else.
 
-**Scaffold it without hand-editing JSON:** run `/echo-voice [name] [voice]` inside the
+**Scaffold it without hand-editing JSON:** run `/ecko-voice [name] [voice]` inside the
 repo. It lists/auditions edge-tts voices, deep-merges the `daidentity` block into
 `.claude/settings.json` (preserving other settings), and can target the gitignored
 `.claude/settings.local.json` for a machine-specific voice. The command is symlinked
@@ -185,11 +185,11 @@ into `~/.claude/commands/` by the Claude Code adapter installer.
 ### Pi & omp
 
 Both `.pi/settings.json` (JSON) and `.omp/config.yml` (YAML) take the same `daidentity`
-shape as Claude Code - drop it in by hand, or scaffold it with the **same `/echo-voice`
+shape as Claude Code - drop it in by hand, or scaffold it with the **same `/ecko-voice`
 command** inside a Pi/omp session:
 
 ```text
-/echo-voice [name] [voice]
+/ecko-voice [name] [voice]
 ```
 
 Anything omitted is prompted for. The command validates the edge-tts voice, then
@@ -199,7 +199,7 @@ config aborts rather than being clobbered. Unlike Claude Code's symlinked markdo
 command, this one ships with the adapter itself, so there is no installer step. Takes
 effect on the next session in that repo.
 
-For the global fallback, use [`cli/echo voice`](#which-voice-a-harness-speaks), which
+For the global fallback, use [`cli/ecko voice`](#which-voice-a-harness-speaks), which
 validates the edge-tts voice before writing it. See
 [`adapters/pi/README.md`](../adapters/pi/README.md) and
 [`adapters/omp/README.md`](../adapters/omp/README.md).
@@ -208,17 +208,17 @@ validates the edge-tts voice before writing it. See
 
 Use the `daidentity` shape and [voice order above](#which-voice-a-harness-speaks).
 There is no `config.toml` path. New sessions say `Grok, ready.` unless
-`ECHO_VOICE_GREET_ON_START=false`. See [`adapters/grok/README.md`](../adapters/grok/README.md).
+`ECKO_VOICE_GREET_ON_START=false`. See [`adapters/grok/README.md`](../adapters/grok/README.md).
 
 ### Codex
 
 Use the `daidentity` shape and [voice order above](#which-voice-a-harness-speaks).
 The override file is `.codex/settings.json`, not Codex `config.toml`. `SessionStart` source `startup` says
-`Codex, ready.` unless `ECHO_VOICE_GREET_ON_START=false`. See [`adapters/codex/README.md`](../adapters/codex/README.md).
+`Codex, ready.` unless `ECKO_VOICE_GREET_ON_START=false`. See [`adapters/codex/README.md`](../adapters/codex/README.md).
 
-When `cli/echo voice` runs in a terminal it also asks **“Enable voice for subagents?”**;
+When `cli/ecko voice` runs in a terminal it also asks **“Enable voice for subagents?”**;
 an empty answer is **No**. The answer is stored as
-`ECHO_VOICE_SUPPRESS_SUBAGENTS` (`true` keeps subagents silent, `false` opts them in),
+`ECKO_VOICE_SUPPRESS_SUBAGENTS` (`true` keeps subagents silent, `false` opts them in),
 and the Claude Code `VoiceGate` reads the same setting. For automation, use
 `--allow-subagents` or `--suppress-subagents`; a first non-interactive configuration
 uses the safe silent default.
@@ -227,7 +227,7 @@ uses the safe silent default.
 
 1. Audition and confirm the target voice name exists (`--list`, as above).
 2. Edit that agent's `edgetts.voice` (and optional `speed`) in `core/voices.json`.
-3. Re-stage and reload: `cli/echo update`.
+3. Re-stage and reload: `cli/ecko update`.
 4. Verify with `-d '{"message":"voice check","voice_id":"<key>"}'` - the resolution event
    should read `"resolution":"agent-key"` with the new voice.
 
@@ -235,7 +235,7 @@ uses the safe silent default.
 
 1. Add a keyed entry to `agents` in `core/voices.json` - mirror an existing one:
    `description`, optional `catchphrase`, at least an `edgetts` block (validate the voice
-   name with `--list`; add `kokoro`/`elevenlabs` blocks for parity). Then `cli/echo update`.
+   name with `--list`; add `kokoro`/`elevenlabs` blocks for parity). Then `cli/ecko update`.
 2. Bind the persona to that key in its `atlas-config` brief (`~/.claude/agents/<Name>.md`):
    set frontmatter `voiceId: <key>` and make every self-voice `curl` POST
    `http://localhost:3246/notify` with `"voice_id":"<key>"`. The self-voice instruction must
@@ -250,7 +250,7 @@ by `bun test`.
 
 ## Set up ElevenLabs
 
-Prerequisites: Echo installed and running (`curl -fsS http://localhost:3246/health` returns
+Prerequisites: Ecko installed and running (`curl -fsS http://localhost:3246/health` returns
 JSON); an ElevenLabs API key.
 
 1. Put the key where the daemon reads it. `config.json` rejects secrets, so this one setting
@@ -258,13 +258,13 @@ JSON); an ElevenLabs API key.
    [`configuration.md`](configuration.md#elevenlabs_api_key-the-one-secret-and-where-it-lives):
 
    ```bash
-   mkdir -p ~/.config/echo
-   echo 'ELEVENLABS_API_KEY=sk_…' >> ~/.config/echo/.env
+   mkdir -p ~/.config/ecko
+   echo 'ELEVENLABS_API_KEY=sk_…' >> ~/.config/ecko/.env
    ```
 
 2. In `core/voices.json`, set `providers.elevenlabs.enabled` to `true`. Leave
    `apiKey: "${ELEVENLABS_API_KEY}"` as shipped - it expands from the env at startup.
-3. Run `cli/echo update`, which re-stages the edited `voices.json` and reloads, so the daemon
+3. Run `cli/ecko update`, which re-stages the edited `voices.json` and reloads, so the daemon
    re-reads both files.
 4. Verify configuration:
 
@@ -283,12 +283,12 @@ JSON); an ElevenLabs API key.
 
    With ElevenLabs as the active provider you should hear Kai's ElevenLabs voice and the
    newest resolution event shows `"provider":"elevenlabs","success":true`. If it shows
-   `outcome":"failed"`, check `~/Library/Logs/echo.log` for the API error (`401` = bad key).
+   `outcome":"failed"`, check `~/Library/Logs/ecko.log` for the API error (`401` = bad key).
    With the shipped order, edge-tts still speaks first - ElevenLabs is a fallback until you
    prefer it (next section).
 
 **Prefer ElevenLabs as the primary voice:** set `"defaultProvider": "elevenlabs"` in
-`voices.json`, run `cli/echo update`, and confirm `curl -fsS http://localhost:3246/health | jq -r
+`voices.json`, run `cli/ecko update`, and confirm `curl -fsS http://localhost:3246/health | jq -r
 .activeProvider` prints `elevenlabs`. Note ElevenLabs egresses to `api.elevenlabs.io` -
 see [`providers-observability.md`](providers-observability.md).
 
@@ -296,16 +296,16 @@ see [`providers-observability.md`](providers-observability.md).
 
 Three signals, in order:
 
-1. **Resolution log** - `tail -1 ~/Library/Logs/echo/voice-resolution.jsonl | jq` (fields:
+1. **Resolution log** - `tail -1 ~/Library/Logs/ecko/voice-resolution.jsonl | jq` (fields:
    [`providers-observability.md`](providers-observability.md)). Branch on `resolution`:
-   - `requested_voice_id` matches the global `ECHO_VOICE_ID` → check whether the harness
+   - `requested_voice_id` matches the global `ECKO_VOICE_ID` → check whether the harness
      loaded its own voice or explicitly configured the same value. Find its config file in
      [Per-project persona & voice](#per-project-persona--voice-local-override).
    - `fallback` + `resolution_reason` → the `voice_id` isn't a configured name key. List
      valid keys with `jq -r '.agents | keys[]' core/voices.json`, fix the key or add the
      persona.
    - `agent-key` but the wrong `provider` spoke → read `attempts[]`: `disabled` = enable it
-     in `voices.json` + `cli/echo update`; `circuit-open` = see `/health` `.circuit_breakers` and
+     in `voices.json` + `cli/ecko update`; `circuit-open` = see `/health` `.circuit_breakers` and
      [`reliability.md`](reliability.md) (auto-retests after 60s); `unhealthy`/`failed` =
      provider-specific. Additive attempt fields (`phase`, `reason`, `stderr`, `timeout_ms`)
      narrow the branch: edge-tts `synthesis` means the real provider failed; edge-tts
@@ -316,7 +316,7 @@ Three signals, in order:
      the daemon log.
 2. **`/health`** - `curl -fsS http://localhost:3246/health | jq` for the config/state
    snapshot: `activeProvider`, per-provider `enabled`/`healthy`, breaker state.
-3. **Daemon log** - `~/Library/Logs/echo.log` for the human-readable per-request narrative
+3. **Daemon log** - `~/Library/Logs/ecko.log` for the human-readable per-request narrative
    (`📨 Notification`, `⏭️ Skipping <provider> (…)`, provider errors).
 
 After a config change, follow the reload or new-session guidance at the top of this page,
@@ -384,7 +384,7 @@ A missing or malformed `voices.json` does not stop the daemon: it logs one
 `⚠️ Failed to load voices.json` warning at startup and uses **built-in defaults that differ
 from the shipped file** - kokoro `enabled: true` and an empty `agents` map, so every persona
 `voice_id` then resolves as `fallback`. If all persona voices break at once, check the top of
-`~/Library/Logs/echo.log` for that warning. When the file does parse, it is merged over the
+`~/Library/Logs/ecko.log` for that warning. When the file does parse, it is merged over the
 defaults: top-level keys shallowly, `providers` one level deep - `identity`, `agents`, and
 `fallbackOrder` are taken wholesale from your file.
 

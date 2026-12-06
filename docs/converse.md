@@ -1,17 +1,17 @@
 # Voice ask (speech-to-text)
 
-Echo speaks, and it listens. With voice ask, an agent asks you one question out loud, you answer
+Ecko speaks, and it listens. With voice ask, an agent asks you one question out loud, you answer
 by voice, and your reply comes back to the agent as text. Transcription runs on your Mac, with no
 cloud step. Each ask is one exchange: one question, one spoken reply, one transcript (the
-`echo-converse` coordinator runs it).
+`ecko-converse` coordinator runs it).
 
-This is Echo's speech-to-text feature. It is separate from notification text-to-speech (`/notify` on
-`:3246`, see [what-echo-does.md](what-echo-does.md)): different port, different dependencies, and
-its own mute scope (`cli/echo mute on mic`).
+This is Ecko's speech-to-text feature. It is separate from notification text-to-speech (`/notify` on
+`:3246`, see [what-ecko-does.md](what-ecko-does.md)): different port, different dependencies, and
+its own mute scope (`cli/ecko mute on mic`).
 
 ## How it works
 
-Pi and omp register an `echo_ask` tool inside their existing adapters; Claude Code consumes the
+Pi and omp register an `ecko_ask` tool inside their existing adapters; Claude Code consumes the
 same tool through `adapters/mcp/`. Hosts do not call the HTTP surface directly. All three route to
 one place: `askOnce` in `converse/client.ts`, but only after the caller proves that its live host
 session granted microphone consent.
@@ -26,7 +26,7 @@ tests/e2e-converse.sh                      # isolated end-to-end turn, no microp
 ## Before you enable it
 
 Voice ask is useful when an agent needs one short answer while you are away from the keyboard. It
-is not a hands-free chat mode: every `echo_ask` call speaks one question, records one reply, returns
+is not a hands-free chat mode: every `ecko_ask` call speaks one question, records one reply, returns
 that transcript, and ends.
 
 ### Set it up
@@ -39,9 +39,9 @@ brew install sox
 brew install yap
 ```
 
-A local `whisper-cli` with `ECHO_CONVERSE_WHISPER_MODEL` set in config.json can replace `yap`; it does not replace
+A local `whisper-cli` with `ECKO_CONVERSE_WHISPER_MODEL` set in config.json can replace `yap`; it does not replace
 `sox`. Installing a Pi, omp, or MCP adapter checks for `sox` and `rec` but only warns if they are
-missing, because the same adapter can still deliver ordinary notifications. At call time Echo
+missing, because the same adapter can still deliver ordinary notifications. At call time Ecko
 checks `rec` and the selected transcriber before recording. `sox` itself is invoked later only by
 the Whisper resample, so the installer and doctor check is the support boundary even though a
 custom `rec` plus `yap` path does not execute the `sox` binary.
@@ -51,26 +51,26 @@ custom `rec` plus `yap` path does not execute the `sox` binary.
 On a fresh macOS permission state, the first ask that reaches `rec` should show the system
 microphone prompt. If access was denied before, macOS may not prompt again; re-enable it in
 **System Settings → Privacy & Security → Microphone**. In the measured Pi and omp topology, macOS
-shows the terminal application as the requester, not Echo's background daemon. Claude Code's MCP
+shows the terminal application as the requester, not Ecko's background daemon. Claude Code's MCP
 ancestry is expected to reach the terminal in the same way, but that path has not yet been
-verified. Echo keeps the observed process ancestry for each turn instead of claiming the
+verified. Ecko keeps the observed process ancestry for each turn instead of claiming the
 attribution is guaranteed.
 
-Echo itself does not show a per-question approval prompt. Once macOS permission exists, an agent
-that the coding host allows to call `echo_ask` can start a one-reply recording immediately; a host
+Ecko itself does not show a per-question approval prompt. Once macOS permission exists, an agent
+that the coding host allows to call `ecko_ask` can start a one-reply recording immediately; a host
 may still apply its own tool policy. The durable microphone control is the macOS grant for the
 application that owns capture. On the measured Pi/omp path that application is the terminal;
 Claude Code may differ.
 
 ### Privacy
 
-The reply is a temporary WAV under `~/Library/Caches/echo/converse/`, inside a directory readable
-only by the current user. Echo makes the file mode `0600` before transcription and deletes it in a
+The reply is a temporary WAV under `~/Library/Caches/ecko/converse/`, inside a directory readable
+only by the current user. Ecko makes the file mode `0600` before transcription and deletes it in a
 `finally` block on handled success, silence, cancellation, or failure. An abrupt process crash or
 `SIGKILL` cannot run that cleanup and may leave a file in the private cache directory; it is safe
 to remove. Transcription is local. The audio and transcript never go to the coordinator; it
 receives only the transcript character count, while the transcript returns directly to the
-calling host. The question still uses Echo's configured TTS provider, so the default online Edge
+calling host. The question still uses Ecko's configured TTS provider, so the default online Edge
 provider may receive the question text.
 
 ## Why capture lives in the caller, not the daemon
@@ -87,7 +87,7 @@ host (macOS 26.5.2) measured both topologies:
 So an always-on service cannot own the microphone: it gets no prompt surface, no grant, and no
 audio. The capability is split accordingly.
 
-- **The coordinator** (`converse/server.ts`, port **32468**, keypad ECHOV) books the microphone,
+- **The coordinator** (`converse/server.ts`, port **32468**) books the microphone,
   speaks the question through core and waits for that request's exact playback completion plus a
   capture reservation. It never opens the microphone,
   and it never spawns a subprocess at all. `tests/converse/architecture-invariants.test.ts`
@@ -112,8 +112,8 @@ There is deliberately **no LaunchAgent** for this capability. The coordinator st
 ## Session-scoped consent
 
 The macOS TCC grant is necessary but not sufficient. TCC remembers the terminal application's
-microphone permission, so later recorder children can otherwise open silently. Echo therefore
-requires a separate informed decision once per live host session. The first valid `echo_ask`
+microphone permission, so later recorder children can otherwise open silently. Ecko therefore
+requires a separate informed decision once per live host session. The first valid `ecko_ask`
 call presents that session's consent surface before it can reach `askOnce`. The outcome splits
 on whether the human produced a signal: a grant is reused, and a prompt the human explicitly
 declines or aborts is a sticky denial for that session (`session_consent_denied`, never
@@ -133,12 +133,12 @@ could not honor. omp supplies it while the session is in live mode
 | Pi | `ctx.ui.confirm` on the first valid call | One `SessionConsent` object in the active `adapters/pi` extension instance, keyed by `sessionManager.getSessionFile()` then `getSessionId()` | `session_shutdown`; `session_start` creates a fresh scope, including after `/reload`, `/new`, `/resume` or `/fork` |
 | omp | `ctx.ui.confirm` on the first valid call | One `SessionConsent` object in the active `adapters/omp` extension instance, keyed by the same session-manager identity | Same lifecycle as Pi |
 | Claude Code through MCP | A macOS `osascript` dialog from the stdio MCP child on the first valid call | One `SessionConsent` object in `runStdioServer`, keyed by a random connection id | MCP stdin closes or the MCP process exits |
-| Claude Code hooks | No independent surface: hooks cannot return a transcript, so they do not expose `echo_ask` | None; the Claude Code route is the MCP row above | Not applicable |
+| Claude Code hooks | No independent surface: hooks cannot return a transcript, so they do not expose `ecko_ask` | None; the Claude Code route is the MCP row above | Not applicable |
 
 MCP has no conversation-start or conversation-end message. Its enforceable session boundary is
 therefore one stdio connection/process, not a guessed Claude conversation id. If a client reuses
 one MCP process across its own conversation reset, the grant conditionally lasts for that reused
-connection; Echo cannot claim a narrower boundary the protocol does not publish. Pi/omp sessions
+connection; Ecko cannot claim a narrower boundary the protocol does not publish. Pi/omp sessions
 without UI (`print`/`json`) refuse rather than substituting an ambient or model-supplied grant.
 An abort while the prompt is up is a human signal and denies the session; a broken or
 unpresentable surface, or a cancellation that lands before any prompt is presented, fails only
@@ -146,7 +146,7 @@ that call and stays retryable. An answer that arrives after session shutdown can
 replacement session.
 
 For the measured direct-terminal topology, the human grants microphone access to the terminal
-application (WezTerm, iTerm, Ghostty, Terminal), not to `yap`, `rec` or Echo's coordinator. Pi and
+application (WezTerm, iTerm, Ghostty, Terminal), not to `yap`, `rec` or Ecko's coordinator. Pi and
 omp use that shape. Claude Code remains the explicit unverified case above. If the product later
 requires a separately attributed capture parent, that would need a signed GUI helper with a
 microphone usage description and is a separate architecture decision.
@@ -242,9 +242,9 @@ words stay in the process that captured them.
 | Speak | core `POST /notify` (whole existing TTS chain) |
 | Capture | `rec` (sox) with the `silence` effect for endpointing, at the device's native rate |
 | Silence modes | `quick` 0.5s / `standard` 1.5s (default; today's timeout) / `thoughtful` 2.5s. VoiceLayer names, sox trailing-silence windows. |
-| Stop token | Touch `~/.local/state/echo/converse/stop`, or `POST /turn/:id/stop`. SIGTERMs the recorder; the audio is transcribed. Not a cancel. |
+| Stop token | Touch `~/.local/state/ecko/converse/stop`, or `POST /turn/:id/stop`. SIGTERMs the recorder; the audio is transcribed. Not a cancel. |
 | Tier 1 transcribe | `yap transcribe` - Apple SpeechAnalyzer, on-device, no model download |
-| Tier 2 transcribe | `whisper-cli` - portable, needs a user-supplied ggml model (`ECHO_CONVERSE_WHISPER_MODEL`) |
+| Tier 2 transcribe | `whisper-cli` - portable, needs a user-supplied ggml model (`ECKO_CONVERSE_WHISPER_MODEL`) |
 | Polish | none. The raw transcript is returned; the calling agent interprets it. |
 
 **This splits the scoping plan's Tier 1 row, which assigned "capture + endpoint" to
@@ -269,14 +269,14 @@ created it: the `sox` package is now a Tier 1 dependency.
 No speech is a distinct outcome: sox writes a 44-byte header-only file when the endpointer hears
 nothing, and an empty transcript is reported as `no_speech` rather than as an empty answer.
 
-`echo_ask` accepts optional `silence_mode`: `quick`, `standard`, or `thoughtful`. Omitted keeps
-`standard` (1500ms), which is the trailing-silence window Echo already used. A host or operator
+`ecko_ask` accepts optional `silence_mode`: `quick`, `standard`, or `thoughtful`. Omitted keeps
+`standard` (1500ms), which is the trailing-silence window Ecko already used. A host or operator
 ends an in-flight recording early by touching the stop file (path in `GET /health` →
 `capture.stop_file`) or posting `POST /turn/:id/stop`. That is a stop, not a cancel: sox
 finalizes the WAV and transcription still runs. Aborting the tool call remains the cancel path
 and discards the turn.
 
-The stop file lives next to the booking lock under `~/.local/state/echo/converse/` (user-owned,
+The stop file lives next to the booking lock under `~/.local/state/ecko/converse/` (user-owned,
 never `/tmp`). A new booking clears a leftover stop so a crashed previous turn cannot immediately
 end the next capture.
 
@@ -293,38 +293,38 @@ end the next capture.
 
 ## Configuration
 
-Set these properties in `~/.config/echo/config.json`. That file wins; process and legacy
+Set these properties in `~/.config/ecko/config.json`. That file wins; process and legacy
 dotenv values remain one-release warning fallbacks. See [configuration.md](configuration.md)
 for the complete precedence and migration contract.
 
 | Key | Default | Read by |
 | --- | --- | --- |
-| `ECHO_CONVERSE_PORT` | `32468` | coordinator |
-| `ECHO_CONVERSE_URL` | `http://localhost:32468` | callers |
-| `ECHO_CONVERSE_BOOKING_LOCK` | `~/.local/state/echo/converse/booking.lock` | coordinator |
-| `ECHO_CONVERSE_LEASE_MS` | capture + transcription budget plus slack (`120000` at the defaults) | coordinator |
-| `ECHO_CONVERSE_LOG_PATH` | `~/Library/Logs/echo-converse.log` | auto-start caller |
-| `ECHO_CONVERSE_CAPTURE_DIR` | `~/Library/Caches/echo/converse` | caller |
-| `ECHO_CONVERSE_MAX_CAPTURE_MS` | `30000` | caller |
-| `ECHO_CONVERSE_SILENCE_MODE` | `standard` | caller |
-| `ECHO_CONVERSE_SILENCE_MS` | mode window (`1500` for `standard`) | caller |
-| `ECHO_CONVERSE_STOP_FILE` | `~/.local/state/echo/converse/stop` | caller + coordinator |
-| `ECHO_CONVERSE_TRANSCRIBE_TIMEOUT_MS` | `60000` | caller |
-| `ECHO_CONVERSE_LOCALE` | `en-US` | caller |
-| `ECHO_CONVERSE_STT_TIER` | auto (`yap`, else `whisper`) | caller |
-| `ECHO_CONVERSE_REC_BIN` / `_SOX_BIN` / `_YAP_BIN` / `_WHISPER_BIN` | on `PATH` | caller |
-| `ECHO_CONVERSE_WHISPER_MODEL` | unset | caller |
+| `ECKO_CONVERSE_PORT` | `32468` | coordinator |
+| `ECKO_CONVERSE_URL` | `http://localhost:32468` | callers |
+| `ECKO_CONVERSE_BOOKING_LOCK` | `~/.local/state/ecko/converse/booking.lock` | coordinator |
+| `ECKO_CONVERSE_LEASE_MS` | capture + transcription budget plus slack (`120000` at the defaults) | coordinator |
+| `ECKO_CONVERSE_LOG_PATH` | `~/Library/Logs/ecko-converse.log` | auto-start caller |
+| `ECKO_CONVERSE_CAPTURE_DIR` | `~/Library/Caches/ecko/converse` | caller |
+| `ECKO_CONVERSE_MAX_CAPTURE_MS` | `30000` | caller |
+| `ECKO_CONVERSE_SILENCE_MODE` | `standard` | caller |
+| `ECKO_CONVERSE_SILENCE_MS` | mode window (`1500` for `standard`) | caller |
+| `ECKO_CONVERSE_STOP_FILE` | `~/.local/state/ecko/converse/stop` | caller + coordinator |
+| `ECKO_CONVERSE_TRANSCRIBE_TIMEOUT_MS` | `60000` | caller |
+| `ECKO_CONVERSE_LOCALE` | `en-US` | caller |
+| `ECKO_CONVERSE_STT_TIER` | auto (`yap`, else `whisper`) | caller |
+| `ECKO_CONVERSE_REC_BIN` / `_SOX_BIN` / `_YAP_BIN` / `_WHISPER_BIN` | on `PATH` | caller |
+| `ECKO_CONVERSE_WHISPER_MODEL` | unset | caller |
 
 An explicitly configured tier is never silently swapped for the other: a missing binary reports
 itself instead of transcribing through a rung nobody chose.
 
 Every subprocess is capped, not just the recorder. The capture state stays non-idle for the whole
 turn and core skips every voice line while it is, so a wedged transcriber would otherwise mute
-Echo for as long as the calling host lives. A turn has exactly two caps: the recorder gets
-`ECHO_CONVERSE_MAX_CAPTURE_MS`, and the whole transcription phase shares one
-`ECHO_CONVERSE_TRANSCRIBE_TIMEOUT_MS` budget, so the whisper tier's resample and its
+Ecko for as long as the calling host lives. A turn has exactly two caps: the recorder gets
+`ECKO_CONVERSE_MAX_CAPTURE_MS`, and the whole transcription phase shares one
+`ECKO_CONVERSE_TRANSCRIBE_TIMEOUT_MS` budget, so the whisper tier's resample and its
 transcriber draw from the same clock rather than getting a cap each. A turn's lease is those two
-caps plus slack, and that is also where the `ECHO_CONVERSE_LEASE_MS` default comes from, so
+caps plus slack, and that is also where the `ECKO_CONVERSE_LEASE_MS` default comes from, so
 raising either cap cannot leave the default lease below the budget it is checked against. The
 coordinator refuses a lease below the operation budget or above the maximum it can honor rather
 than silently clamping it. Both the booking and core reservation are rebased

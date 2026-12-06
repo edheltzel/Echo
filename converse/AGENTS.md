@@ -2,8 +2,8 @@
 
 ## Purpose
 
-`converse/` is the `@echo/converse` workspace package: the one-shot voice ask. It owns the three
-  concerns Echo's TTS daemon has never had - microphone capture, a local speech-to-text
+`converse/` is the `@ecko/converse` workspace package: the one-shot voice ask. It owns the three
+  concerns Ecko's TTS daemon has never had - microphone capture, a local speech-to-text
   dependency, and a blocking request/response turn. Its opt-in playback reservation protocol
   extends `core/` additively while preserving the normal `/notify` contract.
 
@@ -17,7 +17,7 @@ v1 limits: **[../docs/converse.md](../docs/converse.md)**.
   playback completion and capture reservation.
 - **Caller side** (`client.ts`, `capture.ts`, `capture-state.ts`, `host-tool.ts`,
   `session-consent.ts`): requires a live host-session grant, opens the microphone, transcribes
-  locally, publishes capture state, and exposes `echo_ask` to hosts.
+  locally, publishes capture state, and exposes `ecko_ask` to hosts.
 - Host wiring lives in `adapters/*`, never here. This package knows nothing about Pi, omp or
   Claude Code beyond the `source` tag a caller passes.
 
@@ -31,10 +31,10 @@ v1 limits: **[../docs/converse.md](../docs/converse.md)**.
   dependency behavior.
 - **Silence modes are sox trailing-silence windows, not Silero/onnx.** `quick` 500ms /
   `standard` 1500ms (default; today's timeout) / `thoughtful` 2500ms. Per-ask `silence_mode` on
-  `echo_ask` overlays the window. `ECHO_CONVERSE_SILENCE_MS` still overrides the numeric duration
+  `ecko_ask` overlays the window. `ECKO_CONVERSE_SILENCE_MS` still overrides the numeric duration
   when set.
 - **A stop token ends recording early and still transcribes.** The caller polls
-  `ECHO_CONVERSE_STOP_FILE` (default `~/.local/state/echo/converse/stop`). `POST /turn/:id/stop`
+  `ECKO_CONVERSE_STOP_FILE` (default `~/.local/state/ecko/converse/stop`). `POST /turn/:id/stop`
   writes that file. Aborting the host tool call remains the cancel path. The coordinator never
   opens the mic to honor a stop.
 - **Consent once per live host session, fail closed otherwise.** `runAskTool` must receive a
@@ -47,7 +47,7 @@ v1 limits: **[../docs/converse.md](../docs/converse.md)**.
   `../docs/converse.md`.
 - **Runtime mic mute refuses the turn before booking.** `assessCore` reads `/health`
   `mute.scope`. `tts`/`all` refuse because the question would not be heard; `mic` refuses so
-  `echo_ask` never opens the microphone. Core also 409s capture-reservation grant while mic
+  `ecko_ask` never opens the microphone. Core also 409s capture-reservation grant while mic
   is muted. The coordinator still never captures.
 - **Speak while idle, capture after completion.** The capture state flips to `recording` only after
   the coordinator reports this request's playback completed and core grants the reservation, or
@@ -55,9 +55,9 @@ v1 limits: **[../docs/converse.md](../docs/converse.md)**.
   finally.
 - **Every subprocess in a turn is bounded.** The capture state stays non-idle from the first
   recorded sample until the transcript exists, and core skips every voice line while it is, so an
-  unbounded child mutes Echo for as long as the calling host lives. A turn has exactly two caps:
-  the recorder gets `ECHO_CONVERSE_MAX_CAPTURE_MS`, and the whole transcription phase shares one
-  `ECHO_CONVERSE_TRANSCRIBE_TIMEOUT_MS` budget, so adding a step to that phase must draw from
+  unbounded child mutes Ecko for as long as the calling host lives. A turn has exactly two caps:
+  the recorder gets `ECKO_CONVERSE_MAX_CAPTURE_MS`, and the whole transcription phase shares one
+  `ECKO_CONVERSE_TRANSCRIBE_TIMEOUT_MS` budget, so adding a step to that phase must draw from
   the same deadline rather than take a cap of its own. Short or unsupported leases are refused,
   never clamped, and both booking and core reservation expiry are rebased at the capture grant.
 - **A cancel must never strand the booking.** `POST /turn` is not cancellable: the caller has to
@@ -73,8 +73,8 @@ v1 limits: **[../docs/converse.md](../docs/converse.md)**.
   capture-reservation grant/release routes. The coordinator-generated reservation id exists before
   `/notify`, and every pre-grant exit releases it, so a lost response cannot make accepted core
   state unnameable. Ordinary callers do not opt in and retain existing queue behavior.
-- Process state is user-owned (`~/.local/state/echo/converse`, `~/Library/Caches/echo/converse`,
-  `~/Library/Logs/echo-converse.log`), never `/tmp`. Every intermediate audio file is `0600` and
+- Process state is user-owned (`~/.local/state/ecko/converse`, `~/Library/Caches/ecko/converse`,
+  `~/Library/Logs/ecko-converse.log`), never `/tmp`. Every intermediate audio file is `0600` and
   deleted on every path; the transcript is never sent to the coordinator.
 - `server.ts` exports a factory, not a started server. Importing it must never bind a port.
 
@@ -82,7 +82,7 @@ v1 limits: **[../docs/converse.md](../docs/converse.md)**.
 
 - Read the root `AGENTS.md` invariants and `../docs/converse.md` before editing.
 - Add a config knob only when a caller or the coordinator actually reads it, and keep
-  `shared/echo-env.ts` plus `shared/config-schema.json` in lockstep (a test enforces it).
+  `shared/ecko-env.ts` plus `shared/config-schema.json` in lockstep (a test enforces it).
 - Pin host and tool behavior against installed sources rather than memory: the Pi tool
   `execute` argument order and the MCP wire shapes were both wrong in the obvious first source.
 
@@ -90,7 +90,7 @@ v1 limits: **[../docs/converse.md](../docs/converse.md)**.
 
 ```bash
 bun test tests/converse/                                     # unit + invariants + process race
-ECHO_E2E_PORT=8921 ECHO_E2E_CONVERSE_PORT=8922 tests/e2e-converse.sh
+ECKO_E2E_PORT=8921 ECKO_E2E_CONVERSE_PORT=8922 tests/e2e-converse.sh
 ```
 
 Never point a test at the running daemon on `:3246` or a real coordinator on `:32468`. Start

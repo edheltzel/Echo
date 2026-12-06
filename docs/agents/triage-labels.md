@@ -1,6 +1,6 @@
 # Triage Labels
 
-Echo's issue labels follow the namespaced taxonomy shared with [Recall](https://github.com/edheltzel/Recall), so the two repos speak the same vocabulary. Namespaces group by axis: what the work *is* (`type:`), who or what should pick it up (`agent:`, `needs:`), how much judgement it demands (`risk:`), and why it is parked (`blocked:`).
+Ecko's issue labels follow the namespaced taxonomy shared with [Recall](https://github.com/edheltzel/Recall), so the two repos speak the same vocabulary. Namespaces group by axis: what the work *is* (`type:`), who or what should pick it up (`agent:`, `needs:`), how much judgement it demands (`risk:`), and why it is parked (`blocked:`).
 
 An issue normally carries **one** `type:`, and — once triaged — one `agent:` and one `risk:`.
 
@@ -54,9 +54,9 @@ An issue normally carries **one** `type:`, and — once triaged — one `agent:`
 
 `blocked:on-evidence` is the honest label for "we cannot decide this until we have seen it happen for real." It is distinct from `needs-info`, which is blocked on a *person* answering.
 
-## Echo-specific labels
+## Ecko-specific labels
 
-These have no Recall equivalent and describe Echo's own architecture concerns. They compose with the taxonomy above rather than replacing it.
+These have no Recall equivalent and describe Ecko's own architecture concerns. They compose with the taxonomy above rather than replacing it.
 
 | Label | Meaning |
 | --- | --- |

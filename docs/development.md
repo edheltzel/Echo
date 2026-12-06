@@ -18,7 +18,7 @@ bun install
 
 The runtime workspace packages are local; `bun install` also resolves the root development
 dependencies declared in [package.json](../package.json). It creates
-`adapters/<host>/node_modules/@echo/shared`, which is how each
+`adapters/<host>/node_modules/@ecko/shared`, which is how each
 adapter resolves the shared package it declares instead of reaching up the tree. **Skip it
 and a registered adapter fails to load.** `scripts/install.sh` runs it for you, and
 `scripts/install.sh --check` reports a missing link as stale.
@@ -41,12 +41,12 @@ See [site/AGENTS.md](../site/AGENTS.md) for content ownership and publishing rul
 ## Run Dev Server
 
 Use a non-production port so the installed LaunchAgent on `:3246` is not disturbed. Redirect
-the config reader with the test/development-only `ECHO_CONFIG_FILE` path selector:
+the config reader with the test/development-only `ECKO_CONFIG_FILE` path selector:
 
 ```bash
 mkdir -p .scratch
-printf '%s\n' '{"PORT":8889,"ECHO_DAEMON_URL":"http://localhost:8889"}' > .scratch/echo-dev-config.json
-ECHO_CONFIG_FILE="$PWD/.scratch/echo-dev-config.json" bun run core/server.ts
+printf '%s\n' '{"PORT":8889,"ECKO_DAEMON_URL":"http://localhost:8889"}' > .scratch/ecko-dev-config.json
+ECKO_CONFIG_FILE="$PWD/.scratch/ecko-dev-config.json" bun run core/server.ts
 ```
 
 ## Pointing Clients at Dev
@@ -62,13 +62,13 @@ curl -fsS -X POST http://localhost:8889/notify \
 Point Pi (or omp) at the same isolated config:
 
 ```bash
-ECHO_CONFIG_FILE="$PWD/.scratch/echo-dev-config.json" pi
+ECKO_CONFIG_FILE="$PWD/.scratch/ecko-dev-config.json" pi
 ```
 
 ## Hot Reload
 
 ```bash
-ECHO_CONFIG_FILE="$PWD/.scratch/echo-dev-config.json" bun --watch run core/server.ts
+ECKO_CONFIG_FILE="$PWD/.scratch/ecko-dev-config.json" bun --watch run core/server.ts
 ```
 
 If a provider subprocess hangs, stop the watch process and clear the dev port.
@@ -97,7 +97,7 @@ After `bun install`, `bun run verify` runs the repository's validation checks. I
 [README usage](../README.md#commands-after-that).
 
 ```bash
-bun install                  # required before bun test - adapters import @echo/shared
+bun install                  # required before bun test - adapters import @ecko/shared
 bun run verify
 ```
 
@@ -118,7 +118,7 @@ retargeting it, overwriting its config, or speaking through it is a live-system 
 a test.
 
 `tests/e2e-adapters.sh` is the safe path. It starts its own `core/server.ts` on its own port
-(`ECHO_E2E_PORT`, default `8899`) with every state path - mute, capture guard, audio cache,
+(`ECKO_E2E_PORT`, default `8899`) with every state path - mute, capture guard, audio cache,
 TTS cache, lifecycle log, and `VOICES_PATH` - redirected through a scratch config file,
 while exported copies exist only for inline test assertions. It kills only the pid it started. It **refuses to run**
 if the chosen port is `3246` or if anything is already listening there: it never attaches to a
@@ -131,7 +131,7 @@ tests/e2e-adapters.sh --audible    # also speaks, on the isolated instance only
 ```
 
 `tests/e2e-converse.sh` applies the same discipline to the voice ask, with two additions of its
-own. It starts a second isolated process (the `echo-converse` coordinator, `ECHO_E2E_CONVERSE_PORT`,
+own. It starts a second isolated process (the `ecko-converse` coordinator, `ECKO_E2E_CONVERSE_PORT`,
 default `8922`) and refuses `32468` as well as `3246`. And its recorder and transcriber are
 stand-in scripts, so it opens no microphone and needs neither `sox` nor `yap` - which is what lets
 it run on CI. Silence comes from enabling only `say` in its own scratch `voices.json` and
@@ -139,7 +139,7 @@ routing it to a no-op executable: an ask
 forces `voice_enabled` on by design, so `--audible` is the only way to hear it (and the only way
 to exercise real synthesis timing in the drain wait). See [converse.md](converse.md).
 
-Every spoken test line begins `Echo Test engaged. Beep, boop, bop.` so anything audible is
+Every spoken test line begins `Ecko Test engaged. Beep, boop, bop.` so anything audible is
 unmistakably a test and never mistaken for a real notification.
 
 ## Teardown

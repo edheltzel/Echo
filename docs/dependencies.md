@@ -1,6 +1,6 @@
 # Dependency Graph
 
-`echo` separates the voice server core from optional host adapters and optional TTS providers.
+`ecko` separates the voice server core from optional host adapters and optional TTS providers.
 
 ## Required
 
@@ -29,11 +29,11 @@
   /opt/homebrew/bin/python3 -m pip install --break-system-packages edge-tts
   ```
 
-  Without it, notifications still speak - Edge synthesis fails with diagnostics and the chain falls back to macOS `say`, which uses a noticeably different voice. If you hear the wrong voice, check the latest `attempts[]` in `~/Library/Logs/echo/voice-resolution.jsonl`; `phase:"synthesis"` plus Python stderr usually points here.
+  Without it, notifications still speak - Edge synthesis fails with diagnostics and the chain falls back to macOS `say`, which uses a noticeably different voice. If you hear the wrong voice, check the latest `attempts[]` in `~/Library/Logs/ecko/voice-resolution.jsonl`; `phase:"synthesis"` plus Python stderr usually points here.
 
-- **ElevenLabs** - nothing to install locally. Set `ELEVENLABS_API_KEY` in an env file the daemon reads, enable the provider in `core/voices.json`, then run `cli/echo update` (a plain restart does not pick up a `voices.json` edit - see `docs/operations.md`).
+- **ElevenLabs** - nothing to install locally. Set `ELEVENLABS_API_KEY` in an env file the daemon reads, enable the provider in `core/voices.json`, then run `cli/ecko update` (a plain restart does not pick up a `voices.json` edit - see `docs/operations.md`).
 
-- **Kokoro** - run any Kokoro-compatible server on `127.0.0.1:8880` (default endpoint `http://127.0.0.1:8880/v1`), enable the provider in `core/voices.json`, then run `cli/echo update`.
+- **Kokoro** - run any Kokoro-compatible server on `127.0.0.1:8880` (default endpoint `http://127.0.0.1:8880/v1`), enable the provider in `core/voices.json`, then run `cli/ecko update`.
 
 - **macOS `say`** - built into macOS; nothing to install.
 
@@ -43,13 +43,13 @@
 | --- | --- | --- | --- |
 | None / direct HTTP | core only | Supported | POST JSON to `/notify` |
 | Claude Code | `adapters/claudecode/` | Reference adapter; mute and mode plugin at `plugin/` | `bash scripts/install.sh --adapter claudecode` (hooks). Optional: `claude --plugin-dir adapters/claudecode/plugin` |
-| Jcode | `adapters/jcode/` | Native lifecycle-hook adapter plus `/echo-mute` and `/echo-mode` skills | `bash scripts/install.sh --adapter jcode` |
-| Grok Build | `adapters/grok/` | Native lifecycle-hook adapter (global `~/.grok/hooks/`) plus `/echo-mute` and `/echo-mode` skills | `bash scripts/install.sh --adapter grok` |
+| Jcode | `adapters/jcode/` | Native lifecycle-hook adapter plus `/ecko-mute` and `/ecko-mode` skills | `bash scripts/install.sh --adapter jcode` |
+| Grok Build | `adapters/grok/` | Native lifecycle-hook adapter (global `~/.grok/hooks/`) plus `/ecko-mute` and `/ecko-mode` skills | `bash scripts/install.sh --adapter grok` |
 | Pi | `adapters/pi/` | First non-Claude-Code adapter | `bash scripts/install.sh --adapter pi` or `pi install ./adapters/pi` |
 | oh-my-pi (omp) | `adapters/omp/` | Supported - sibling package to the Pi adapter (#109) | `bash scripts/install.sh --adapter omp` |
-| MCP (Claude Code voice ask) | `adapters/mcp/` | Supported - serves the `echo_ask` tool over stdio | `bash scripts/install.sh --adapter mcp` |
-| OpenCode | `adapters/opencode/` | Supported - native plugin + `/echo-mute` and `/echo-mode` commands | `bash scripts/install.sh --adapter opencode` |
-| Empryo | `adapters/empryo/` | Lifecycle-hook adapter plus `$echo-mute` and `$echo-mode` skills | `bash scripts/install.sh --adapter empryo` |
+| MCP (Claude Code voice ask) | `adapters/mcp/` | Supported - serves the `ecko_ask` tool over stdio | `bash scripts/install.sh --adapter mcp` |
+| OpenCode | `adapters/opencode/` | Supported - native plugin + `/ecko-mute` and `/ecko-mode` commands | `bash scripts/install.sh --adapter opencode` |
+| Empryo | `adapters/empryo/` | Lifecycle-hook adapter plus `$ecko-mute` and `$ecko-mode` skills | `bash scripts/install.sh --adapter empryo` |
 
 ### Terminal visual capabilities
 
@@ -60,17 +60,17 @@ macOS AppleScript banner fallback. Terminal support boundaries, tmux passthrough
 SSH/headless fallback are documented in
 [Native terminal visual delivery](http-api.md#native-terminal-visual-delivery).
 
-## Voice ask (echo-converse)
+## Voice ask (ecko-converse)
 
 The one-shot voice ask needs a recorder and a local transcriber that the notification path
 does not, resolved on `PATH` in the **calling host's** process (binary path settings are
-`ECHO_CONVERSE_*_BIN` properties in config.json):
+`ECKO_CONVERSE_*_BIN` properties in config.json):
 
 | Dependency | Why | Behavior when absent |
 | --- | --- | --- |
 | `sox` (provides `rec`) | Records the reply, ends the turn on silence, and resamples for Whisper | The dependency check fails; without `rec` the ask refuses before capture, and without `sox` Whisper cannot resample |
 | `yap` | Tier 1 transcription (Apple SpeechAnalyzer, on device, no model download) | Falls back to the Tier 2 rung unless a tier is pinned |
-| `whisper-cli` + a ggml model (`ECHO_CONVERSE_WHISPER_MODEL`) | Tier 2 transcription, portable | Only the Tier 1 rung is available |
+| `whisper-cli` + a ggml model (`ECKO_CONVERSE_WHISPER_MODEL`) | Tier 2 transcription, portable | Only the Tier 1 rung is available |
 
 Install the recommended macOS 26 path with:
 
@@ -82,9 +82,9 @@ brew install yap
 The voice-ask install paths (`--adapter mcp|pi|omp`) check `sox` and `rec` before changing host
 state. Missing capture tools produce a warning rather than aborting, because the core notification
 server does not need them. Treat voice ask as not installed until the check passes; at call time a
-missing recorder is refused before capture. `cli/echo doctor` repeats the check and reports the
-exact missing binary plus `brew install sox`; configure `ECHO_CONVERSE_SOX_BIN` or
-`ECHO_CONVERSE_REC_BIN` in config.json when the binaries live outside `PATH`.
+missing recorder is refused before capture. `cli/ecko doctor` repeats the check and reports the
+exact missing binary plus `brew install sox`; configure `ECKO_CONVERSE_SOX_BIN` or
+`ECKO_CONVERSE_REC_BIN` in config.json when the binaries live outside `PATH`.
 
 Transcription is local by design: no cloud rung, no API key, no reply-audio egress. The question
 still follows the configured TTS provider and can use the online Edge default. Why `sox` is Tier 1

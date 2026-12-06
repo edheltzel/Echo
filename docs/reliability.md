@@ -16,32 +16,32 @@ audio problem must not disable a healthy online provider.)
 
 ## Tunable settings
 
-Configured in `~/.config/echo/config.json` (a process/dotenv value remains a one-release
+Configured in `~/.config/ecko/config.json` (a process/dotenv value remains a one-release
 deprecated fallback; see [configuration.md](configuration.md)). All parsed through
 `core/env.ts` `parseBoundedInt`, which falls back to the default for
 missing/non-numeric/below-floor values:
 
 | Setting | Default | Floor |
 |---|---|---|
-| `ECHO_CIRCUIT_BREAKER_THRESHOLD` | 2 | 1 |
-| `ECHO_EDGETTS_TIMEOUT_MS` | 15000 | 1 |
-| `ECHO_EDGETTS_TIMEOUT_MAX_MS` | 60000 | 1 |
-| `ECHO_EDGETTS_TIMEOUT_PER_CHAR_MS` | 20 | 0 |
-| `ECHO_EDGETTS_HEALTH_TIMEOUT_MS` | 3000 | 1 |
-| `ECHO_EDGETTS_SYNTH_RETRIES` | 1 | 0 |
-| `ECHO_EDGETTS_SYNTH_BACKOFF_MS` | 250 | 1 |
+| `ECKO_CIRCUIT_BREAKER_THRESHOLD` | 2 | 1 |
+| `ECKO_EDGETTS_TIMEOUT_MS` | 15000 | 1 |
+| `ECKO_EDGETTS_TIMEOUT_MAX_MS` | 60000 | 1 |
+| `ECKO_EDGETTS_TIMEOUT_PER_CHAR_MS` | 20 | 0 |
+| `ECKO_EDGETTS_HEALTH_TIMEOUT_MS` | 3000 | 1 |
+| `ECKO_EDGETTS_SYNTH_RETRIES` | 1 | 0 |
+| `ECKO_EDGETTS_SYNTH_BACKOFF_MS` | 250 | 1 |
 
 The former voice-system-prefixed names for these knobs are retired. Use the canonical
-properties in `~/.config/echo/config.json`.
+properties in `~/.config/ecko/config.json`.
 
 The threshold is **global** across edgetts/elevenlabs/kokoro (default 2 tolerates one
 isolated post-retry failure; a second consecutive failure still opens the breaker, so
 sustained outages are never masked). The breaker stays open for 60s
 (`CIRCUIT_BREAKER_RESET_MS`) before half-opening for a retest.
 
-`ECHO_EDGETTS_TIMEOUT_MS` is the base synthesis budget. The actual per-attempt budget is
-adaptive: `base + (message length × ECHO_EDGETTS_TIMEOUT_PER_CHAR_MS)`, capped at
-`ECHO_EDGETTS_TIMEOUT_MAX_MS`. The health timeout is diagnostic-only for `/health`/startup;
+`ECKO_EDGETTS_TIMEOUT_MS` is the base synthesis budget. The actual per-attempt budget is
+adaptive: `base + (message length × ECKO_EDGETTS_TIMEOUT_PER_CHAR_MS)`, capped at
+`ECKO_EDGETTS_TIMEOUT_MAX_MS`. The health timeout is diagnostic-only for `/health`/startup;
 `/notify` does **not** skip edge-tts just because the Python import probe is slow. On the hot
 path, edge-tts is skipped only when disabled or when the circuit breaker is already open from
 real synthesis failures.

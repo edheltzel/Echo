@@ -1,17 +1,17 @@
-# Echo adapter for OpenCode
+# Ecko adapter for OpenCode
 
-An OpenCode plugin plus the `/echo-mute` and `/echo-mode` commands. Registration owns three symlinks:
+An OpenCode plugin plus the `/ecko-mute` and `/ecko-mode` commands. Registration owns three symlinks:
 
-- `~/.config/opencode/plugins/echo-voice.ts` → `plugin.ts` (OpenCode auto-loads this directory)
-- `~/.config/opencode/commands/echo-mute.md` → `commands/echo-mute.md` (bash `cli/echo mute`)
-- `~/.config/opencode/commands/echo-mode.md` → `commands/echo-mode.md` (bash `cli/echo mode`)
+- `~/.config/opencode/plugins/ecko-voice.ts` → `plugin.ts` (OpenCode auto-loads this directory)
+- `~/.config/opencode/commands/ecko-mute.md` → `commands/ecko-mute.md` (bash `cli/ecko mute`)
+- `~/.config/opencode/commands/ecko-mode.md` → `commands/ecko-mode.md` (bash `cli/ecko mode`)
 
 ```bash
 bash scripts/install.sh --adapter opencode
 ```
 
 OpenCode also loads every `"plugin"` entry in its global config, so an entry pointing at any
-clone's `adapters/opencode/plugin.ts` (string or `[spec, options]` form) would load Echo twice
+clone's `adapters/opencode/plugin.ts` (string or `[spec, options]` form) would load Ecko twice
 and speak every line twice. OpenCode merges `config.json` < `opencode.json` < `opencode.jsonc`
 and a later `plugin` array replaces an earlier one, so reconcile prunes the highest-priority
 global file that has a `plugin` key; an entry it shadows never loads and is left alone.
@@ -28,7 +28,7 @@ Plugin events (`opencode.ai/docs/plugins`, `@opencode-ai/sdk` v1 types):
   text (a `!shell` turn, an abort during a tool call) stays silent. Deduped per session +
   message id, including two idles for one turn arriving at once (OpenCode publishes
   `session.idle` twice on an aborted or errored turn and does not await plugin hooks).
-- **`session.created`**: says "Open code, ready." unless `ECHO_VOICE_GREET_ON_START` is
+- **`session.created`**: says "Open code, ready." unless `ECKO_VOICE_GREET_ON_START` is
   `false`. A repeat of the same created event stays silent. The persona name does not change the line.
 - **Subagent sessions** (`parentID` set): silent.
 - **Unreadable session** (`session.get` returns an error): silent (fail closed).
@@ -52,7 +52,7 @@ accepted). See [voice precedence and the global fallback](../../docs/voices.md#w
 }
 ```
 
-Echo merges `daidentity` across the same files, in the same order, that OpenCode merges its
+Ecko merges `daidentity` across the same files, in the same order, that OpenCode merges its
 own config (objects per key, later files win): the three global files, `OPENCODE_CONFIG`,
 `opencode.json(c)` from the worktree root down to the session's folder, every `.opencode/`
 folder from that folder up plus `~/.opencode/`, then `OPENCODE_CONFIG_DIR`.
@@ -61,16 +61,16 @@ Other `daidentity` keys are left in the file and not read.
 
 ## Ownership
 
-Reconcile heals a dead Echo-spelled link (a moved checkout) and refuses any other occupant
+Reconcile heals a dead Ecko-spelled link (a moved checkout) and refuses any other occupant
 of any of those names (exit 2). `--check`: 0 current, 3 pending, 2 fatal.
 
 ## Environment overrides (tests)
 
 | Variable | Purpose |
 | --- | --- |
-| `ECHO_OPENCODE_PLUGINS_DIR` | Exact plugins directory |
-| `ECHO_OPENCODE_COMMANDS_DIR` | Exact commands directory |
-| `ECHO_OPENCODE_CONFIG` | Exact single global OpenCode config file (replaces the three-file discovery) |
+| `ECKO_OPENCODE_PLUGINS_DIR` | Exact plugins directory |
+| `ECKO_OPENCODE_COMMANDS_DIR` | Exact commands directory |
+| `ECKO_OPENCODE_CONFIG` | Exact single global OpenCode config file (replaces the three-file discovery) |
 | `XDG_CONFIG_HOME` | Base for all three when unset |
 
 Never point tests at the operator's real `~/.config/opencode`.

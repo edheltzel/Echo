@@ -17,7 +17,7 @@ Adapters should:
 4. POST to the daemon's `/notify`, resolved via `shared/daemon-endpoints.ts`.
 5. Treat notify failures as non-fatal host-session warnings.
 6. Suppress child/subagent contexts to avoid audio floods.
-7. Detect needs-input / approval / attention in the adapter and POST `/notify` with a dedicated line. Completions that happen to be questions still speak as completions; `speak_mode` `consult` stays density on that line. Product: [#107](https://github.com/edheltzel/Echo/issues/107). Shipped hosts and wording: [`what-echo-does.md`](what-echo-does.md#when-an-agent-needs-you).
+7. Detect needs-input / approval / attention in the adapter and POST `/notify` with a dedicated line. Completions that happen to be questions still speak as completions; `speak_mode` `consult` stays density on that line. Product: [#107](https://github.com/edheltzel/Ecko/issues/107). Shipped hosts and wording: [`what-ecko-does.md`](what-ecko-does.md#when-an-agent-needs-you).
 
 ## Package boundary - self-contained, HTTP-only
 
@@ -26,9 +26,9 @@ root `workspaces` array). Two rules make the boundary real rather than aspiratio
 both are machine-enforced in `tests/core/architecture-invariants.test.ts`:
 
 1. **No import escapes the package root.** Relative imports stay inside `adapters/<host>/`.
-   Shared behavior is imported by name from `@echo/shared` - the `shared/` workspace package,
+   Shared behavior is imported by name from `@ecko/shared` - the `shared/` workspace package,
    which every adapter declares in its own `dependencies`. `bun install` links it at
-   `adapters/<host>/node_modules/@echo/shared`, so resolution works wherever the host loads
+   `adapters/<host>/node_modules/@ecko/shared`, so resolution works wherever the host loads
    the adapter from (repo path, foreign cwd, symlink, or bundled). A `../../shared/...`
    import is a boundary violation: it means the package cannot be reasoned about, moved, or
    packaged on its own.
@@ -41,7 +41,7 @@ An import scan alone cannot enforce rule 2 - the violation it replaced was a `re
 of a path string, not an import - so the guard pairs an import check with a string scan for
 `core/` paths in adapter sources.
 
-`@echo/shared` is also the single owner of invariants both sides enforce: the edge-tts voice
+`@ecko/shared` is also the single owner of invariants both sides enforce: the edge-tts voice
 grammar lives in `shared/edge-voice.ts` and `core/server.ts` imports it, rather than each
 keeping a copy in sync. Persona overlay helpers (`applyPersonaOverride`, `booleanEnv`,
 `shouldSuppressVoice`) live in `shared/persona.ts`; greeting pick lives in
@@ -71,9 +71,9 @@ A conforming registration:
 
 Existing implementations to copy: `adapters/claudecode/restore-hooks.ts` (hook entries in
 `~/.claude/settings.json`) and `adapters/claudecode/reconcile-commands.ts` (the
-`echo-voice.md`, `echo-mute.md`, and `echo-mode.md` symlinks in `~/.claude/commands/`),
+`ecko-voice.md`, `ecko-mute.md`, and `ecko-mode.md` symlinks in `~/.claude/commands/`),
 `adapters/pi/reconcile.ts` (packages entry in `~/.pi/agent/settings.json`), and
-`adapters/omp/reconcile.ts` (the `echo-voice` symlink in `~/.omp/agent/extensions/`, #18/#109).
+`adapters/omp/reconcile.ts` (the `ecko-voice` symlink in `~/.omp/agent/extensions/`, #18/#109).
 On installation, `scripts/install.sh` re-reconciles **every installed adapter** regardless
 of `--adapter`. Its `--check` mode aggregates the adapters' check modes plus the LaunchAgent
 plist paths. Codex and OpenCode follow the same contract.
@@ -88,8 +88,8 @@ for tools such as GAP's `gap doctor`.
 Claude Code also ships a mute and mode plugin at `adapters/claudecode/plugin/`. It is not a
 registrar: no LaunchAgent, no payload, and no plugin hooks (Stop/SessionStart/VoiceGate
 stay on `restore-hooks.ts`). Claude namespaces plugin skills, so the plugin commands are
-`/echo:echo-mute` and `/echo:echo-mode`. Bare `/echo-mute` and `/echo-mode` remain the installer
-slash commands. All shell to `cli/echo mute` / `cli/echo mode` via PATH or the current checkout.
+`/ecko:ecko-mute` and `/ecko:ecko-mode`. Bare `/ecko-mute` and `/ecko-mode` remain the installer
+slash commands. All shell to `cli/ecko mute` / `cli/ecko mode` via PATH or the current checkout.
 
 The shipped id list and feature register hooks live in [`../shared/extension.ts`](../shared/extension.ts).
 That catalog is the extension surface. It is not a second plugin loader: `install.sh` still
@@ -102,38 +102,38 @@ calls each adapter's own reconciler, and the daemon still never imports a host.
 
 | Kind | As-built hosts | How it plugs in |
 | --- | --- | --- |
-| `extension` | Pi, omp | In-process host `registerCommand` / `on` / `registerTool`. Prefer `registerEchoMute`, `registerEchoMode`, `registerEchoVoice`, `registerEchoAskTool`. |
+| `extension` | Pi, omp | In-process host `registerCommand` / `on` / `registerTool`. Prefer `registerEckoMute`, `registerEckoMode`, `registerEckoVoice`, `registerEckoAskTool`. |
 | `hooks` | Claude Code, Jcode, Grok, Codex, OpenCode, Empryo | Lifecycle interceptors (OpenCode: an in-process plugin `event` hook) plus optional slash-command / skill files. Claude stays a thin plugin. |
-| `mcp` | MCP | Stdio server. Claude Code's only route to `echo_ask`. |
+| `mcp` | MCP | Stdio server. Claude Code's only route to `ecko_ask`. |
 
 
 Feature register hooks (reuse these; do not add a second factory):
 
 | Feature | Register hook | Notes |
 | --- | --- | --- |
-| notify | `sendNotification` / `sendNotificationPayload` (`@echo/shared/notify-client.ts`) | POST `/notify`. Both apply the [automation policy](configuration.md#schema-reference) before HTTP or native visual delivery. A skip closes any supplied terminal writer and returns `{ ok: true, status: 0, body: "skipped", skipped: true }`; callers must treat it as success. Claude hooks exit 0 before they POST. |
-| mute | `registerEchoMute` (command hosts) or a file that runs `cli/echo mute` | One child_process path. Never POST `/mute` from a harness. |
-| mode | `registerEchoMode` (command hosts) or a file that runs `cli/echo mode` | Same runner as mute. Never POST `/mode` from a harness. |
-| persona | `registerEchoVoice` or Claude's `/echo-voice` markdown | Writes host-native `daidentity`. |
-| ask | `registerEchoAskTool` (`@echo/converse/host-tool.ts`) | Feature-detect the host tool API. |
-| greeting | `startupGreeting` (`@echo/shared/greeting.ts`) | Adapter owns when to speak it. |
-| env | `loadEchoEnvironment` (`@echo/shared/echo-env.ts`) | `config.json` first; doctor reads the same keys. |
+| notify | `sendNotification` / `sendNotificationPayload` (`@ecko/shared/notify-client.ts`) | POST `/notify`. Both apply the [automation policy](configuration.md#schema-reference) before HTTP or native visual delivery. A skip closes any supplied terminal writer and returns `{ ok: true, status: 0, body: "skipped", skipped: true }`; callers must treat it as success. Claude hooks exit 0 before they POST. |
+| mute | `registerEckoMute` (command hosts) or a file that runs `cli/ecko mute` | One child_process path. Never POST `/mute` from a harness. |
+| mode | `registerEckoMode` (command hosts) or a file that runs `cli/ecko mode` | Same runner as mute. Never POST `/mode` from a harness. |
+| persona | `registerEckoVoice` or Claude's `/ecko-voice` markdown | Writes host-native `daidentity`. |
+| ask | `registerEckoAskTool` (`@ecko/converse/host-tool.ts`) | Feature-detect the host tool API. |
+| greeting | `startupGreeting` (`@ecko/shared/greeting.ts`) | Adapter owns when to speak it. |
+| env | `loadEckoEnvironment` (`@ecko/shared/ecko-env.ts`) | `config.json` first; doctor reads the same keys. |
 
 `bun run scripts/harness-catalog.ts` prints the catalog. `tests/shared/extension.test.ts`
-fails if a catalog id is missing from workspaces, `install.sh`, or `cli/echo`.
+fails if a catalog id is missing from workspaces, `install.sh`, or `cli/ecko`.
 
 ## How to add a harness
 
 Subtract first: copy the closest as-built adapter rather than a new runtime.
 
-1. Create `adapters/<id>/` as a workspace package that declares `@echo/shared`. Relative
+1. Create `adapters/<id>/` as a workspace package that declares `@ecko/shared`. Relative
    imports stay inside the package. Talk to the daemon over HTTP, never by reading `core/`.
 2. Ship an idempotent reconciler with `--check` (exit 0 current, 3 pending, 2 fatal).
 3. Add a `HARNESSES` entry in `shared/extension.ts` (`id`, `kind`, `reconcile`, `features`).
 4. List the package in the root `workspaces` array.
 5. Wire `--adapter <id>` in `scripts/install.sh` (usage, unknown-id case, preflight,
    `install_adapter`, `refresh_installed_adapters`, `check_installation`, `list_installed`) and the
-   `cli/echo` usage line. Detection stays adapter-owned; do not add host names to `core/`.
+   `cli/ecko` usage line. Detection stays adapter-owned; do not add host names to `core/`.
 6. Add tests under `tests/adapters/<id>/` and a section on this page.
 7. Prove with the commands below. `tests/shared/extension.test.ts` lists every seam the
    catalog still expects.
@@ -147,19 +147,19 @@ in-process plugin `event` hook reference.
 A feature is a register hook plus the adapters that opt in. Do not add it to `core/` unless
 every host needs a new HTTP contract.
 
-1. Put host-neutral behavior in `@echo/shared` (or `@echo/converse` for ask). Export a
+1. Put host-neutral behavior in `@ecko/shared` (or `@ecko/converse` for ask). Export a
    register function, not a parallel plugin table.
-2. Command hosts (Pi, omp): call `registerEchoMute` / `registerEchoMode` / `registerEchoVoice` /
-   `registerEchoAskTool` from the extension entry. Feature-detect host APIs; missing
+2. Command hosts (Pi, omp): call `registerEckoMute` / `registerEckoMode` / `registerEckoVoice` /
+   `registerEckoAskTool` from the extension entry. Feature-detect host APIs; missing
    surface must no-op without taking the adapter down.
 3. Slash-command / skill hosts: add a file that shells out to the existing CLI (mute is
-   `bash cli/echo mute`, mode is `bash cli/echo mode`) and register it with `planOwnedSymlink` / the host reconciler.
+   `bash cli/ecko mute`, mode is `bash cli/ecko mode`) and register it with `planOwnedSymlink` / the host reconciler.
 4. Name the feature on each opting-in harness in `HARNESSES[].features`.
-5. If the feature needs configuration, read it through `loadEchoEnvironment` so doctor/env
+5. If the feature needs configuration, read it through `loadEckoEnvironment` so doctor/env
    stay one surface.
 
-Mute must keep working: `/echo-mute` and `cli/echo mute` are the same path. `/echo-mode` and
-`cli/echo mode` follow the same rule; every harness that ships `/echo-mute` ships `/echo-mode`.
+Mute must keep working: `/ecko-mute` and `cli/ecko mute` are the same path. `/ecko-mode` and
+`cli/ecko mode` follow the same rule; every harness that ships `/ecko-mute` ships `/ecko-mode`.
 
 Notify callers set `slot` on `/notify` so sounds-only mode plays the right sound: `request`
 for a needs-input, approval, or attention announce, `done` for a turn completion, nothing
@@ -170,11 +170,11 @@ for greetings (the daemon reads that as `generic`). See [`http-api.md`](http-api
 ```bash
 bun test tests/shared/extension.test.ts tests/scripts/harness-catalog.test.ts
 bun test tests/shared/mute-command.test.ts
-bun test tests/adapters/pi/pi-echo-voice-command.test.ts tests/adapters/omp/omp-echo-voice-command.test.ts
-bun test tests/adapters/claudecode/echo-mute-command.test.ts tests/adapters/opencode/echo-mute-command.test.ts
+bun test tests/adapters/pi/pi-ecko-voice-command.test.ts tests/adapters/omp/omp-ecko-voice-command.test.ts
+bun test tests/adapters/claudecode/ecko-mute-command.test.ts tests/adapters/opencode/ecko-mute-command.test.ts
 bun run scripts/harness-catalog.ts
 bun run scripts/harness-catalog.ts features
-bash scripts/install.sh --check     # or: cli/echo doctor
+bash scripts/install.sh --check     # or: cli/ecko doctor
 ```
 
 `--check` is read-only. Do not retarget the live LaunchAgent to prove a checkout.
@@ -190,7 +190,7 @@ Herdr 0.9.3 (socket protocol 22) names the agent in a pane via `agent` and `disp
 only `agent`, `kind` (`id` or `path`), `source`, and `value`. No request, response, or event has
 a parent, spawn, or lineage field, and pane env (`HERDR_ENV`, `HERDR_PANE_ID`, `HERDR_TAB_ID`,
 `HERDR_WORKSPACE_ID`, `HERDR_BIN_PATH`, `HERDR_SOCKET_PATH`) locates the pane, not a parent
-agent. Echo's notify path calls that socket only for `notification.show` and already stamps
+agent. Ecko's notify path calls that socket only for `notification.show` and already stamps
 `source` on `/notify`, so reading Herdr's agent label would add a round trip for a host the
 adapter already names. Spawned-agent attribution stays blocked until Herdr exposes a parent or
 spawn field.
@@ -200,7 +200,7 @@ The terminal protocol matrix, the tmux passthrough contract, and the exact
 [Native terminal visual delivery](http-api.md#native-terminal-visual-delivery). Adapter
 diagnostics expose the selected route in `NotifyResult.visual`.
 
-The MCP adapter is intentionally not in this path: it exposes an `echo_ask` tool for Claude
+The MCP adapter is intentionally not in this path: it exposes an `ecko_ask` tool for Claude
 Code rather than a lifecycle notification hook.
 
 ## Jcode adapter - lifecycle hooks
@@ -213,12 +213,12 @@ TOML section. `adapters/jcode/hook.ts` translates those events into `/notify` ca
 Jcode's lifecycle stream covers TUI, desktop, headless, and swarm workers. The adapter uses
 `JCODE_HOOK_SESSION_KIND` and `JCODE_HOOK_PARENT_SESSION_ID` to suppress child sessions.
 Root `session_start` events whose source is `create` say `Jay code, ready.` unless
-`ECHO_VOICE_GREET_ON_START=false`; attach/resume and child sessions stay silent. Ordinary assistant text
+`ECKO_VOICE_GREET_ON_START=false`; attach/resume and child sessions stay silent. Ordinary assistant text
 is never read aloud. Jcode supports only one command per hook key; reconciliation rewrites
-Echo-owned `turn_end` / `session_start` commands (this checkout, another clone whose
-`package.json` is `@echo/jcode-adapter`, or a dead `*/adapters/jcode/hook.ts` from a
+Ecko-owned `turn_end` / `session_start` commands (this checkout, another clone whose
+`package.json` is `@ecko/jcode-adapter`, or a dead `*/adapters/jcode/hook.ts` from a
 rename or tmp worktree) to the install tree that ran reconcile, refuses to overwrite a
-non-Echo owner, quotes checkout paths for Jcode's shell-style command parser, and
+non-Ecko owner, quotes checkout paths for Jcode's shell-style command parser, and
 fails closed on TOML table shapes it cannot preserve safely.
 
 Skill registration locations and ownership rules are in the [adapter README](../adapters/jcode/README.md).
@@ -230,21 +230,21 @@ hooks need a per-repo trust grant). `adapters/grok/hook.ts` reads Grok's camelCa
 from stdin and translates events into `/notify` with `source: "grok"` and the Grok session id.
 
 - **Stop** fires for genuine turn ends (`reason == "end_turn"`) and also as a session-end
-  observe fire (`shutdown` / `channel_closed`). Echo speaks only `end_turn`, using an explicit
+  observe fire (`shutdown` / `channel_closed`). Ecko speaks only `end_turn`, using an explicit
   final `🗣️ Name: summary` line when present and a short fallback summary of
   `lastAssistantMessage` otherwise.
 - **SubagentStop** is ignored so a fan-out does not produce a storm of spoken lines.
 - **SessionStart** says `Grok, ready.` for new sessions (`source` of `new` / `startup` /
-  `create`) unless `ECHO_VOICE_GREET_ON_START=false`. Captured against grok 1.0.0 where
+  `create`) unless `ECKO_VOICE_GREET_ON_START=false`. Captured against grok 1.0.0 where
   `source` is `"new"`.
 - **Voice:** follows the shared [voice precedence](voices.md#which-voice-a-harness-speaks).
   The default mapping is `agents.grok` in `core/voices.json`. That file is read once at startup
   from the staged payload, so a fresh `agents` entry needs a re-stage before it resolves - see
   [Which config changes need a re-stage](operations.md#which-config-changes-need-a-re-stage).
-- **Registration:** Echo-owned `~/.grok/hooks/echo-voice.json` plus `~/.grok/skills/echo-mute`
-  and `~/.grok/skills/echo-mode` (bash `cli/echo mute` / `cli/echo mode`) via `adapters/grok/reconcile.ts`. Sibling files (for
+- **Registration:** Ecko-owned `~/.grok/hooks/ecko-voice.json` plus `~/.grok/skills/ecko-mute`
+  and `~/.grok/skills/ecko-mode` (bash `cli/ecko mute` / `cli/ecko mode`) via `adapters/grok/reconcile.ts`. Sibling files (for
   example firstmate's `fm-turn-end.json`) are never rewritten or pruned. `GROK_HOME` /
-  `ECHO_GROK_HOOKS_DIR` redirect the target for tests. Wired into `install.sh` as `--adapter grok`.
+  `ECKO_GROK_HOOKS_DIR` redirect the target for tests. Wired into `install.sh` as `--adapter grok`.
 
 Fixtures under `tests/adapters/grok/fixtures/` were captured from the installed
 `grok 1.0.0` CLI; where public docs and the installed surface disagree, the installed
@@ -252,10 +252,10 @@ surface wins.
 
 ## OpenCode adapter - plugin (#17, #129)
 
-`adapters/opencode/plugin.ts` is loaded from an owned `~/.config/opencode/plugins/echo-voice.ts`
-symlink; `/echo-mute` and `/echo-mode` are owned `commands/echo-mute.md` and `commands/echo-mode.md`
+`adapters/opencode/plugin.ts` is loaded from an owned `~/.config/opencode/plugins/ecko-voice.ts`
+symlink; `/ecko-mute` and `/ecko-mode` are owned `commands/ecko-mute.md` and `commands/ecko-mode.md`
 symlinks. It speaks on `session.idle`,
-says `Open code, ready.` on `session.created` unless `ECHO_VOICE_GREET_ON_START` is `false`, and stays silent for
+says `Open code, ready.` on `session.created` unless `ECKO_VOICE_GREET_ON_START` is `false`, and stays silent for
 subagents (`parentID`), for sessions the v1 SDK client cannot read, and when the newest
 assistant message has no text. Two `session.idle` events for one turn speak once. Persona:
 `daidentity` merged across every config file OpenCode merges. Detail:
@@ -283,7 +283,7 @@ extension bus - so the mark is released by inference, three ways:
   refreshed by each one), so suppression can never be unbounded.
 - `session_shutdown`, which forgets the session entirely.
 
-`echo_ask` is reported as unavailable while a session is marked, and refuses before consent:
+`ecko_ask` is reported as unavailable while a session is marked, and refuses before consent:
 omp's live conversation already owns the microphone that a spoken ask would open.
 
 Codex reads the matching `turn_context` record from the hook payload's transcript and skips
@@ -305,21 +305,21 @@ summary>`. The existing `message_end`/`turn_end` path then extracts and speaks t
 Pi speaks per-turn completions like the Claude Code path, not just the startup greeting.
 
 - **Persona name and voice** follow the shared
-  [voice precedence](voices.md#which-voice-a-harness-speaks). Echo settings use the
+  [voice precedence](voices.md#which-voice-a-harness-speaks). Ecko settings use the
   [configuration precedence](configuration.md#precedence-and-secrets); an existing host
   process must be relaunched after edits.
 - **Startup line:** Pi says `Pie, ready.` only for process `startup`; new, resume, fork, and
   reload stay silent. omp says `Oh em pee, ready.`; resume, attach, compact, reload, and known child agents stay silent.
-  Set `ECHO_VOICE_GREET_ON_START` to `false` to disable it.
+  Set `ECKO_VOICE_GREET_ON_START` to `false` to disable it.
 - **Distinct voice (issue #76, retuned in #81):** Pi and omp share the default `agents.pi`
   mapping in [`core/voices.json`](../core/voices.json). Unlike
   the injection feature above, #76 also touched `core/voices.json` data - a running daemon
-  loads voices.json once at startup, from its staged payload, so run `cli/echo update` to
+  loads voices.json once at startup, from its staged payload, so run `cli/ecko update` to
   pick up the `pi` entry; until then the adapter's `voice_id: "pi"` is unresolvable and falls
   back to the provider default voice (audibly the identity voice on stock installs), logged
   as `resolution: fallback`.
 - Injection is gated on `config.speakCompletions` (default on) **and** the same
-  `shouldSuppressVoice` check (`@echo/shared/persona.ts`) the speak side uses
+  `shouldSuppressVoice` check (`@ecko/shared/persona.ts`) the speak side uses
   (headless/subagent stays silent).
 - `extractVoiceLineFromText` (`shared/voice-line.ts`) strips an optional leading
   `<Name>:` (mirroring the Claude Code adapter's `parseFinalVoiceLine` name grammar) so the persona name isn't
@@ -346,7 +346,7 @@ Jcode, Grok, Codex, and OpenCode are unchanged.
 
 ## MCP adapter - Claude Code's route to a model-invokable tool
 
-`adapters/mcp/` is an MCP server exposing the `echo_ask` tool (the one-shot voice ask; see
+`adapters/mcp/` is an MCP server exposing the `ecko_ask` tool (the one-shot voice ask; see
 [converse.md](converse.md)). It exists because a Claude Code hook structurally cannot do this
 job: a hook is a one-shot subprocess that reads one JSON blob, writes one verdict and exits, so
 it can block, allow or inject context, but it is not model-invokable and has no channel for
@@ -355,23 +355,23 @@ handing a transcript back as a tool result.
 - **Transport:** newline-delimited JSON over stdio; `initialize`, `tools/list`, `tools/call`,
   `ping`. Hand-written against the published MCP specification rather than an SDK, and replayed
   against a spawned process in `tests/adapters/mcp/`.
-- **The tool itself is shared**, not reimplemented: `@echo/converse/host-tool.ts` owns the name,
+- **The tool itself is shared**, not reimplemented: `@ecko/converse/host-tool.ts` owns the name,
   schema, description and behavior, so this server, the Pi adapter and the omp adapter cannot
   drift into three different tools.
-- **Registration:** `~/.claude.json` -> `mcpServers["echo-converse"]`, reconcile-and-prune per
+- **Registration:** `~/.claude.json` -> `mcpServers["ecko-converse"]`, reconcile-and-prune per
   the contract above, wired into `install.sh` as `--adapter mcp` (preflight, install, `--check`).
-  Ownership is strict like omp's: echo owns that one name, a foreign server holding it is FATAL
-  rather than overwritten, and an echo registration hiding under a different name is pruned so no
-  session sees the tool twice. `ECHO_MCP_CONFIG_PATH` redirects the target for tests.
-- **Why the host launches it:** capture must stay caller-side rather than in Echo's background
+  Ownership is strict like omp's: ecko owns that one name, a foreign server holding it is FATAL
+  rather than overwritten, and an ecko registration hiding under a different name is pruned so no
+  session sees the tool twice. `ECKO_MCP_CONFIG_PATH` redirects the target for tests.
+- **Why the host launches it:** capture must stay caller-side rather than in Ecko's background
   coordinator. The measured direct-terminal path attributes to the terminal. Claude Code's stdio
   MCP path is expected to preserve that ancestry but remains unverified; turns record the observed
   chain, and source checks do not turn the expectation into runtime enforcement.
 
-## Pi and omp: the `echo_ask` tool (two-way voice)
+## Pi and omp: the `ecko_ask` tool (two-way voice)
 
-Both Pi runtimes can expose model-invokable tools, so both adapters register `echo_ask` through
-`registerEchoAskTool` from `@echo/converse/host-tool.ts`. Three details were pinned against the
+Both Pi runtimes can expose model-invokable tools, so both adapters register `ecko_ask` through
+`registerEckoAskTool` from `@ecko/converse/host-tool.ts`. Three details were pinned against the
 installed SDK rather than assumed, and each would have been a silent break:
 
 - The runtime calls `execute(toolCallId, params, signal, onUpdate, ctx)`. The shipped
@@ -385,13 +385,13 @@ installed SDK rather than assumed, and each would have been a silent break:
 
 The adapters contribute only their host tag (`source`) and a per-call persona voice resolved from
 the host context, so a project-local persona still applies. Optional `silence_mode` lives on the
-shared `echo_ask` schema in that module (`quick` / `standard` / `thoughtful`); adapters do not
+shared `ecko_ask` schema in that module (`quick` / `standard` / `thoughtful`); adapters do not
 redefine it.
 
 ## oh-my-pi (omp) - sibling adapter, shared shape (issues #18, #109)
 
 `adapters/omp/` is its own package alongside `adapters/pi/` (split in #109); the two share
-behavior through `@echo/shared`, not through one directory serving both hosts. The host
+behavior through `@ecko/shared`, not through one directory serving both hosts. The host
 package import is type-only (erased at load), the lifecycle event surface is shape-identical,
 and omp subagents hard-code `hasUI: false`, so suppression holds. The two host differences
 the adapter absorbs:
@@ -400,19 +400,19 @@ the adapter absorbs:
   `string[]`. The injection handler feature-detects both and returns the same shape it
   received (`string[]` in → `[...base, instruction]` out). Unknown shapes still no-op safely.
 - **Registration:** omp has no `pi install`. `bash scripts/install.sh --adapter omp` runs
-  `adapters/omp/reconcile.ts`, which maintains a single `echo-voice` symlink in
+  `adapters/omp/reconcile.ts`, which maintains a single `ecko-voice` symlink in
   `~/.omp/agent/extensions/` pointing at the dedicated `adapters/omp/` (omp loads the entries
-  declared in the package.json `pi` field through it). It **migrates** an existing Echo
-  `echo-voice` link off the pre-split shared `adapters/pi/` onto `adapters/omp/` (#109). The script follows the reconcile-and-prune
-  contract from #77 with strict ownership: Echo owns **only** the `echo-voice` name - no
-  other entry is ever touched, whatever its target. The `echo-voice` entry is healed only
-  when it provably belongs to Echo (a dead `*/adapters/pi` target from a renamed clone, or
-  a live target whose package.json is `@echo/pi-adapter` - another Echo checkout, re-pointed
+  declared in the package.json `pi` field through it). It **migrates** an existing Ecko
+  `ecko-voice` link off the pre-split shared `adapters/pi/` onto `adapters/omp/` (#109). The script follows the reconcile-and-prune
+  contract from #77 with strict ownership: Ecko owns **only** the `ecko-voice` name - no
+  other entry is ever touched, whatever its target. The `ecko-voice` entry is healed only
+  when it provably belongs to Ecko (a dead `*/adapters/pi` target from a renamed clone, or
+  a live target whose package.json is `@ecko/pi-adapter` - another Ecko checkout, re-pointed
   at this one). Anything else occupying the name is FATAL (exit 2), never replaced.
   Reruns are idempotent; `--check` exits 0 when current / 3 when changes are pending /
   2 on a FATAL state, and the installer preflights `--check` (tolerating 3) so a FATAL
   state aborts before any host state is mutated.
 
-omp reads the same canonical `ECHO_VOICE_*` configuration as Pi and defaults to the same
+omp reads the same canonical `ECKO_VOICE_*` configuration as Pi and defaults to the same
 `voice_id: "pi"`, but speaks as `personaName: "omp"`. Local values from
-`~/.config/echo/config.json` override those defaults for both hosts.
+`~/.config/ecko/config.json` override those defaults for both hosts.

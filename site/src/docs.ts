@@ -65,7 +65,7 @@ export const groups: { label: string; pages: Page[] }[] = [
     label: "Features",
     pages: [
       {
-        file: "docs/what-echo-does.md",
+        file: "docs/what-ecko-does.md",
         id: "notifications",
         label: "Notifications (text-to-speech)",
         description:
