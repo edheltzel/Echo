@@ -43,7 +43,7 @@ from the daemon payload, so a plain reload picks up an edit, with no re-staging.
 | Daemon | LaunchAgent `com.echo`, listening on `localhost:3246` by default |
 | Voice ask | coordinator on `localhost:32468` by default; temporary reply audio in `~/Library/Caches/echo/converse/` |
 | Logs | `~/Library/Logs/echo.log`, plus the JSONL logs under `~/Library/Logs/echo/` |
-| State | `mute.json` and the output-mode file beside it in `~/Library/Application Support/echo/` (`ECHO_MUTE_STATE_PATH`, `ECHO_MODE_STATE_PATH`); playback signal in `~/.local/state/echo/playback-state.json` |
+| State | `mute.json` and the output-mode file beside it in `~/Library/Application Support/echo/` (`ECHO_MUTE_STATE_PATH`, `ECHO_MODE_STATE_PATH`, `ECHO_BANNER_STATE_PATH`, `ECHO_FEEDBACK_STATE_PATH`); playback signal in `~/.local/state/echo/playback-state.json` |
 
 Muting leaves the daemon running; disabling the daemon unloads `com.echo`. See
 [Mute vs daemon disable](operations.md#mute-vs-daemon-disable).
@@ -135,7 +135,7 @@ at runtime; invalid values use the defaults below.
 | State and logs | ECHO_MUTE_STATE_PATH, ECHO_MODE_STATE_PATH, ECHO_CAPTURE_STATE_PATH, ECHO_PLAYBACK_STATE_PATH, ECHO_AUDIO_LIFECYCLE_LOG, ECHO_AUDIO_LIFECYCLE_LOG_MAX_BYTES, ECHO_RESOLUTION_LOG, ECHO_RESOLUTION_LOG_MAX_BYTES, ECHO_VOICE_EVENTS_LOG | Existing platform-specific paths (the mode file sits beside mute.json); playback signal defaults to ~/.local/state/echo/playback-state.json; log caps default to 1 MB |
 | Adapter endpoint | ECHO_DAEMON_URL, ECHO_NOTIFY_URL | Adapter-side endpoint settings; otherwise adapters use <http://localhost:3246> |
 | Reserved | ECHO_VOICE_SURFACES | Schema-reserved; current runtime code does not read it |
-| Voice ask (coordinator) | ECHO_CONVERSE_PORT, ECHO_CONVERSE_URL, ECHO_CONVERSE_BOOKING_LOCK, ECHO_CONVERSE_LEASE_MS, ECHO_CONVERSE_LOG_PATH | 32468 (keypad ECHOV; core keeps 3246), <http://localhost:32468>, ~/.local/state/echo/converse/booking.lock, capture + transcription budget plus slack (120000 at the shipped defaults), ~/Library/Logs/echo-converse.log |
+| Voice ask (coordinator) | ECHO_CONVERSE_PORT, ECHO_CONVERSE_URL, ECHO_CONVERSE_BOOKING_LOCK, ECHO_CONVERSE_LEASE_MS, ECHO_CONVERSE_LOG_PATH | 32468 (core keeps 3246), <http://localhost:32468>, ~/.local/state/echo/converse/booking.lock, capture + transcription budget plus slack (120000 at the shipped defaults), ~/Library/Logs/echo-converse.log |
 | Voice ask (capture, read in the calling host) | ECHO_CONVERSE_CAPTURE_DIR, ECHO_CONVERSE_MAX_CAPTURE_MS, ECHO_CONVERSE_SILENCE_MODE, ECHO_CONVERSE_SILENCE_MS, ECHO_CONVERSE_STOP_FILE, ECHO_CONVERSE_TRANSCRIBE_TIMEOUT_MS, ECHO_CONVERSE_LOCALE, ECHO_CONVERSE_STT_TIER, ECHO_CONVERSE_REC_BIN, ECHO_CONVERSE_SOX_BIN, ECHO_CONVERSE_YAP_BIN, ECHO_CONVERSE_WHISPER_BIN, ECHO_CONVERSE_WHISPER_MODEL | ~/Library/Caches/echo/converse, 30000, standard (1500ms; today's timeout), 1500 when the numeric override is set, ~/.local/state/echo/converse/stop, 60000, en-US, auto (yap then whisper), binaries resolved on PATH, no default model |
 
 Settings whose behavior is not obvious from the name:

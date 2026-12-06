@@ -53,6 +53,14 @@ describe("parseMuteUntil", () => {
   test("future ISO normalizes to UTC", () => {
     expect(parseMuteUntil("2026-10-30T15:30:00-04:00", Date.parse("2026-10-30T12:00:00Z"))).toBe("2026-10-30T19:30:00.000Z");
   });
+  test("a calendar date that does not exist is rejected, not rolled over", () => {
+    const now = Date.parse("2026-10-30T12:00:00Z");
+    for (const bad of ["2030-02-30T00:00:00Z", "2030-04-31T09:00:00-04:00", "2031-02-29T00:00", "2030-13-01T00:00:00Z"]) {
+      expect(() => parseMuteUntil(bad, now)).toThrow(/Invalid/);
+    }
+    expect(parseMuteUntil("2028-02-29T00:00:00Z", now)).toBe("2028-02-29T00:00:00.000Z");
+  });
+
   test("past, garbage, non-string → Invalid", () => {
     const now = Date.parse("2026-10-30T12:00:00Z");
     expect(() => parseMuteUntil("2026-10-30T11:00:00Z", now)).toThrow(/future/);

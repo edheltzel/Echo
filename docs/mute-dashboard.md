@@ -46,7 +46,7 @@ cli/echo dashboard           # open http://localhost:3246/ in the browser
 cli/echo dashboard --print   # print the URL without opening it
 ```
 
-The daemon serves a local control page on its own port. From it you can:
+The daemon serves a local control page on its own port.
 
 - see whether Echo is muted and whether the daemon is healthy, and list the configured voices;
 - mute now, or snooze all notifications for a duration or until a date and time;

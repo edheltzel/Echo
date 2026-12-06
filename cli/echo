@@ -120,7 +120,12 @@ cmd_mute() {
 # The daemon serves the page (loopback only, same port). This only opens it.
 cmd_dashboard() {
   local url="$ECHO_BASE_URL/"
-  if [ "${1:-}" = "--print" ]; then echo "$url"; return 0; fi
+  case "${1:-}" in
+    --print) echo "$url"; return 0 ;;
+    "") ;;
+    -h|--help|help) echo "Usage: echo dashboard [--print]  (opens the local dashboard in your browser)"; return 0 ;;
+    *) echo "Usage: echo dashboard [--print]" >&2; exit 2 ;;
+  esac
   if ! curl -fsS -m 2 "$HEALTH_URL" >/dev/null 2>&1; then
     echo "Echo daemon is not answering on $HEALTH_URL - run: echo doctor" >&2
     exit 1

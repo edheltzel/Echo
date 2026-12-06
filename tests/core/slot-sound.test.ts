@@ -44,6 +44,7 @@ const MUTE_PATH = join(TMP, "mute.json");
 const MODE_PATH = join(TMP, "mode.json");
 process.env.ECHO_MUTE_STATE_PATH = MUTE_PATH;
 process.env.ECHO_MODE_STATE_PATH = MODE_PATH;
+process.env.ECHO_FEEDBACK_STATE_PATH = FEEDBACK_PATH;
 const RESOLUTION_LOG = join(TMP, "resolution.jsonl");
 const LIFECYCLE_LOG = join(TMP, "audio-lifecycle.jsonl");
 const CAPTURE_STATE = join(TMP, "recording-state.json");
@@ -70,7 +71,7 @@ beforeEach(() => {
   spawnImpl = stubSpawn as (...args: unknown[]) => unknown;
   spawns = [];
   failingFiles = new Set();
-  for (const path of [MUTE_PATH, MODE_PATH, CAPTURE_STATE, RESOLUTION_LOG, LIFECYCLE_LOG]) if (existsSync(path)) rmSync(path);
+  for (const path of [MUTE_PATH, MODE_PATH, FEEDBACK_PATH, CAPTURE_STATE, RESOLUTION_LOG, LIFECYCLE_LOG]) if (existsSync(path)) rmSync(path);
   delete process.env.ECHO_SOUND_DONE;
   savedEnabled = {};
   for (const name of Object.keys(providers)) {

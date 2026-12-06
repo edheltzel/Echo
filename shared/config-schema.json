@@ -52,6 +52,8 @@
     "ECHO_AUDIO_CACHE_DIR": { "type": "string" },
     "ECHO_MUTE_STATE_PATH": { "type": "string" },
     "ECHO_MODE_STATE_PATH": { "type": "string" },
+    "ECHO_BANNER_STATE_PATH": { "type": "string" },
+    "ECHO_FEEDBACK_STATE_PATH": { "type": "string" },
     "ECHO_SOUND_REQUEST": { "type": "string", "description": "Audio file for the request sound (an agent needs you). Unset uses Echo's bundled sound." },
     "ECHO_SOUND_DONE": { "type": "string", "description": "Audio file for the done sound (an agent finished). Unset uses Echo's bundled sound." },
     "ECHO_SOUND_GENERIC": { "type": "string", "description": "Audio file for every other notification. Unset uses Echo's bundled sound." },

@@ -97,6 +97,7 @@ describe("automation session silence", () => {
         }, { preconnect: originalFetch.preconnect });
         const context: TerminalNotificationContext = {
           env: { TERM_PROGRAM: "Ghostty" },
+          terminalNotifications: true,
           writer: {
             isTTY: true,
             write: (data) => { writeSync(fd, data); },

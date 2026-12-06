@@ -136,8 +136,9 @@ to make an acceptance screenshot pass.
 Validation: `title` and `message` are each rejected with `400` when over **500 characters**,
 then sanitized for speech - shell metacharacters (`` ;&|><`$\ ``) stripped, markdown
 (bold/italic/inline code/headers) unwrapped, `<script` and `../` removed. A message that is
-empty after sanitization is a `400`. Square-bracketed `[markers]` are stripped from the
-spoken text.
+empty after sanitization, or that holds nothing but `[markers]`, is a `400`. A body that is not
+a JSON object (malformed JSON, or `null`) is a `400`. Square-bracketed `[markers]` are
+stripped from the spoken text.
 
 **Emotional markers:** a `[<emoji> <name>]` marker anywhere in `message` (e.g. `[🎯 focused]`,
 `[🚨 urgent]`) selects a preset that overrides `stability`/`similarity_boost` after voice
@@ -237,8 +238,8 @@ An explicit JSON body sets state; an **empty body toggles `all`** (a one-keystro
 - `scope` (`tts` | `mic` | `all`, optional) - omitted = `all`. Legacy `{ "muted": true }` files without `scope` read as `all`.
 - `duration_minutes` (positive number, optional) - timed mute; omitted = indefinite.
 - `until` (ISO 8601 string, optional) - absolute end time, stored as `muted_until`. It must be in
-  the future and cannot be combined with `duration_minutes`; either mistake returns `400` and
-  changes nothing.
+  the future, must be a real calendar date (`2026-02-30T09:00` is rejected), and cannot be
+  combined with `duration_minutes`; any of those mistakes returns `400` and changes nothing.
   The mute auto-expires **silently** at the deadline (lazy - voice simply resumes on the
   next notification). Invalid bodies return `400` and leave state untouched.
 

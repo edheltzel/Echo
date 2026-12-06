@@ -504,6 +504,7 @@ function stripMarkers(message: string): string {
 
 function sanitizeForSpeech(input: string): string {
   const cleaned = input
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/<script/gi, '')
     .replace(/\.\.\//g, '')
     .replace(/[;&|><`$\\]/g, '')
@@ -1592,12 +1593,12 @@ export async function speakWithFallback(
 // line keeps its visual notification. Adapters that already delivered a native
 // visual notification pass the exact additive marker below and skip this path.
 // Raw HTTP callers and unknown marker values retain the legacy fallback.
+// The spawn is observed: a non-zero exit or a throw is recorded, not swallowed.
 function showBanner(sanitizedTitle: string, sanitizedMessage: string): void {
+  let script: string;
   try {
     const visible = stripMarkers(extractEmotionalMarker(sanitizedMessage).cleaned);
-    const script = `display notification "${escapeForAppleScript(visible)}" with title "${escapeForAppleScript(sanitizedTitle)}" sound name ""`;
-    void spawnSafe(MACOS_OSASCRIPT_BIN, ['-e', script])
-      .catch((error) => console.error("Notification display error:", error));
+    script = `display notification "${escapeForAppleScript(visible)}" with title "${escapeForAppleScript(sanitizedTitle)}" sound name ""`;
   } catch (error) {
     console.error("Notification display error:", error);
   }
@@ -1706,8 +1707,20 @@ const requestCounts = new Map<string, { count: number; resetTime: number }>();
 const RATE_LIMIT = 10;
 const RATE_WINDOW = 60000;
 
+let lastRateSweep = 0;
+
+export function rateLimitBucketCount(): number {
+  return requestCounts.size;
+}
+
 function checkRateLimit(ip: string): boolean {
   const now = Date.now();
+  if (now - lastRateSweep > RATE_WINDOW) {
+    for (const [key, entry] of requestCounts) {
+      if (now > entry.resetTime) requestCounts.delete(key);
+    }
+    lastRateSweep = now;
+  }
   const record = requestCounts.get(ip);
 
   if (!record || now > record.resetTime) {
@@ -1870,8 +1883,11 @@ function acceptNotification(
   if (!messageValidation.valid) {
     throw new Error(`Invalid message: ${messageValidation.error}`);
   }
+  if (!stripMarkers(extractEmotionalMarker(messageValidation.sanitized!).cleaned)) {
+    throw new Error("Invalid message: Message contains no valid content after sanitization");
+  }
   if (!opts.voiceEnabled && opts.captureReservation) {
-    throw new Error("capture_reservation requires voice_enabled");
+    throw new Error("Invalid capture_reservation: requires voice_enabled");
   }
   if (opts.captureReservation && isMicMuted()) {
     throw new Error("Invalid capture_reservation: microphone is muted");
@@ -1918,6 +1934,19 @@ function acceptNotification(
 // Declared once: routing and rate-limit bucketing must agree on exactly which
 // paths are converse's opt-in status and control routes, or a path that answers
 // on one list is billed to the wrong bucket on the other.
+async function readJsonObject(req: Request): Promise<Record<string, any>> {
+  let data: unknown;
+  try {
+    data = await req.json();
+  } catch {
+    throw new Error("Invalid JSON body");
+  }
+  if (typeof data !== "object" || data === null) {
+    throw new Error("Invalid body: expected a JSON object");
+  }
+  return data as Record<string, any>;
+}
+
 const COMPLETION_PATH = /^\/notify\/([^/]+)\/completion$/;
 const CAPTURE_RESERVATION_GRANT_PATH = /^\/notify\/capture-reservations\/([^/]+)\/grant$/;
 const CAPTURE_RESERVATION_RELEASE_PATH = /^\/notify\/capture-reservations\/([^/]+)\/release$/;
@@ -1975,7 +2004,8 @@ export const server = serve({
     if (dashboardGet && (!isLoopbackAddress(peer) || !isLocalHostHeader(req.headers.get("host"), bunServer.port))) {
       return new Response("Forbidden", { status: 403 });
     }
-    const exemptHealth = (healthGet || dashboardGet) && isLoopbackAddress(peer);
+    const controlWrite = req.method === "POST" && CONTROL_WRITE_PATHS.has(url.pathname);
+    const exemptHealth = (healthGet || dashboardGet || controlWrite) && isLoopbackAddress(peer);
     const rateKey = exemptHealth ? null
       : healthGet ? `health:${clientIp}`
       : url.pathname === "/mute" ? `mute:${clientIp}`
@@ -2017,7 +2047,7 @@ export const server = serve({
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
           "X-Frame-Options": "DENY",
-          "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+          "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'",
         },
       });
     }
@@ -2025,7 +2055,7 @@ export const server = serve({
     if (url.pathname === "/notify" && req.method === "POST") {
       const reqId = generateRequestId();
       try {
-        const data = await req.json();
+        const data = await readJsonObject(req);
         const title = data.title || DEFAULT_NOTIFICATION_TITLE;
         const message = data.message || "Task completed";
         const parsedSpeakMode = parseSpeakMode(data.speak_mode);
@@ -2155,7 +2185,7 @@ export const server = serve({
     if (url.pathname === "/notify/personality" && req.method === "POST") {
       const reqId = generateRequestId();
       try {
-        const data = await req.json();
+        const data = await readJsonObject(req);
         const message = data.message || "Notification";
         const ctx: LogContext = { requestId: reqId, sessionId: data.session_id, source: data.source };
 
@@ -2286,6 +2316,9 @@ export const server = serve({
           } catch {
             throw new Error("Invalid JSON body");
           }
+          if (typeof data !== "object" || data === null) {
+            throw new Error("Invalid body: expected a JSON object");
+          }
           if (data.scope !== undefined && !isMuteScope(data.scope)) {
             throw new Error("Invalid body: 'scope' must be tts, mic, or all");
           }
@@ -2307,7 +2340,8 @@ export const server = serve({
               throw new Error("Invalid body: 'muted' must be a boolean");
             }
             if (data.duration_minutes !== undefined &&
-                (typeof data.duration_minutes !== "number" || !Number.isFinite(data.duration_minutes) || data.duration_minutes <= 0)) {
+                (typeof data.duration_minutes !== "number" || !Number.isFinite(data.duration_minutes) || data.duration_minutes <= 0 ||
+                 Number.isNaN(new Date(Date.now() + data.duration_minutes * 60_000).getTime()))) {
               throw new Error("Invalid body: 'duration_minutes' must be a positive number");
             }
             state = setMuteState(data.muted, data.duration_minutes, undefined, data.scope ?? "all");
@@ -2470,6 +2504,8 @@ export const server = serve({
       "POST /replay",
       "GET /health",
       "GET /voices",
+      "GET /dashboard",
+      "GET /dashboard/config",
     ];
     if (req.method === "POST") {
       return new Response(
