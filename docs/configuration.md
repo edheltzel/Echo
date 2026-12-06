@@ -43,7 +43,7 @@ from the daemon payload, so a plain reload picks up an edit, with no re-staging.
 | Daemon | LaunchAgent `com.echo`, listening on `localhost:3246` by default |
 | Voice ask | coordinator on `localhost:32468` by default; temporary reply audio in `~/Library/Caches/echo/converse/` |
 | Logs | `~/Library/Logs/echo.log`, plus the JSONL logs under `~/Library/Logs/echo/` |
-| State | `mute.json` and the output-mode file beside it in `~/Library/Application Support/echo/` (`ECHO_MUTE_STATE_PATH`, `ECHO_MODE_STATE_PATH`); playback signal in `~/.local/state/echo/playback-state.json` |
+| State | `mute.json` and the output-mode file beside it in `~/Library/Application Support/echo/` (`ECHO_MUTE_STATE_PATH`, `ECHO_MODE_STATE_PATH`, `ECHO_BANNER_STATE_PATH`, `ECHO_FEEDBACK_STATE_PATH`); playback signal in `~/.local/state/echo/playback-state.json` |
 
 Muting leaves the daemon running; disabling the daemon unloads `com.echo`. See
 [Mute vs daemon disable](operations.md#mute-vs-daemon-disable).
@@ -124,18 +124,18 @@ at runtime; invalid values use the defaults below.
 
 | Group | Properties | Defaults / notes |
 | --- | --- | --- |
-| Server | PORT, VOICES_PATH, PRONUNCIATIONS_PATH, ECHO_SAY_BIN, ECHO_OSASCRIPT_BIN | 3246; the two JSON files next to core/server.ts; /usr/bin/say; /usr/bin/osascript |
+| Server | PORT, VOICES_PATH, PRONUNCIATIONS_PATH, ECHO_SAY_BIN, ECHO_OSASCRIPT_BIN, ECHO_AFPLAY_BIN | 3246; the two JSON files next to core/server.ts; /usr/bin/say; /usr/bin/osascript; /usr/bin/afplay |
 | Developer tools | ECHO_PYTHON3_PATH | Python interpreter used by scripts/preview-voices.ts; /opt/homebrew/bin/python3 |
 | Identity | ECHO_VOICE_PERSONA_NAME, ECHO_VOICE_ID, ECHO_VOICE_TITLE, ECHO_PREFERRED_NAME | [Voice precedence and the global fallback](voices.md#which-voice-a-harness-speaks); adapter defaults apply when unset. ECHO_PREFERRED_NAME is the human name for needs-input announces and stays unset unless you set it |
-| Voice policy | ECHO_VOICE_ENABLED, ECHO_VOICE_GREET_ON_START, ECHO_VOICE_SPEAK_COMPLETIONS, ECHO_VOICE_SUPPRESS, ECHO_VOICE_SUPPRESS_SUBAGENTS, ECHO_VOICE_SUPPRESS_CHILD_TABS, ECHO_AUTOMATION_ENV, ECHO_DEFAULT_TITLE | Voice and genuine harness startup lines are enabled by default; subagent voice is suppressed by default; automation silence defaults to NO_MISTAKES_GATE; title defaults to Voice Notification |
+| Voice policy | ECHO_VOICE_ENABLED, ECHO_VOICE_GREET_ON_START, ECHO_VOICE_SPEAK_COMPLETIONS, ECHO_VOICE_SUPPRESS, ECHO_VOICE_SUPPRESS_SUBAGENTS, ECHO_VOICE_SUPPRESS_CHILD_TABS, ECHO_AUTOMATION_ENV, ECHO_TERMINAL_NOTIFICATIONS, ECHO_DEFAULT_TITLE | Voice and genuine harness startup lines are enabled by default; subagent voice is suppressed by default; automation silence defaults to NO_MISTAKES_GATE; terminal notifications default off; title defaults to Voice Notification |
 | Edge TTS | ECHO_EDGETTS_TIMEOUT_MS, ECHO_EDGETTS_TIMEOUT_MAX_MS, ECHO_EDGETTS_TIMEOUT_PER_CHAR_MS, ECHO_EDGETTS_HEALTH_TIMEOUT_MS, ECHO_EDGETTS_SYNTH_RETRIES, ECHO_EDGETTS_SYNTH_BACKOFF_MS, ECHO_CIRCUIT_BREAKER_THRESHOLD | 15000, 60000, 20, 3000, 1, 250, 2; floors are in reliability.md |
 | Queue | ECHO_PLAY_QUEUE_MAX_DEPTH, ECHO_PLAY_QUEUE_AGE_CAP_MS, ECHO_PLAY_QUEUE_PLAYER_TIMEOUT_MS, ECHO_AUDIO_PROCESS_TIMEOUT_MS, ECHO_NOTIFICATION_PROCESS_TIMEOUT_MS | 20, 300000, 120000, 60000, 10000 |
 | Cache | ECHO_TTS_CACHE_DIR, ECHO_TTS_CACHE_MAX_BYTES, ECHO_TTS_CACHE_MAX_TEXT_CHARS, ECHO_AUDIO_CACHE_DIR | User-owned Echo cache directories; 20 MB and 80 characters for TTS cache limits |
 | Notification sounds | ECHO_SOUND_REQUEST, ECHO_SOUND_DONE, ECHO_SOUND_GENERIC | Audio files for the request, done, and generic sounds; unset uses Echo's bundled sounds in core/sounds/. A file that fails to play falls back to a macOS system sound |
-| State and logs | ECHO_MUTE_STATE_PATH, ECHO_MODE_STATE_PATH, ECHO_CAPTURE_STATE_PATH, ECHO_PLAYBACK_STATE_PATH, ECHO_AUDIO_LIFECYCLE_LOG, ECHO_AUDIO_LIFECYCLE_LOG_MAX_BYTES, ECHO_RESOLUTION_LOG, ECHO_RESOLUTION_LOG_MAX_BYTES, ECHO_VOICE_EVENTS_LOG | Existing platform-specific paths (the mode file sits beside mute.json); playback signal defaults to ~/.local/state/echo/playback-state.json; log caps default to 1 MB |
+| State and logs | ECHO_MUTE_STATE_PATH, ECHO_MODE_STATE_PATH, ECHO_BANNER_STATE_PATH, ECHO_FEEDBACK_STATE_PATH, ECHO_CAPTURE_STATE_PATH, ECHO_PLAYBACK_STATE_PATH, ECHO_AUDIO_LIFECYCLE_LOG, ECHO_AUDIO_LIFECYCLE_LOG_MAX_BYTES, ECHO_RESOLUTION_LOG, ECHO_RESOLUTION_LOG_MAX_BYTES, ECHO_VOICE_EVENTS_LOG | Existing platform-specific paths (the mode, banner, and feedback files sit beside mute.json); playback signal defaults to ~/.local/state/echo/playback-state.json; log caps default to 1 MB |
 | Adapter endpoint | ECHO_DAEMON_URL, ECHO_NOTIFY_URL | Adapter-side endpoint settings; otherwise adapters use <http://localhost:3246> |
 | Reserved | ECHO_VOICE_SURFACES | Schema-reserved; current runtime code does not read it |
-| Voice ask (coordinator) | ECHO_CONVERSE_PORT, ECHO_CONVERSE_URL, ECHO_CONVERSE_BOOKING_LOCK, ECHO_CONVERSE_LEASE_MS, ECHO_CONVERSE_LOG_PATH | 32468 (keypad ECHOV; core keeps 3246), <http://localhost:32468>, ~/.local/state/echo/converse/booking.lock, capture + transcription budget plus slack (120000 at the shipped defaults), ~/Library/Logs/echo-converse.log |
+| Voice ask (coordinator) | ECHO_CONVERSE_PORT, ECHO_CONVERSE_URL, ECHO_CONVERSE_BOOKING_LOCK, ECHO_CONVERSE_LEASE_MS, ECHO_CONVERSE_LOG_PATH | 32468 (core keeps 3246), <http://localhost:32468>, ~/.local/state/echo/converse/booking.lock, capture + transcription budget plus slack (120000 at the shipped defaults), ~/Library/Logs/echo-converse.log |
 | Voice ask (capture, read in the calling host) | ECHO_CONVERSE_CAPTURE_DIR, ECHO_CONVERSE_MAX_CAPTURE_MS, ECHO_CONVERSE_SILENCE_MODE, ECHO_CONVERSE_SILENCE_MS, ECHO_CONVERSE_STOP_FILE, ECHO_CONVERSE_TRANSCRIBE_TIMEOUT_MS, ECHO_CONVERSE_LOCALE, ECHO_CONVERSE_STT_TIER, ECHO_CONVERSE_REC_BIN, ECHO_CONVERSE_SOX_BIN, ECHO_CONVERSE_YAP_BIN, ECHO_CONVERSE_WHISPER_BIN, ECHO_CONVERSE_WHISPER_MODEL | ~/Library/Caches/echo/converse, 30000, standard (1500ms; today's timeout), 1500 when the numeric override is set, ~/.local/state/echo/converse/stop, 60000, en-US, auto (yap then whisper), binaries resolved on PATH, no default model |
 
 Settings whose behavior is not obvious from the name:
@@ -148,6 +148,15 @@ Settings whose behavior is not obvious from the name:
   called with `-e <AppleScript>`. The smoke and e2e scripts and `bun test` point it at a no-op
   so isolated test daemons never show a banner. Unset means `/usr/bin/osascript`.
 
+- **ECHO_AFPLAY_BIN** points macOS playback (synthesized speech clips and notification sounds) at a
+  different executable, called with `-v <volume> <file>`. The smoke and e2e scripts point it at a
+  no-op or a recorder so test daemons play nothing aloud. Unset means `/usr/bin/afplay`.
+
+- **ECHO_TERMINAL_NOTIFICATIONS** (default `false`) shows each notification through the
+  agent's terminal (Ghostty, WezTerm, Kitty, iTerm2) instead of the daemon's macOS banner.
+  One or the other, never both. Leave it off unless your terminal actually shows its
+  notifications: a terminal that accepts the bytes and shows nothing means no notification.
+  Details: [native terminal visual delivery](http-api.md#native-terminal-visual-delivery).
 - **ECHO_AUTOMATION_ENV** is a comma-separated string of environment variable names. If any
   listed variable has a non-whitespace value in the agent process, adapters skip their
   notifications, including startup greetings, completion lines, and needs-input announcements.

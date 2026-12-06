@@ -65,6 +65,8 @@ export ECHO_CONFIG_FILE="${SCRATCH}/config.json"
 # lifecycle log or voice config.
 export ECHO_MUTE_STATE_PATH="${SCRATCH}/mute.json"
 export ECHO_MODE_STATE_PATH="${SCRATCH}/mode.json"
+export ECHO_BANNER_STATE_PATH="${SCRATCH}/banner.json"
+export ECHO_FEEDBACK_STATE_PATH="${SCRATCH}/feedback.json"
 export ECHO_CAPTURE_STATE_PATH="${SCRATCH}/recording-state.json"
 export ECHO_PLAYBACK_STATE_PATH="${SCRATCH}/playback-state.json"
 export ECHO_AUDIO_CACHE_DIR="${SCRATCH}/audio-cache"
@@ -132,8 +134,10 @@ exit 0
 SAY
   chmod +x "${SCRATCH}/fake-say"
   export ECHO_SAY_BIN="${SCRATCH}/fake-say"
+  export ECHO_AFPLAY_BIN="${SCRATCH}/fake-say"
 else
   export ECHO_SAY_BIN="/usr/bin/say"
+  export ECHO_AFPLAY_BIN="/usr/bin/afplay"
 fi
 
 # The legacy macOS banner goes to a recorder, never /usr/bin/osascript, so the test
@@ -150,6 +154,8 @@ cat >"$ECHO_CONFIG_FILE" <<JSON
   "VOICES_PATH": "$VOICES_PATH",
   "ECHO_MUTE_STATE_PATH": "$ECHO_MUTE_STATE_PATH",
   "ECHO_MODE_STATE_PATH": "$ECHO_MODE_STATE_PATH",
+  "ECHO_BANNER_STATE_PATH": "$ECHO_BANNER_STATE_PATH",
+  "ECHO_FEEDBACK_STATE_PATH": "$ECHO_FEEDBACK_STATE_PATH",
   "ECHO_CAPTURE_STATE_PATH": "$ECHO_CAPTURE_STATE_PATH",
   "ECHO_PLAYBACK_STATE_PATH": "$ECHO_PLAYBACK_STATE_PATH",
   "ECHO_AUDIO_CACHE_DIR": "$ECHO_AUDIO_CACHE_DIR",
@@ -159,6 +165,7 @@ cat >"$ECHO_CONFIG_FILE" <<JSON
   "ECHO_TTS_CACHE_DIR": "$ECHO_TTS_CACHE_DIR",
   "ECHO_DAEMON_URL": "$ECHO_DAEMON_URL",
   "ECHO_SAY_BIN": "$ECHO_SAY_BIN",
+  "ECHO_AFPLAY_BIN": "$ECHO_AFPLAY_BIN",
   "ECHO_OSASCRIPT_BIN": "$SCRATCH/fake-osascript",
   "ECHO_CONVERSE_PORT": $ECHO_CONVERSE_PORT,
   "ECHO_CONVERSE_URL": "$ECHO_CONVERSE_URL",

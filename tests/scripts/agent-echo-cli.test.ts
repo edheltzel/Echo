@@ -60,7 +60,7 @@ afterAll(() => {
 
 describe("agent-echo npm package", () => {
   test("ships the runtime tree and nothing test- or tool-local", () => {
-    for (const path of ["cli/agent-echo", "cli/echo", "core/server.ts", "scripts/install.sh", "adapters/empryo/hook.ts", "shared/echo-env.ts"]) {
+    for (const path of ["cli/agent-echo", "cli/echo", "core/server.ts", "core/switches.ts", "scripts/install.sh", "adapters/empryo/hook.ts", "shared/echo-env.ts"]) {
       expect(existsSync(join(packageRoot, path))).toBe(true);
     }
     for (const path of ["tests", "docs", "node_modules", "adapters/claudecode/.empryo", "todo.txt"]) {
@@ -130,6 +130,7 @@ describe("agent-echo npm package", () => {
       ECHO_PREFERRED_NAME: "npm lifecycle tester",
       ECHO_OSASCRIPT_BIN: "/usr/bin/true",
       ECHO_SAY_BIN: "/usr/bin/true",
+      ECHO_AFPLAY_BIN: "/usr/bin/true",
     }, null, 2);
     writeFileSync(configPath, config);
 

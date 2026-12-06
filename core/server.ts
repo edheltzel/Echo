@@ -28,6 +28,7 @@ import { edgeRateFromSpeed } from "./edge-rate";
 import { echoConfigStatus, parseBoundedInt, resolveEchoEnv } from "./env";
 import { formatMuteUntilLocal, isMicMuted, isMuteScope, isTtsMuted, readMuteState, setMuteState, setMuteUntil, toggleMuteState } from "./mute";
 import { isOutputMode, readOutputMode, writeOutputMode } from "./output-mode";
+import { bannerSwitch, feedbackSwitch } from "./switches";
 import { isCaptureActive, readCaptureState, resolveCaptureStatePath } from "./capture-guard";
 import { PlayQueue } from "./play-queue";
 import {
@@ -221,7 +222,8 @@ const PORT = parseBoundedInt(resolveEchoEnv("PORT"), 3246, 0, 65535);
 const CONFIG_STATUS = echoConfigStatus();
 const DASHBOARD_HTML_PATH = join(import.meta.dir, 'dashboard.html');
 const DASHBOARD_PATHS = new Set(["/", "/dashboard", "/dashboard/config"]);
-const GUARDED_WRITE_PATHS = new Set(["/mute", "/mode", "/replay"]);
+const GUARDED_WRITE_PATHS = new Set(["/mute", "/mode", "/banner", "/feedback", "/replay"]);
+const CONTROL_WRITE_PATHS = new Set(["/mute", "/mode", "/banner", "/feedback"]);
 const ECHO_VERSION: string | null = (() => {
   // Staged payload carries manifest.json; a checkout run has package.json.
   for (const f of ['manifest.json', 'package.json']) {
@@ -504,6 +506,7 @@ function stripMarkers(message: string): string {
 
 function sanitizeForSpeech(input: string): string {
   const cleaned = input
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/<script/gi, '')
     .replace(/\.\.\//g, '')
     .replace(/[;&|><`$\\]/g, '')
@@ -628,7 +631,7 @@ function recordPlayback(file: string, playStart: number, playEnd: number, outcom
 // Play one file through afplay at the configured volume, depositing playback
 // metrics for the audio-lifecycle log either way. Throws on failure.
 async function afplayFile(file: string): Promise<void> {
-  const proc = spawn('/usr/bin/afplay', ['-v', getVolumeSetting().toString(), file]);
+  const proc = spawn(MACOS_AFPLAY_BIN, ['-v', getVolumeSetting().toString(), file]);
   const playStart = Date.now();
   try {
     await waitForProcess(proc, 'afplay', AUDIO_PROCESS_TIMEOUT_MS);
@@ -710,6 +713,7 @@ const MACOS_SAY_BIN = resolveEchoEnv("ECHO_SAY_BIN") || '/usr/bin/say';
 // The legacy macOS banner, the same way: tests point it at a no-op so isolated
 // daemons never put a notification on the operator's screen.
 const MACOS_OSASCRIPT_BIN = resolveEchoEnv("ECHO_OSASCRIPT_BIN") || '/usr/bin/osascript';
+const MACOS_AFPLAY_BIN = resolveEchoEnv("ECHO_AFPLAY_BIN") || '/usr/bin/afplay';
 
 class EdgeProcessError extends Error {
   diagnostic: ProviderDiagnostic;
@@ -880,7 +884,7 @@ class EdgeTTSProvider implements TTSProvider {
     // through to a fresh synthesis below rather than staying silent.
     const cachedFile = readTtsCache(edgettsVoice, rate, processedText);
     if (cachedFile) {
-      const player = process.platform === 'darwin' ? '/usr/bin/afplay' : 'mpv';
+      const player = process.platform === 'darwin' ? MACOS_AFPLAY_BIN : 'mpv';
       const playStart = Date.now();
       try {
         console.log(`⚡ Edge TTS cache hit (voice: ${edgettsVoice}, rate: ${rate}) — playing from disk`);
@@ -957,7 +961,7 @@ class EdgeTTSProvider implements TTSProvider {
 
       // --- Playback (a LOCAL concern: afplay/mpv). A playback failure must NOT
       //     open the edge-tts breaker — the provider already succeeded. ---
-      const player = process.platform === 'darwin' ? '/usr/bin/afplay' : 'mpv';
+      const player = process.platform === 'darwin' ? MACOS_AFPLAY_BIN : 'mpv';
       const playStart = Date.now();
       try {
         const play = spawn(player, [tmp!.file]);
@@ -1422,6 +1426,13 @@ export async function speakWithFallback(
   // Notification sounds: `mute tts` or sounds-only mode play the slot sound
   // instead of speaking. Decided here, at dequeue, so coalescing, age-out, the
   // capture guard, and a mode switch made while the line waited all apply.
+  // Silent mode: a notify line (it carries a slot) makes no sound at all; the
+  // banner already fired at accept. Slotless lines (converse questions,
+  // replays) are explicit asks to hear something and still speak.
+  if (soundSlot && readOutputMode() === "silent") {
+    return { success: true, provider: 'silent', voice: null, attempts: [], muted: true };
+  }
+
   if (soundSlot && (ttsMuted || readOutputMode() === "sounds")) {
     try {
       await playSlotSound(soundSlot);
@@ -1429,6 +1440,14 @@ export async function speakWithFallback(
     } catch {
       return { success: false, provider: 'sound', voice: null, attempts: [], muted: ttsMuted, sound: true };
     }
+  }
+
+  // Audio feedback: in speech mode, a notify line plays its slot sound first,
+  // then speaks. A failed cue never blocks the speech.
+  if (soundSlot && feedbackSwitch.read()) {
+    try {
+      await playSlotSound(soundSlot);
+    } catch {}
   }
 
   // Build provider order: primary first, then fallback order
@@ -1587,20 +1606,55 @@ export async function speakWithFallback(
 // Notification handlers — banner at accept time, speech via the play queue
 // =============================================================================
 
+// Last visual-delivery attempt since startup. /health reads it; nothing is
+// invented before the first accepted notification. `posted` means osascript
+// exited 0, which is not proof Notification Center displayed the banner.
+type VisualDelivery = {
+    route: "osascript" | "native";
+    outcome: "posted" | "failed" | "spawn-error" | "skipped" | "disabled";
+  at: string;
+    detail: string;
+  };
+  let lastVisualDelivery: VisualDelivery | null = null;
+
+  function recordVisualDelivery(
+    route: VisualDelivery["route"],
+  outcome: VisualDelivery["outcome"],
+    detail: string,
+): void {
+  const row: VisualDelivery = {
+    route,
+    outcome,
+    at: new Date().toISOString(),
+    detail: detail.slice(0, 200),
+  };
+  lastVisualDelivery = row;
+  log(outcome === "failed" || outcome === "spawn-error" ? "error" : "info",
+    `🖼️  Banner ${route} ${outcome}${row.detail ? `: ${row.detail}` : ""}`);
+}
+
 // Fire the legacy macOS banner immediately, OUTSIDE the play queue: a banner
 // is not audio, must never wait behind playback, and a superseded/dropped voice
 // line keeps its visual notification. Adapters that already delivered a native
 // visual notification pass the exact additive marker below and skip this path.
 // Raw HTTP callers and unknown marker values retain the legacy fallback.
+// The spawn is observed: a non-zero exit or a throw is recorded, not swallowed.
 function showBanner(sanitizedTitle: string, sanitizedMessage: string): void {
+  let script: string;
   try {
     const visible = stripMarkers(extractEmotionalMarker(sanitizedMessage).cleaned);
-    const script = `display notification "${escapeForAppleScript(visible)}" with title "${escapeForAppleScript(sanitizedTitle)}" sound name ""`;
-    void spawnSafe(MACOS_OSASCRIPT_BIN, ['-e', script])
-      .catch((error) => console.error("Notification display error:", error));
+    script = `display notification "${escapeForAppleScript(visible)}" with title "${escapeForAppleScript(sanitizedTitle)}" sound name ""`;
   } catch (error) {
     console.error("Notification display error:", error);
+    recordVisualDelivery("osascript", "spawn-error", error instanceof Error ? error.message : String(error));
+    return;
   }
+  void spawnSafe(MACOS_OSASCRIPT_BIN, ['-e', script])
+    .then(() => recordVisualDelivery("osascript", "posted", ""))
+    .catch((error) => {
+      console.error("Notification display error:", error);
+      recordVisualDelivery("osascript", "failed", error instanceof Error ? error.message : String(error));
+    });
 }
 
 // The play queue's injected player: speak one line and record its resolution
@@ -1706,8 +1760,20 @@ const requestCounts = new Map<string, { count: number; resetTime: number }>();
 const RATE_LIMIT = 10;
 const RATE_WINDOW = 60000;
 
+let lastRateSweep = 0;
+
+export function rateLimitBucketCount(): number {
+  return requestCounts.size;
+}
+
 function checkRateLimit(ip: string): boolean {
   const now = Date.now();
+  if (now - lastRateSweep > RATE_WINDOW) {
+    for (const [key, entry] of requestCounts) {
+      if (now > entry.resetTime) requestCounts.delete(key);
+    }
+    lastRateSweep = now;
+  }
   const record = requestCounts.get(ip);
 
   if (!record || now > record.resetTime) {
@@ -1870,8 +1936,11 @@ function acceptNotification(
   if (!messageValidation.valid) {
     throw new Error(`Invalid message: ${messageValidation.error}`);
   }
+  if (!stripMarkers(extractEmotionalMarker(messageValidation.sanitized!).cleaned)) {
+    throw new Error("Invalid message: Message contains no valid content after sanitization");
+  }
   if (!opts.voiceEnabled && opts.captureReservation) {
-    throw new Error("capture_reservation requires voice_enabled");
+    throw new Error("Invalid capture_reservation: requires voice_enabled");
   }
   if (opts.captureReservation && isMicMuted()) {
     throw new Error("Invalid capture_reservation: microphone is muted");
@@ -1881,7 +1950,11 @@ function acceptNotification(
   // the queue so it shows immediately and survives supersede/age-drop. The
   // exact native marker is the only opt-out; absent/unknown values preserve
   // raw HTTP compatibility and the macOS fallback.
-  if (!opts.nativeVisualShown) {
+  if (opts.nativeVisualShown) {
+    recordVisualDelivery("native", "skipped", "");
+  } else if (!bannerSwitch.read()) {
+    recordVisualDelivery("osascript", "disabled", "");
+  } else {
     showBanner(titleValidation.sanitized!, messageValidation.sanitized!);
   }
 
@@ -1918,10 +1991,160 @@ function acceptNotification(
 // Declared once: routing and rate-limit bucketing must agree on exactly which
 // paths are converse's opt-in status and control routes, or a path that answers
 // on one list is billed to the wrong bucket on the other.
+async function readJsonObject(req: Request): Promise<Record<string, any>> {
+  let data: unknown;
+  try {
+    data = await req.json();
+  } catch {
+    throw new Error("Invalid JSON body");
+  }
+  if (typeof data !== "object" || data === null) {
+    throw new Error("Invalid body: expected a JSON object");
+  }
+  return data as Record<string, any>;
+}
+
 const COMPLETION_PATH = /^\/notify\/([^/]+)\/completion$/;
 const CAPTURE_RESERVATION_GRANT_PATH = /^\/notify\/capture-reservations\/([^/]+)\/grant$/;
 const CAPTURE_RESERVATION_RELEASE_PATH = /^\/notify\/capture-reservations\/([^/]+)\/release$/;
 const CAPTURE_RESERVATION_PATH = /^\/notify\/capture-reservations\/[^/]+\/(grant|release)$/;
+
+async function healthBody(): Promise<Record<string, unknown>> {
+  const providerStatus = await getProviderStatus();
+  return {
+    status: "healthy",
+    port: PORT,
+    version: ECHO_VERSION,
+    voice_system: `Multi-provider TTS (${voicesConfig.fallbackOrder.join(" → ")})`,
+    config_source: "voices.json",
+    // Additive: config.json's contribution. `ignored_keys` non-empty means
+    // the file loaded but those keys failed validation and were dropped —
+    // every other setting still applied. Visible without reading the log.
+    config: {
+      path: CONFIG_STATUS.path,
+      present: CONFIG_STATUS.present,
+      valid: CONFIG_STATUS.errors.length === 0,
+      ignored_keys: CONFIG_STATUS.ignored,
+      retired_keys: CONFIG_STATUS.retired,
+      errors: CONFIG_STATUS.errors,
+    },
+    activeProvider: voicesConfig.defaultProvider,
+    providers: providerStatus,
+    fallbackOrder: voicesConfig.fallbackOrder,
+    macos_fallback_voice: getMacOSFallbackVoice(),
+    pronunciation_rules: pronunciationRules.length,
+    emotional_presets: Object.keys(EMOTIONAL_PRESETS).length,
+    mute: readMuteState(),
+    // Additive: the mute deadline in the daemon's local zone ("3:30 PM").
+    mute_until_local: formatMuteUntilLocal(readMuteState().muted_until),
+    mode: readOutputMode(),
+    // Additive: whether accepted notifications post the macOS banner.
+    banner: { enabled: bannerSwitch.read() },
+    // Additive: whether speech mode plays the slot sound before speaking.
+    feedback: { enabled: feedbackSwitch.read() },
+    // Additive: the capture guard's resolved state file and current
+    // reading (idle unless a live external mic capture is in progress).
+    capture_guard: {
+      path: resolveCaptureStatePath(),
+      state: readCaptureState(),
+    },
+    capture_reservation: captureReservationView(),
+    // Additive (Phase 2): backlog + consumer liveness. `stalled` means
+    // the current job has outlived even the queue's own watchdog —
+    // the consumer is genuinely wedged, not just playing a long line.
+    play_queue: {
+      depth: playQueue.depth,
+      in_flight_ms: playQueue.inFlightMs,
+      stalled: playQueue.inFlightMs !== null && playQueue.inFlightMs > playQueue.playerTimeoutMs,
+    },
+    replay: {
+      available: spokenLineCount(),
+      capacity: SPEAK_HISTORY_CAPACITY,
+      default_n: REPLAY_DEFAULT_N,
+      max_n: REPLAY_MAX_N,
+    },
+    // Additive: the most recent visual delivery. null until the first
+    // accepted notification. `posted` means osascript exited 0.
+    visual: lastVisualDelivery
+      ? { route: lastVisualDelivery.route, outcome: lastVisualDelivery.outcome, at: lastVisualDelivery.at }
+      : null,
+    circuit_breakers: {
+      edgetts: {
+        open: circuitBreakers.edgetts.isOpen,
+        failures: circuitBreakers.edgetts.failures,
+      },
+      elevenlabs: {
+        open: circuitBreakers.elevenlabs.isOpen,
+        failures: circuitBreakers.elevenlabs.failures,
+      },
+      kokoro: {
+        open: circuitBreakers.kokoro.isOpen,
+        failures: circuitBreakers.kokoro.failures,
+      },
+      threshold: CIRCUIT_BREAKER_THRESHOLD,
+      reset_after_ms: CIRCUIT_BREAKER_RESET_MS,
+    },
+  };
+}
+
+const stateSubscribers = new Map<ReadableStreamDefaultController<Uint8Array>, string>();
+const sseEncoder = new TextEncoder();
+let stateTicker: ReturnType<typeof setInterval> | null = null;
+
+function controlState(): string {
+  return JSON.stringify([readMuteState(), readOutputMode(), bannerSwitch.read(), feedbackSwitch.read()]);
+}
+
+function sendSse(controller: ReadableStreamDefaultController<Uint8Array>, chunk: string): void {
+  try {
+    controller.enqueue(sseEncoder.encode(chunk));
+  } catch {
+    stateSubscribers.delete(controller);
+  }
+}
+
+async function publishStateIfChanged(): Promise<void> {
+  if (stateSubscribers.size === 0) return;
+  const current = controlState();
+  const stale = [...stateSubscribers].filter(([, seen]) => seen !== current).map(([controller]) => controller);
+  if (stale.length === 0) return;
+  for (const controller of stale) stateSubscribers.set(controller, current);
+  const chunk = "event: state\ndata: " + JSON.stringify(await healthBody()) + "\n\n";
+  for (const controller of stale) sendSse(controller, chunk);
+}
+
+function stateEvents(signal: AbortSignal): Response {
+  let subscriber: ReadableStreamDefaultController<Uint8Array> | null = null;
+  let ping: ReturnType<typeof setInterval> | null = null;
+  const stop = () => {
+    if (ping) clearInterval(ping);
+    if (subscriber) stateSubscribers.delete(subscriber);
+    if (stateSubscribers.size === 0 && stateTicker) {
+      clearInterval(stateTicker);
+      stateTicker = null;
+    }
+  };
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      subscriber = controller;
+      const seen = controlState();
+      sendSse(controller, "event: state\ndata: " + JSON.stringify(await healthBody()) + "\n\n");
+      if (signal.aborted) return;
+      stateSubscribers.set(controller, seen);
+      stateTicker ??= setInterval(() => { void publishStateIfChanged(); }, 250);
+      ping = setInterval(() => sendSse(controller, ": ping\n\n"), 15_000);
+      signal.addEventListener("abort", stop, { once: true });
+    },
+    cancel: stop,
+  });
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-store",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}
 
 export const server = serve({
   port: PORT,
@@ -1971,15 +2194,18 @@ export const server = serve({
     const healthGet = req.method === "GET" && url.pathname === "/health";
     // Dashboard page + its read-only config view: loopback only, and exempt
     // from rate limiting the same way loopback /health is (the page polls).
-    const dashboardGet = req.method === "GET" && DASHBOARD_PATHS.has(url.pathname);
+    const dashboardGet = req.method === "GET" && (DASHBOARD_PATHS.has(url.pathname) || url.pathname === "/events");
     if (dashboardGet && (!isLoopbackAddress(peer) || !isLocalHostHeader(req.headers.get("host"), bunServer.port))) {
       return new Response("Forbidden", { status: 403 });
     }
-    const exemptHealth = (healthGet || dashboardGet) && isLoopbackAddress(peer);
+    const controlWrite = req.method === "POST" && CONTROL_WRITE_PATHS.has(url.pathname);
+    const exemptHealth = (healthGet || dashboardGet || controlWrite) && isLoopbackAddress(peer);
     const rateKey = exemptHealth ? null
       : healthGet ? `health:${clientIp}`
       : url.pathname === "/mute" ? `mute:${clientIp}`
       : url.pathname === "/mode" ? `mode:${clientIp}`
+      : url.pathname === "/banner" ? `banner:${clientIp}`
+      : url.pathname === "/feedback" ? `feedback:${clientIp}`
       : url.pathname === "/replay" ? `replay:${clientIp}`
       : url.pathname === "/voices" ? `voices:${clientIp}`
       : COMPLETION_PATH.test(url.pathname) ? `notify-status:${clientIp}`
@@ -2011,13 +2237,13 @@ export const server = serve({
         headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
       });
     }
-    if (dashboardGet) {
+    if (dashboardGet && url.pathname !== "/events") {
       return new Response(Bun.file(DASHBOARD_HTML_PATH), {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
           "X-Frame-Options": "DENY",
-          "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+          "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'",
         },
       });
     }
@@ -2025,7 +2251,7 @@ export const server = serve({
     if (url.pathname === "/notify" && req.method === "POST") {
       const reqId = generateRequestId();
       try {
-        const data = await req.json();
+        const data = await readJsonObject(req);
         const title = data.title || DEFAULT_NOTIFICATION_TITLE;
         const message = data.message || "Task completed";
         const parsedSpeakMode = parseSpeakMode(data.speak_mode);
@@ -2155,7 +2381,7 @@ export const server = serve({
     if (url.pathname === "/notify/personality" && req.method === "POST") {
       const reqId = generateRequestId();
       try {
-        const data = await req.json();
+        const data = await readJsonObject(req);
         const message = data.message || "Notification";
         const ctx: LogContext = { requestId: reqId, sessionId: data.session_id, source: data.source };
 
@@ -2271,7 +2497,8 @@ export const server = serve({
     // /mute — runtime mute (#83 / FM-446). An explicit JSON body sets state;
     // an EMPTY body toggles `all`, so a one-keystroke hotkey needs no state
     // knowledge. `{scope}` without `muted` toggles that scope. Optional `scope`
-    // is tts | mic | all (default all). Response is always {muted, muted_until, scope}.
+    // is tts | mic | all (default all). Response is always {muted, muted_until, scope}, plus
+    // `resume` when a timed mute replaced an indefinite one it will return to.
     if (url.pathname === "/mute" && req.method === "POST") {
       const reqId = generateRequestId();
       try {
@@ -2285,6 +2512,9 @@ export const server = serve({
             data = JSON.parse(text);
           } catch {
             throw new Error("Invalid JSON body");
+          }
+          if (typeof data !== "object" || data === null) {
+            throw new Error("Invalid body: expected a JSON object");
           }
           if (data.scope !== undefined && !isMuteScope(data.scope)) {
             throw new Error("Invalid body: 'scope' must be tts, mic, or all");
@@ -2307,7 +2537,8 @@ export const server = serve({
               throw new Error("Invalid body: 'muted' must be a boolean");
             }
             if (data.duration_minutes !== undefined &&
-                (typeof data.duration_minutes !== "number" || !Number.isFinite(data.duration_minutes) || data.duration_minutes <= 0)) {
+                (typeof data.duration_minutes !== "number" || !Number.isFinite(data.duration_minutes) || data.duration_minutes <= 0 ||
+                 Number.isNaN(new Date(Date.now() + data.duration_minutes * 60_000).getTime()))) {
               throw new Error("Invalid body: 'duration_minutes' must be a positive number");
             }
             state = setMuteState(data.muted, data.duration_minutes, undefined, data.scope ?? "all");
@@ -2336,6 +2567,33 @@ export const server = serve({
 
     // Output mode (speech | sounds). Body `{mode}`; response is the resulting
     // `{mode}`. Status is read through GET /health.
+    const switchEndpoint = req.method === "POST"
+      ? [bannerSwitch, feedbackSwitch].find((s) => url.pathname === `/${s.name}`)
+      : undefined;
+    if (switchEndpoint) {
+      const reqId = generateRequestId();
+      let data: unknown;
+      try {
+        data = await req.json();
+      } catch {
+        data = undefined;
+      }
+      const enabled = typeof data === "object" && data !== null && "enabled" in data ? data.enabled : undefined;
+      if (typeof enabled !== "boolean") {
+        log('error', `${switchEndpoint.name} error: Invalid body: 'enabled' must be true or false`, { requestId: reqId });
+        return new Response(
+          JSON.stringify({ status: "error", message: "Invalid body: 'enabled' must be true or false", request_id: reqId }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 },
+        );
+      }
+      switchEndpoint.write(enabled);
+      log('info', `🎚️  ${switchEndpoint.name} ${enabled ? "on" : "off"}`, { requestId: reqId });
+      return new Response(JSON.stringify({ enabled }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+
     if (url.pathname === "/mode" && req.method === "POST") {
       const reqId = generateRequestId();
       try {
@@ -2347,7 +2605,7 @@ export const server = serve({
         }
         const mode = typeof data === "object" && data !== null && "mode" in data ? data.mode : undefined;
         if (!isOutputMode(mode)) {
-          throw new Error("Invalid body: 'mode' must be speech or sounds");
+          throw new Error("Invalid body: 'mode' must be speech, sounds, or silent");
         }
         writeOutputMode(mode);
         log('info', `🔔 Output mode ${mode}`, { requestId: reqId });
@@ -2384,79 +2642,15 @@ export const server = serve({
     }
 
     if (url.pathname === "/health" && req.method === "GET") {
-      const providerStatus = await getProviderStatus();
+      return new Response(JSON.stringify(await healthBody()), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200
+      });
+    }
 
-      return new Response(
-        JSON.stringify({
-          status: "healthy",
-          port: PORT,
-          version: ECHO_VERSION,
-          voice_system: `Multi-provider TTS (${voicesConfig.fallbackOrder.join(" → ")})`,
-          config_source: "voices.json",
-          // Additive: config.json's contribution. `ignored_keys` non-empty means
-          // the file loaded but those keys failed validation and were dropped —
-          // every other setting still applied. Visible without reading the log.
-          config: {
-            path: CONFIG_STATUS.path,
-            present: CONFIG_STATUS.present,
-            valid: CONFIG_STATUS.errors.length === 0,
-            ignored_keys: CONFIG_STATUS.ignored,
-            retired_keys: CONFIG_STATUS.retired,
-            errors: CONFIG_STATUS.errors,
-          },
-          activeProvider: voicesConfig.defaultProvider,
-          providers: providerStatus,
-          fallbackOrder: voicesConfig.fallbackOrder,
-          macos_fallback_voice: getMacOSFallbackVoice(),
-          pronunciation_rules: pronunciationRules.length,
-          emotional_presets: Object.keys(EMOTIONAL_PRESETS).length,
-          mute: readMuteState(),
-          // Additive: the mute deadline in the daemon's local zone ("3:30 PM").
-          mute_until_local: formatMuteUntilLocal(readMuteState().muted_until),
-          mode: readOutputMode(),
-          // Additive: the capture guard's resolved state file and current
-          // reading (idle unless a live external mic capture is in progress).
-          capture_guard: {
-            path: resolveCaptureStatePath(),
-            state: readCaptureState(),
-          },
-          capture_reservation: captureReservationView(),
-          // Additive (Phase 2): backlog + consumer liveness. `stalled` means
-          // the current job has outlived even the queue's own watchdog —
-          // the consumer is genuinely wedged, not just playing a long line.
-          play_queue: {
-            depth: playQueue.depth,
-            in_flight_ms: playQueue.inFlightMs,
-            stalled: playQueue.inFlightMs !== null && playQueue.inFlightMs > playQueue.playerTimeoutMs,
-          },
-          replay: {
-            available: spokenLineCount(),
-            capacity: SPEAK_HISTORY_CAPACITY,
-            default_n: REPLAY_DEFAULT_N,
-            max_n: REPLAY_MAX_N,
-          },
-          circuit_breakers: {
-            edgetts: {
-              open: circuitBreakers.edgetts.isOpen,
-              failures: circuitBreakers.edgetts.failures,
-            },
-            elevenlabs: {
-              open: circuitBreakers.elevenlabs.isOpen,
-              failures: circuitBreakers.elevenlabs.failures,
-            },
-            kokoro: {
-              open: circuitBreakers.kokoro.isOpen,
-              failures: circuitBreakers.kokoro.failures,
-            },
-            threshold: CIRCUIT_BREAKER_THRESHOLD,
-            reset_after_ms: CIRCUIT_BREAKER_RESET_MS,
-          },
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 200
-        }
-      );
+    if (url.pathname === "/events" && req.method === "GET") {
+      bunServer.timeout(req, 0);
+      return stateEvents(req.signal);
     }
 
     const supported = [
@@ -2467,9 +2661,14 @@ export const server = serve({
       "POST /notify/personality",
       "POST /mute",
       "POST /mode",
+      "POST /banner",
+      "POST /feedback",
       "POST /replay",
       "GET /health",
+      "GET /events",
       "GET /voices",
+      "GET /dashboard",
+      "GET /dashboard/config",
     ];
     if (req.method === "POST") {
       return new Response(
@@ -2485,7 +2684,7 @@ export const server = serve({
       );
     }
 
-    return new Response("Voice Server - POST to /notify, /notify/personality, /mute, or /replay; GET /health for status, GET /voices for configured personas", {
+    return new Response("Voice Server - POST to /notify, /notify/personality, /mute, /mode, /banner, /feedback, or /replay; GET /health for status, GET /events for live updates, GET /voices for configured personas, GET /dashboard for the control page", {
       headers: corsHeaders,
       status: 404
     });

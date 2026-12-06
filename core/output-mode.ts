@@ -1,5 +1,6 @@
 // Output mode: `speech` (default) speaks notifications; `sounds` plays the
-// notification's slot sound instead. One global setting, persisted beside
+// notification's slot sound instead; `silent` keeps the visual notification
+// and makes no sound at all. One global setting, persisted beside
 // mute.json so it survives a daemon restart and is read on every dequeue, the
 // same way mute is. Kept in its own file because mute writes replace mute.json
 // whole. Reads are tolerant: a missing or malformed file means `speech`.
@@ -9,11 +10,11 @@ import { dirname, join } from "node:path";
 import { resolveMuteStatePath, writeStateFile } from "./mute";
 import { resolveEchoEnv } from "./env";
 
-export const OUTPUT_MODES = ["speech", "sounds"] as const;
+export const OUTPUT_MODES = ["speech", "sounds", "silent"] as const;
 export type OutputMode = (typeof OUTPUT_MODES)[number];
 
 export function isOutputMode(value: unknown): value is OutputMode {
-  return value === "speech" || value === "sounds";
+  return value === "speech" || value === "sounds" || value === "silent";
 }
 
 export function resolveOutputModePath(): string {

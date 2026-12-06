@@ -61,7 +61,9 @@ Echo can tell you what happened with a short sound instead of a sentence. There 
 Sounds play in two cases:
 
 - **Sounds-only mode.** `cli/echo mode sounds`, or the equivalent [host command](operations.md#sounds-only-mode). Echo stops speaking notifications and plays their sound. `cli/echo mode speech` switches back. The mode is global, survives restarts, and `cli/echo mode status` shows it.
-- **`mute tts`.** The speaker mute now swaps speech for sounds instead of going silent, in either mode.
+- **`mute tts`.** The speaker mute now swaps speech for sounds instead of going silent, in `speech` and `sounds` mode.
+
+**Silent mode** (`cli/echo mode silent`) keeps the banner and makes no sound at all, even under `mute tts`. Voice ask and replay still speak.
 
 `mute all` is still total silence. A voice-ask question (`echo_ask`) and `cli/echo replay` always speak; they ignore the mode, and mute still silences them. Requests sent silent (`voice_enabled: false`) stay silent. Echo ships its own three sounds; point `ECHO_SOUND_REQUEST`, `ECHO_SOUND_DONE`, or `ECHO_SOUND_GENERIC` in `~/.config/echo/config.json` at your own files. A file that will not play falls back to a macOS system sound.
 
@@ -97,6 +99,7 @@ These are the states a human can usefully ask about. They are not a second produ
 | Speaking | A line is in the speaker | `play_queue.in_flight_ms` is a number. The audio-lifecycle log later records `played`. |
 | Muted | Requests succeed, speaker stays off (sounds still play under `tts`) | `cli/echo mute status`. `/health` `mute.muted` is true (`tts` or `all`). |
 | Sounds only | You hear a short sound per notification, no speech | `cli/echo mode status`. `/health` `mode` is `sounds`. Lifecycle disposition `played-sound`. |
+| Silent | Banners show, nothing is audible | `cli/echo mode status`. `/health` `mode` is `silent`. Lifecycle provider `silent`, `muted: true`. |
 | Stopped | `/health` does not connect. Nothing Echo-produced speaks. | `cli/echo status` reports `not running`; see [Status](operations.md#status). Daemon disable, not mute. |
 | Held for capture | Banner may fire, speaker waits | `/health` `capture_guard.state` is not idle. Lifecycle disposition `held-for-capture`. |
 | Error | Daemon is up but degraded, or speech falls through the chain | `cli/echo doctor` ends `DEGRADED`. `~/Library/Logs/echo.log` and the voice-resolution log name the provider attempt. |

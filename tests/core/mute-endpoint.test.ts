@@ -157,6 +157,19 @@ describe("issue #83 - /mute reliability under load and failure", () => {
     expect(res.status).toBe(200);
   });
 
+  test("a loopback burst of control writes never locks the operator out of unmuting", async () => {
+  const headers = { "Content-Type": "application/json", "x-forwarded-for": "mute-burst-test" };
+  for (let i = 0; i < 12; i++) {
+    await fetch(`http://localhost:${PORT}/mute`, { method: "POST", headers, body: "" });
+  }
+  const res = await fetch(`http://localhost:${PORT}/mute`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ muted: false }),
+  });
+  expect(res.status).toBe(200);
+  });
+
   test("state-write failure → 500 with error shape (incl. request_id)", async () => {
     // Point the state path UNDER a regular file so mkdirSync throws ENOTDIR -
     // a non-validation failure that must map to 500, not 400.
@@ -374,9 +387,9 @@ describe("ATL-ECHO-SNOOZE-DASH-01 - same-origin write guard + dashboard", () => 
     expect(page.status).toBe(200);
     expect(page.headers.get("content-type")).toContain("text/html");
     const html = await page.text();
-    expect(html).toContain("Date and time");
-    expect(html).toContain("Duration");
-    expect(html).toContain("Wake now");
+    expect(html).toContain("Until a time");
+    expect(html).toContain("For how long");
+    expect(html).toContain("Resume now");
     const cfg = await fetch(`http://localhost:${PORT}/dashboard/config`);
     expect(cfg.status).toBe(200);
     expect(await cfg.json()).toHaveProperty("present");

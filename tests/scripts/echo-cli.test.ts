@@ -39,7 +39,7 @@ describe("echo CLI dispatch", () => {
   test("no args prints usage listing every subcommand", async () => {
     const r = await runCli([], { HOME: "/tmp", PATH: `${bunDir}:/bin:/usr/bin` });
     expect(r.exitCode).toBe(0);
-    for (const cmd of ["install", "doctor", "status", "mute", "mode", "replay", "voice", "update", "uninstall"]) {
+    for (const cmd of ["install", "doctor", "status", "mute", "mode", "replay", "banner", "feedback", "logs", "notify", "why", "voice", "update", "uninstall"]) {
       expect(r.stdout).toContain(cmd);
     }
   });
@@ -857,6 +857,20 @@ describe("echo mute", () => {
     }
   });
 
+  test("a rate-limited mute says to wait, not to re-stage the daemon", async () => {
+    const root = mkdtempSync(join(tmpdir(), "echo-mute-429-"));
+    try {
+      const { env } = muteEnv(root);
+      writeExecutable(join(root, "bin", "curl"), `#!/bin/bash\nprintf '%s\\n429' '{"status":"error","message":"Rate limit exceeded"}'\nexit 0\n`);
+      const r = await runCli(["mute", "off"], env);
+      expect(r.exitCode).not.toBe(0);
+      expect(r.stderr).toContain("wait a minute");
+      expect(r.stderr).not.toContain("re-stage");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("rejects a bad duration and requires an argument", async () => {
     const root = mkdtempSync(join(tmpdir(), "echo-mute-bad-"));
     try {
@@ -901,6 +915,153 @@ describe("echo replay", () => {
       expect((await runCli(["replay", "11"], env)).exitCode).toBe(2);
       expect((await runCli(["replay", "banana"], env)).exitCode).toBe(2);
       expect(existsSync(log) ? readFileSync(log, "utf8") : "").not.toContain("/replay");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("echo logs, notify, and why", () => {
+  function httpEnv(root: string, body: string, exitCode = 0): { env: Record<string, string>; log: string } {
+    const bin = join(root, "bin");
+    mkdirSync(bin, { recursive: true });
+    const log = join(root, "curl-args.log");
+    writeExecutable(join(bin, "curl"), `#!/bin/bash
+printf '%s\n' "$*" >> ${JSON.stringify(log)}
+if [ ${exitCode} -ne 0 ]; then exit ${exitCode}; fi
+printf '%s\n' ${JSON.stringify(body)}
+exit 0
+`);
+    return { env: { HOME: join(root, "home"), PATH: `${bin}:${bunDir}:/bin:/usr/bin` }, log };
+  }
+
+  test("why prints the last banner outcome and exits 0", async () => {
+    const root = mkdtempSync(join(tmpdir(), "echo-why-"));
+    try {
+      const { env } = httpEnv(root, JSON.stringify({
+        status: "healthy", mode: "speech",
+        mute: { muted: false, scope: "all" },
+        visual: { route: "osascript", outcome: "failed", at: "2026-07-16T00:00:00.000Z" },
+      }));
+      const r = await runCli(["why"], env);
+      expect(r.exitCode).toBe(0);
+      expect(r.stdout).toContain("osascript failed");
+      expect(r.stdout).toContain("Mode: speech");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("why prints unavailable when health has no visual key", async () => {
+    const root = mkdtempSync(join(tmpdir(), "echo-why-none-"));
+    try {
+      const { env } = httpEnv(root, JSON.stringify({ status: "healthy", mode: "speech", mute: { muted: true, scope: "tts" } }));
+      const r = await runCli(["why"], env);
+      expect(r.exitCode).toBe(0);
+      expect(r.stdout).toContain("Last banner: unavailable");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("why exits 1 and points at doctor when the daemon is unreachable", async () => {
+    const root = mkdtempSync(join(tmpdir(), "echo-why-down-"));
+    try {
+      const { env } = httpEnv(root, "", 7);
+      const r = await runCli(["why"], env);
+      expect(r.exitCode).toBe(1);
+      expect(r.stdout + r.stderr).toContain("echo doctor");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("notify posts voice_enabled false and never speaks", async () => {
+    const root = mkdtempSync(join(tmpdir(), "echo-notify-"));
+    try {
+      const { env, log } = httpEnv(root, '{"status":"accepted"}');
+      const r = await runCli(["notify", "delivery check"], env);
+      expect(r.exitCode).toBe(0);
+      const logged = readFileSync(log, "utf8");
+      expect(logged).toContain("/notify");
+      expect(logged).toContain('"voice_enabled":false');
+      expect(logged).not.toContain('"voice_enabled":true');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("notify rejects no argument and a message over 200 characters", async () => {
+    const root = mkdtempSync(join(tmpdir(), "echo-notify-bad-"));
+    try {
+      const { env, log } = httpEnv(root, "{}");
+      expect((await runCli(["notify"], env)).exitCode).toBe(2);
+      expect((await runCli(["notify", "x".repeat(201)], env)).exitCode).toBe(2);
+      expect(existsSync(log) ? readFileSync(log, "utf8") : "").not.toContain("/notify");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("banner off posts enabled false; status reads banner.enabled", async () => {
+    const root = mkdtempSync(join(tmpdir(), "echo-banner-"));
+    try {
+      const { env, log } = httpEnv(root, JSON.stringify({ status: "healthy", banner: { enabled: false } }));
+      const off = await runCli(["banner", "off"], env);
+      expect(off.exitCode).toBe(0);
+      expect(readFileSync(log, "utf8")).toContain('{"enabled":false}');
+      const status = await runCli(["banner", "status"], env);
+      expect(status.stdout).toContain("Banners: off");
+      expect((await runCli(["banner", "maybe"], env)).exitCode).toBe(2);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("feedback on posts enabled true; status defaults off when health is silent", async () => {
+    const root = mkdtempSync(join(tmpdir(), "echo-feedback-"));
+    try {
+      const { env, log } = httpEnv(root, JSON.stringify({ status: "healthy" }));
+      expect((await runCli(["feedback", "on"], env)).exitCode).toBe(0);
+      expect(readFileSync(log, "utf8")).toContain("/feedback");
+      expect(readFileSync(log, "utf8")).toContain('{"enabled":true}');
+      expect((await runCli(["feedback", "status"], env)).stdout).toContain("Audio feedback: off");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("notify rejects a message with a newline", async () => {
+    const root = mkdtempSync(join(tmpdir(), "echo-notify-cntrl-"));
+    try {
+      const { env, log } = httpEnv(root, "{}");
+      expect((await runCli(["notify", "line one\nline two"], env)).exitCode).toBe(2);
+      expect(existsSync(log) ? readFileSync(log, "utf8") : "").not.toContain("/notify");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("doctor does not mistake com.echo.menu for the daemon", async () => {
+    const root = mkdtempSync(join(tmpdir(), "echo-doctor-menu-"));
+    try {
+      const bin = join(root, "bin");
+      mkdirSync(bin, { recursive: true });
+      writeExecutable(join(bin, "launchctl"), '#!/bin/bash\ncase "$1" in list) echo "777 0 com.echo.menu" ;; esac\nexit 0\n');
+      writeExecutable(join(bin, "curl"), "#!/bin/bash\nexit 7\n");
+      const r = await runCli(["doctor"], { HOME: join(root, "home"), PATH: `${bin}:${bunDir}:/bin:/usr/bin` });
+      expect(r.stdout).toContain("com.echo not loaded");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("logs rejects 0 and 500", async () => {
+    const root = mkdtempSync(join(tmpdir(), "echo-logs-bad-"));
+    try {
+      const env = { HOME: join(root, "home"), PATH: `${bunDir}:/bin:/usr/bin` };
+      expect((await runCli(["logs", "0"], env)).exitCode).toBe(2);
+      expect((await runCli(["logs", "500"], env)).exitCode).toBe(2);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

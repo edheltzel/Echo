@@ -108,7 +108,7 @@ case "$ADAPTER" in
 esac
 
 is_loaded() {
-  launchctl list 2>/dev/null | grep "$1" >/dev/null 2>&1
+  launchctl list 2>/dev/null | grep -E "[[:space:]]${1//./\\.}$" >/dev/null 2>&1
 }
 
 # Read the payload version from a package.json WITHOUT invoking bun — the daemon

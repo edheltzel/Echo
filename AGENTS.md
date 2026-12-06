@@ -43,9 +43,11 @@ cli/echo doctor              # canonical "did my install work" check; recovery c
 cli/echo status
 cli/echo mute on|off|toggle|status | 30m|1h [tts|mic|all]
 /echo-mute [on|off|toggle|status|duration]  # bare toggles `all`; affects every Echo session
-cli/echo mode speech|sounds|status          # global: sounds plays request/done/generic sounds instead of speech
-/echo-mode [speech|sounds|status]           # same, from a session
+cli/echo mode speech|sounds|silent|status   # global: sounds plays request/done/generic sounds instead of speech; silent is banners only
+/echo-mode [speech|sounds|silent|status]    # same, from a session
 cli/echo replay [n]         # re-speak last n spoken lines (default 1, max 10)
+cli/echo banner on|off|status               # global macOS banner switch
+cli/echo feedback on|off|status             # speech mode plays the slot sound before speaking
 cli/echo voice <name> <edge-tts-voice-id>   # fallback persona for any harness without its own → ~/.config/echo/config.json
 cli/echo update [--check]    # re-stage payload + reload
 cli/echo uninstall [--check]

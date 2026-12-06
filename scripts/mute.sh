@@ -42,11 +42,12 @@ mute_str() {
 # Human status for on/off/toggle/status. `muted` is the speaker flag, so mic-only
 # stores muted=false — ON/OFF here means "any mute target is held", not that flag.
 print_mute_human() {
-  local obj muted scope until mode speaker=off microphone=off
+  local obj muted scope until resume mode speaker=off microphone=off
   obj="$(mute_object "$1")"
   muted="$(mute_bool "$obj" muted)"
   scope="$(mute_str "$obj" scope)"
   until="$(mute_str "$obj" muted_until)"
+  resume="$(mute_str "$obj" resume)"
   if [ -z "$scope" ]; then
     scope="all"
   fi
@@ -101,6 +102,11 @@ print_mute_human() {
       echo "Until: ${until}"
     fi
   fi
+  case "$resume" in
+    mic) echo "Then: back to microphone mute" ;;
+    tts) echo "Then: back to speaker mute" ;;
+    all) echo "Then: back to speaker, microphone mute" ;;
+  esac
 }
 
 

@@ -42,8 +42,10 @@ mock.module("node:child_process", () => ({
 const TMP = mkdtempSync(join(tmpdir(), "slot-sound-"));
 const MUTE_PATH = join(TMP, "mute.json");
 const MODE_PATH = join(TMP, "mode.json");
+const FEEDBACK_PATH = join(TMP, "feedback.json");
 process.env.ECHO_MUTE_STATE_PATH = MUTE_PATH;
 process.env.ECHO_MODE_STATE_PATH = MODE_PATH;
+process.env.ECHO_FEEDBACK_STATE_PATH = FEEDBACK_PATH;
 const RESOLUTION_LOG = join(TMP, "resolution.jsonl");
 const LIFECYCLE_LOG = join(TMP, "audio-lifecycle.jsonl");
 const CAPTURE_STATE = join(TMP, "recording-state.json");
@@ -56,6 +58,7 @@ process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
 // must load after they are set (static imports are hoisted above them).
 const { writeMuteState } = await import("../../core/mute.ts");
 const { writeOutputMode } = await import("../../core/output-mode.ts");
+const { feedbackSwitch } = await import("../../core/switches.ts");
 const { releaseCaptureReservationById } = await import("../../core/playback-reservation.ts");
 const { server, voicesConfig, drainNotifications } = await import("../../core/server.ts");
 const PORT = server.port;
@@ -70,7 +73,7 @@ beforeEach(() => {
   spawnImpl = stubSpawn as (...args: unknown[]) => unknown;
   spawns = [];
   failingFiles = new Set();
-  for (const path of [MUTE_PATH, MODE_PATH, CAPTURE_STATE, RESOLUTION_LOG, LIFECYCLE_LOG]) if (existsSync(path)) rmSync(path);
+  for (const path of [MUTE_PATH, MODE_PATH, FEEDBACK_PATH, CAPTURE_STATE, RESOLUTION_LOG, LIFECYCLE_LOG]) if (existsSync(path)) rmSync(path);
   delete process.env.ECHO_SOUND_DONE;
   savedEnabled = {};
   for (const name of Object.keys(providers)) {
@@ -150,6 +153,48 @@ describe("dequeue gate", () => {
     await notify({ slot: "done" });
     writeOutputMode("sounds");
     await notify({ slot: "done" });
+    expect(said()).toBe(false);
+    expect(played()).toEqual([]);
+  });
+
+  test("audio feedback in speech mode plays the slot sound, then speaks", async () => {
+    feedbackSwitch.write(true);
+    await notify({ slot: "done" });
+    expect(played().length).toBe(1);
+    expect(said()).toBe(true);
+    const afplay = spawns.findIndex(([cmd]) => cmd === "/usr/bin/afplay");
+    const say = spawns.findIndex(([cmd]) => cmd === "/usr/bin/say");
+    expect(afplay).toBeLessThan(say);
+  });
+
+  test("audio feedback off (the default) speaks with no sound", async () => {
+    await notify({ slot: "done" });
+    expect(played()).toEqual([]);
+    expect(said()).toBe(true);
+  });
+
+  test("audio feedback plays once, not twice, in sounds mode", async () => {
+    feedbackSwitch.write(true);
+    writeOutputMode("sounds");
+    await notify({ slot: "done" });
+    expect(played().length).toBe(1);
+    expect(said()).toBe(false);
+  });
+
+  test("silent mode: no speech and no sound, provider silent", async () => {
+    writeOutputMode("silent");
+    expect((await notify({ slot: "done" })).status).toBe(202);
+    expect(said()).toBe(false);
+    expect(played()).toEqual([]);
+    const row = lastRow(LIFECYCLE_LOG);
+    expect(row.provider).toBe("silent");
+    expect(row.muted).toBe(true);
+  });
+
+  test("silent mode wins over tts mute: still nothing audible", async () => {
+    writeOutputMode("silent");
+    writeMuteState({ muted: true, muted_until: null, scope: "tts" });
+    await notify({ slot: "request" });
     expect(said()).toBe(false);
     expect(played()).toEqual([]);
   });

@@ -15,6 +15,8 @@ process.env.ECHO_AUTOMATION_ENV = "";
 // The output mode is read on every dequeue; never let the operator's real
 // mode.json switch in-process daemon tests to sounds-only.
 process.env.ECHO_MODE_STATE_PATH = join(scratch, "mode.json");
+process.env.ECHO_BANNER_STATE_PATH = join(scratch, "banner.json");
+process.env.ECHO_FEEDBACK_STATE_PATH = join(scratch, "feedback.json");
 // Every in-process /notify fires the legacy macOS banner; point it at a no-op so
 // a test run never puts a notification on the operator's screen. Banner
 // assertions compare against this value, which core captures at first import.

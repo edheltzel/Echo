@@ -246,7 +246,16 @@ like silence. Switch to a known-audible output, resend the test, and restore you
 
 ## Logs
 
-- Server log: `~/Library/Logs/echo.log` - `tail -f` it while debugging.
+- Server log: `~/Library/Logs/echo.log` - `cli/echo logs` prints the last 40 lines,
+  `cli/echo logs -n 200` prints up to the cap, and `tail -f` follows it live.
+
+`cli/echo why` prints whether the daemon is answering, the mute state, the output
+mode, and the last banner attempt (`route`, `outcome`, `at` from `/health`).
+`unavailable` means no notification has been accepted since the daemon started.
+`posted` means `osascript` exited 0, not that Notification Center displayed it.
+
+`cli/echo notify "text"` sends one banner-only probe (`voice_enabled: false`), so
+it never speaks. It refuses to send unless `/health` answers.
 - Voice-resolution log: `~/Library/Logs/echo/voice-resolution.jsonl` - records how each
   notification's requested voice resolved, including fallbacks and provider diagnostics
   (`phase`, `reason`, timeout, exit code, stderr). Details in
@@ -332,9 +341,14 @@ restarts. `/echo-mode` in Claude Code, Pi, omp, Grok, Jcode, and OpenCode is the
 Codex and Empryo use the skill `$echo-mode`:
 
 ```bash
-cli/echo mode status     # Mode: speech|sounds
+cli/echo mode status     # Mode: speech|sounds|silent
 cli/echo mode sounds     # play notification sounds, no speech
+cli/echo mode silent     # banners only, no speech and no sounds
 cli/echo mode speech     # speak again (default)
+cli/echo banner off      # no macOS banner; speech or sounds still follow the mode
+cli/echo banner on
+cli/echo feedback on     # speech mode: play the notification sound, then speak
+cli/echo feedback off    # speak only (default)
 ```
 
 `mute tts` also swaps speech for sounds; `mute all` stays silent. What plays when, and how

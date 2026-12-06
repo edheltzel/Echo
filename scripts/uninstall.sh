@@ -30,7 +30,7 @@ if [ "$CHECK_ONLY" -eq 1 ]; then
   exit 0
 fi
 
-if launchctl list 2>/dev/null | grep "$SERVICE_NAME" >/dev/null 2>&1; then
+if launchctl list 2>/dev/null | grep -E "[[:space:]]${SERVICE_NAME//./\\.}$" >/dev/null 2>&1; then
   launchctl unload "$PLIST_PATH" 2>/dev/null || true
 fi
 

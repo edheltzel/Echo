@@ -12,7 +12,7 @@ if [ ! -f "$PLIST_PATH" ]; then
   exit 1
 fi
 
-if launchctl list 2>/dev/null | grep "$SERVICE_NAME" >/dev/null 2>&1; then
+if launchctl list 2>/dev/null | grep -E "[[:space:]]${SERVICE_NAME//./\\.}$" >/dev/null 2>&1; then
   echo "Voice server is already loaded. Use scripts/restart.sh to restart."
   exit 0
 fi

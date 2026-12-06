@@ -77,6 +77,14 @@ describe("POST /mode", () => {
     expect(await healthMode()).toBe("speech");
   });
 
+  test("silent persists and /health reports it", async () => {
+    const res = await post("/mode", JSON.stringify({ mode: "silent" }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ mode: "silent" });
+    expect(await healthMode()).toBe("silent");
+    await post("/mode", JSON.stringify({ mode: "speech" }));
+  });
+
   test("an unknown mode or malformed JSON is a 400 and leaves the mode unchanged", async () => {
     await post("/mode", JSON.stringify({ mode: "sounds" }));
     expect((await post("/mode", JSON.stringify({ mode: "loud" }))).status).toBe(400);
