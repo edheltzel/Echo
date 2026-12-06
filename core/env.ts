@@ -2,7 +2,7 @@
 // Environment parsing helpers - host-neutral
 // =============================================================================
 
-import { loadEckoConfigurationWithStatus, type EckoConfigStatus } from "../shared/ecko-env";
+import { eckoEnvValue, loadEckoConfigurationWithStatus, type EckoConfigStatus } from "../shared/ecko-env";
 
 // Parse a numeric environment variable, falling back to `fallback` when the
 // value is missing, non-numeric, below `min`, or above `max`. Guards against
@@ -50,6 +50,7 @@ const NO_CONFIG_STATUS: EckoConfigStatus = {
   errors: [],
   configured: [],
   deprecatedEnvironment: [],
+  legacyKeys: [],
 };
 
 // Cache only file-backed values. config.json keys are authoritative; deprecated
@@ -60,8 +61,10 @@ const NO_CONFIG_STATUS: EckoConfigStatus = {
 // fallbacks the daemon honors) without caching live values.
 function loadEckoFileEnv(): Record<string, string | undefined> {
   const seed: Record<string, string | undefined> = {};
-  if (process.env.ECKO_ENV_PATHS) seed.ECKO_ENV_PATHS = process.env.ECKO_ENV_PATHS;
-  if (process.env.ECKO_CONFIG_FILE) seed.ECKO_CONFIG_FILE = process.env.ECKO_CONFIG_FILE;
+  const envPaths = eckoEnvValue(process.env, "ECKO_ENV_PATHS");
+  const configFile = eckoEnvValue(process.env, "ECKO_CONFIG_FILE");
+  if (envPaths) seed.ECKO_ENV_PATHS = envPaths;
+  if (configFile) seed.ECKO_CONFIG_FILE = configFile;
   const { env, config } = loadEckoConfigurationWithStatus(seed, undefined, {
     reportEnvironment: process.env,
   });
@@ -78,7 +81,7 @@ function loadEckoFileEnv(): Record<string, string | undefined> {
 export function resolveEckoEnv(key: string): string | undefined {
   fileEnv ??= loadEckoFileEnv();
   if (configuredKeys.has(key)) return fileEnv[key];
-  const live = process.env[key];
+  const live = eckoEnvValue(process.env, key);
   return live !== undefined ? live : fileEnv[key];
 }
 

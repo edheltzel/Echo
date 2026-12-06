@@ -16,6 +16,7 @@ export function parseEckoBoolean(value: unknown, fallback: boolean): boolean {
 }
 
 export const ECKO_CONFIG_PATH_PARTS = [".config", "ecko", "config.json"] as const;
+export const LEGACY_ECHO_CONFIG_PATH_PARTS = [".config", "echo", "config.json"] as const;
 
 // Keep this list in lockstep with shared/config-schema.json. The schema is the
 // durable format contract; this set prevents an accidental secret or host-owned
@@ -66,7 +67,7 @@ export function retiredConfigKeyMessage(key: string): string {
 // Alias names are rejected by config.json validation, so the deprecation
 // warning must point each one at the canonical key the user has to write
 // instead. Keep this table in step with docs/configuration.md.
-export const DEPRECATED_ENV_ALIAS_CANONICAL: Readonly<Record<string, string>> = {
+export const DEPRECATED_ENV_ALIAS_CANONICAL: Record<string, string> = {
   ATLAS_VOICE_NOTIFY_URL: "ECKO_NOTIFY_URL",
   ATLAS_VOICE_ID: "ECKO_VOICE_ID",
   ATLAS_VOICE_TITLE: "ECKO_VOICE_TITLE",
@@ -80,7 +81,48 @@ export const DEPRECATED_ENV_ALIAS_CANONICAL: Readonly<Record<string, string>> = 
   PYTHON3_PATH: "ECKO_PYTHON3_PATH",
 };
 
+const LEGACY_KEY_PREFIX = "ECHO_";
+const CANONICAL_KEY_PREFIX = "ECKO_";
+const PATH_SELECTOR_KEYS = new Set(["ECKO_CONFIG_FILE", "ECKO_ENV_PATHS"]);
+
+/** The ECKO_* key a one-release ECHO_* spelling stands for, or undefined. */
+export function canonicalEckoKey(key: string): string | undefined {
+  if (!key.startsWith(LEGACY_KEY_PREFIX)) return undefined;
+  const canonical = CANONICAL_KEY_PREFIX + key.slice(LEGACY_KEY_PREFIX.length);
+  return ECKO_CONFIG_KEYS.has(canonical) || PATH_SELECTOR_KEYS.has(canonical) ? canonical : undefined;
+}
+
+/** The ECHO_* spelling still accepted for a canonical ECKO_* key, or undefined. */
+export function legacyEchoKey(key: string): string | undefined {
+  if (!key.startsWith(CANONICAL_KEY_PREFIX)) return undefined;
+  return ECKO_CONFIG_KEYS.has(key) || PATH_SELECTOR_KEYS.has(key)
+    ? LEGACY_KEY_PREFIX + key.slice(CANONICAL_KEY_PREFIX.length)
+    : undefined;
+}
+
+for (const key of ECKO_CONFIG_KEYS) {
+  const legacy = legacyEchoKey(key);
+  if (legacy) DEPRECATED_ENV_ALIAS_CANONICAL[legacy] = key;
+}
+
 export const DEPRECATED_ENV_ALIASES = new Set(Object.keys(DEPRECATED_ENV_ALIAS_CANONICAL));
+
+/** Copy each ECHO_* value onto its ECKO_* key when the canonical key is unset. */
+function applyLegacyEchoAliases(env: EckoEnvironment): EckoEnvironment {
+  for (const key of Object.keys(env)) {
+    const canonical = canonicalEckoKey(key);
+    if (canonical && env[key] !== undefined && env[canonical] === undefined) env[canonical] = env[key];
+  }
+  return env;
+}
+
+/** Read a raw environment value under its ECKO_* name, then its one-release ECHO_* alias. */
+export function eckoEnvValue(env: EckoEnvironment, key: string): string | undefined {
+  const value = env[key];
+  if (value !== undefined) return value;
+  const legacy = legacyEchoKey(key);
+  return legacy === undefined ? undefined : env[legacy];
+}
 
 function isDeprecatedEnvironmentKey(key: string): boolean {
   return ECKO_CONFIG_KEYS.has(key) || DEPRECATED_ENV_ALIASES.has(key);
@@ -133,6 +175,8 @@ export interface EckoConfigStatus {
   configured: string[];
   /** Ecko settings supplied through the one-release environment compatibility layer. */
   deprecatedEnvironment: string[];
+  /** ECHO_* names in config.json read for one release as their ECKO_* keys. */
+  legacyKeys: string[];
 }
 
 /**
@@ -142,7 +186,11 @@ export interface EckoConfigStatus {
  * and writer share this one resolver so they can never target different files.
  */
 export function eckoConfigPath(homeDir: string = homedir(), env: EckoEnvironment = {}): string {
-  return env.ECKO_CONFIG_FILE || join(homeDir, ...ECKO_CONFIG_PATH_PARTS);
+  const selected = eckoEnvValue(env, "ECKO_CONFIG_FILE");
+  if (selected) return selected;
+  const current = join(homeDir, ...ECKO_CONFIG_PATH_PARTS);
+  const legacy = join(homeDir, ...LEGACY_ECHO_CONFIG_PATH_PARTS);
+  return !existsSync(current) && existsSync(legacy) ? legacy : current;
 }
 
 function isConfigPrimitive(value: unknown): value is EckoConfigValue {
@@ -225,6 +273,7 @@ function readJsonConfig(path: string): { values: Record<string, EckoConfigValue>
     errors: [],
     configured: [],
     deprecatedEnvironment: [],
+    legacyKeys: [],
   };
   if (!existsSync(path)) return { values: {}, status };
   status.present = true;
@@ -254,24 +303,39 @@ function readJsonConfig(path: string): { values: Record<string, EckoConfigValue>
   }
 
   const values: Record<string, EckoConfigValue> = {};
-  for (const [key, entry] of Object.entries(parsed as Record<string, unknown>)) {
+  const entries = parsed as Record<string, unknown>;
+  for (const [key, entry] of Object.entries(entries)) {
     if (RETIRED_CONFIG_KEYS[key] === true) {
       status.retired.push(key);
       continue;
     }
-    const error = validateEckoConfigEntry(key, entry);
+    const canonical = canonicalEckoKey(key);
+    const error = validateEckoConfigEntry(canonical ?? key, entry);
     if (error) {
       status.ignored.push(key);
-      status.errors.push(error);
+      status.errors.push(canonical ? error.replace(canonical, key) : error);
+      continue;
+    }
+    if (canonical) {
+      status.legacyKeys.push(key);
+      if (!Object.hasOwn(entries, canonical)) values[canonical] = entry as EckoConfigValue;
       continue;
     }
     values[key] = entry as EckoConfigValue;
   }
+  status.legacyKeys.sort((left, right) => left.localeCompare(right));
 
   if (status.errors.length > 0) {
     console.warn(
       `⚠️  Ignoring ${status.ignored.length} key(s) in ${path}: ${status.errors.join("; ")}. ` +
         "Every other setting in the file still applies.",
+    );
+  }
+  if (status.legacyKeys.length > 0) {
+    const renames = status.legacyKeys.map((key) => `${key} → ${canonicalEckoKey(key)}`);
+    console.warn(
+      `⚠️  ${path} uses Echo key names that Ecko reads for one more release: ${renames.join(", ")}. ` +
+        "Rename them to keep these settings.",
     );
   }
   return { values, status };
@@ -312,6 +376,7 @@ export function parseDotenvFile(path: string): Record<string, string> {
 export function legacyEckoEnvPaths(homeDir: string = homedir()): string[] {
   return [
     join(homeDir, ".config", "ecko", ".env"),
+    join(homeDir, ".config", "echo", ".env"),
     join(homeDir, ".config", "voicesystem", ".env"),
   ];
 }
@@ -322,7 +387,7 @@ function loadLegacyEnvFiles(
   deprecatedEnvironment: Set<string>,
 ): EckoEnvironment {
   const envPaths = [
-    ...(env.ECKO_ENV_PATHS?.split(":").filter(Boolean) ?? []),
+    ...(eckoEnvValue(env, "ECKO_ENV_PATHS")?.split(":").filter(Boolean) ?? []),
     ...legacyEckoEnvPaths(homeDir),
     join(homeDir, ".env"),
   ];
@@ -369,6 +434,8 @@ function defaultResolutionSignature(): string {
     `HOME=${process.env.HOME ?? ""}`,
     `ECKO_CONFIG_FILE=${process.env.ECKO_CONFIG_FILE ?? ""}`,
     `ECKO_ENV_PATHS=${process.env.ECKO_ENV_PATHS ?? ""}`,
+    `ECHO_CONFIG_FILE=${process.env.ECHO_CONFIG_FILE ?? ""}`,
+    `ECHO_ENV_PATHS=${process.env.ECHO_ENV_PATHS ?? ""}`,
     `ELEVENLABS_API_KEY=${process.env.ELEVENLABS_API_KEY ?? ""}`,
   ];
   for (const key of deprecatedEckoEnvironmentKeys(process.env)) {
@@ -388,7 +455,9 @@ function resolveEckoConfiguration(
   }
   const { values, status } = readJsonConfig(eckoConfigPath(homeDir, env));
   status.configured = Object.keys(values).sort((left, right) => left.localeCompare(right));
-  const resolved = loadLegacyEnvFiles({ ...env }, homeDir, deprecatedEnvironment);
+  const resolved = applyLegacyEchoAliases(
+    loadLegacyEnvFiles(applyLegacyEchoAliases({ ...env }), homeDir, deprecatedEnvironment),
+  );
 
   // Persistent Ecko configuration is authoritative. Old environment values are
   // accepted for one release only and cannot silently override config.json.
@@ -441,6 +510,7 @@ function copyConfigStatus(status: EckoConfigStatus): EckoConfigStatus {
     errors: [...status.errors],
     configured: [...status.configured],
     deprecatedEnvironment: [...status.deprecatedEnvironment],
+    legacyKeys: [...status.legacyKeys],
   };
 }
 

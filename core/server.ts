@@ -2026,6 +2026,8 @@ async function healthBody(): Promise<Record<string, unknown>> {
       valid: CONFIG_STATUS.errors.length === 0,
       ignored_keys: CONFIG_STATUS.ignored,
       retired_keys: CONFIG_STATUS.retired,
+      legacy_keys: CONFIG_STATUS.legacyKeys,
+      deprecated_environment: CONFIG_STATUS.deprecatedEnvironment,
       errors: CONFIG_STATUS.errors,
     },
     activeProvider: voicesConfig.defaultProvider,

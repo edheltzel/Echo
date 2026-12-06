@@ -14,7 +14,7 @@ PAYLOAD_HOME="$HOME/Library/Application Support/ecko/payload"
 # Honors the documented ECKO_CONFIG_FILE path selector so the preserved-config
 # line names the file the daemon actually reads, and never clobbers an exported
 # override. Reporting only: this script deletes the LaunchAgent and payload.
-CONFIG_FILE="${ECKO_CONFIG_FILE:-$HOME/.config/ecko/config.json}"
+CONFIG_FILE="$(ecko_config_path)"
 
 CHECK_ONLY=0
 [ "${1:-}" = "--check" ] && CHECK_ONLY=1

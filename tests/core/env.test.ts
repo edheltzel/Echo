@@ -464,6 +464,120 @@ describe("resolveEckoEnv - import-pure config resolution", () => {
 // of every ambient input. A missing input or an ambiguous encoding serves one
 // environment state another state's files; a shared status object lets one
 // caller corrupt what every later caller sees.
+describe("Echo to Ecko compatibility - ECHO_* and ~/.config/echo for one release", () => {
+  function scratchHome(prefix: string): string {
+    return mkdtempSync(join(tmpdir(), prefix));
+  }
+
+  test("config.json ECHO_* keys resolve to their ECKO_* names and are reported", () => {
+    const home = scratchHome("ecko-legacy-json-");
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      mkdirSync(join(home, ".config", "ecko"), { recursive: true });
+      writeFileSync(eckoConfigPath(home), JSON.stringify({ ECHO_VOICE_TITLE: "Old name", ECKO_DEFAULT_TITLE: "New name" }));
+      const { env, config } = loadEckoConfigurationWithStatus({}, home);
+      expect(env.ECKO_VOICE_TITLE).toBe("Old name");
+      expect(env.ECKO_DEFAULT_TITLE).toBe("New name");
+      expect(config.configured).toEqual(["ECKO_DEFAULT_TITLE", "ECKO_VOICE_TITLE"]);
+      expect(config.legacyKeys).toEqual(["ECHO_VOICE_TITLE"]);
+      expect(config.ignored).toEqual([]);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("ECHO_VOICE_TITLE → ECKO_VOICE_TITLE"));
+    } finally {
+      warn.mockRestore();
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  test("an ECKO_* key beats its ECHO_* alias in the same config.json", () => {
+    const home = scratchHome("ecko-legacy-both-");
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      mkdirSync(join(home, ".config", "ecko"), { recursive: true });
+      writeFileSync(eckoConfigPath(home), JSON.stringify({ ECHO_VOICE_ID: "old", ECKO_VOICE_ID: "new" }));
+      const { env, config } = loadEckoConfigurationWithStatus({}, home);
+      expect(env.ECKO_VOICE_ID).toBe("new");
+      expect(config.legacyKeys).toEqual(["ECHO_VOICE_ID"]);
+    } finally {
+      warn.mockRestore();
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  test("a process ECHO_* value fills its ECKO_* key and warns once as deprecated", () => {
+    const home = scratchHome("ecko-legacy-env-");
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { env, config } = loadEckoConfigurationWithStatus(
+        { ECHO_VOICE_PERSONA_NAME: "Old", ECHO_VOICE_ID: "old-id", ECKO_VOICE_ID: "new-id" },
+        home,
+      );
+      expect(env.ECKO_VOICE_PERSONA_NAME).toBe("Old");
+      expect(env.ECKO_VOICE_ID).toBe("new-id");
+      expect(config.deprecatedEnvironment).toEqual(["ECHO_VOICE_ID", "ECHO_VOICE_PERSONA_NAME", "ECKO_VOICE_ID"]);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("ECHO_VOICE_PERSONA_NAME → ECKO_VOICE_PERSONA_NAME"));
+    } finally {
+      warn.mockRestore();
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  test("~/.config/echo/config.json is read while ~/.config/ecko/config.json is missing", () => {
+    const home = scratchHome("ecko-legacy-dir-");
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      mkdirSync(join(home, ".config", "echo"), { recursive: true });
+      writeFileSync(join(home, ".config", "echo", "config.json"), JSON.stringify({ ECHO_DEFAULT_TITLE: "From echo" }));
+      expect(eckoConfigPath(home)).toBe(join(home, ".config", "echo", "config.json"));
+      expect(loadEckoConfiguration({}, home).ECKO_DEFAULT_TITLE).toBe("From echo");
+
+      mkdirSync(join(home, ".config", "ecko"), { recursive: true });
+      writeFileSync(join(home, ".config", "ecko", "config.json"), JSON.stringify({ ECKO_DEFAULT_TITLE: "From ecko" }));
+      expect(eckoConfigPath(home)).toBe(join(home, ".config", "ecko", "config.json"));
+      expect(loadEckoConfiguration({}, home).ECKO_DEFAULT_TITLE).toBe("From ecko");
+    } finally {
+      warn.mockRestore();
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  test("ECHO_CONFIG_FILE and ECHO_ENV_PATHS still select files", () => {
+    const home = scratchHome("ecko-legacy-selectors-");
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const configFile = join(home, "picked.json");
+      const envFile = join(home, "picked.env");
+      writeFileSync(configFile, JSON.stringify({ ECKO_DEFAULT_TITLE: "Picked" }));
+      writeFileSync(envFile, "ECHO_VOICE_TITLE=Dotenv\n");
+      expect(eckoConfigPath(home, { ECHO_CONFIG_FILE: configFile })).toBe(configFile);
+      expect(eckoConfigPath(home, { ECHO_CONFIG_FILE: configFile, ECKO_CONFIG_FILE: join(home, "new.json") }))
+        .toBe(join(home, "new.json"));
+      const env = loadEckoConfiguration({ ECHO_CONFIG_FILE: configFile, ECHO_ENV_PATHS: envFile }, home);
+      expect(env.ECKO_DEFAULT_TITLE).toBe("Picked");
+      expect(env.ECKO_VOICE_TITLE).toBe("Dotenv");
+    } finally {
+      warn.mockRestore();
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  test("core resolveEckoEnv falls back to a live ECHO_* value", () => {
+    const saved = process.env.ECHO_SAY_BIN;
+    try {
+      primeEckoFileEnv({}, false);
+      process.env.ECHO_SAY_BIN = "/scratch/legacy-say";
+      expect(resolveEckoEnv("ECKO_SAY_BIN")).toBe("/scratch/legacy-say");
+      process.env.ECKO_SAY_BIN = "/scratch/new-say";
+      expect(resolveEckoEnv("ECKO_SAY_BIN")).toBe("/scratch/new-say");
+    } finally {
+      delete process.env.ECKO_SAY_BIN;
+      if (saved === undefined) delete process.env.ECHO_SAY_BIN;
+      else process.env.ECHO_SAY_BIN = saved;
+      primeEckoFileEnv(undefined);
+    }
+  });
+});
+
 describe("default-resolution cache", () => {
   function withSavedEnv(keys: string[], run: () => void): void {
     const saved = keys.map((key) => [key, process.env[key]] as const);

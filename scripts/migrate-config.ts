@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// Move legacy dotenv Ecko settings into ~/.config/ecko/config.json.
+// Move legacy dotenv Ecko settings into ~/.config/ecko/config.json, and rename
+// the pre-rename ECHO_* keys in config.json to their ECKO_* names.
 //
 // Run by scripts/install.sh before the port preflight, so an existing dotenv
 // PORT is in config.json by the time the CLI, the lifecycle scripts and the
@@ -16,7 +17,9 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import {
   ECKO_CONFIG_KEYS,
+  canonicalEckoKey,
   eckoConfigPath,
+  eckoEnvValue,
   legacyEckoEnvPaths,
   parseDotenvFile,
   validateEckoConfig,
@@ -34,7 +37,7 @@ const legacyPaths = legacyEckoEnvPaths(home).filter((path) => existsSync(path));
 // them would move the daemon to 3246 silently, so name it on every run until it
 // is acted on.
 for (const path of [
-  ...(process.env.ECKO_ENV_PATHS?.split(":").filter(Boolean) ?? []),
+  ...(eckoEnvValue(process.env, "ECKO_ENV_PATHS")?.split(":").filter(Boolean) ?? []),
   join(home, ".env"),
 ]) {
   const port = parseDotenvFile(path).PORT;
@@ -44,14 +47,13 @@ for (const path of [
   console.log("  to keep it, or remove the line to accept the default 3246.");
 }
 
-if (legacyPaths.length === 0) process.exit(0);
-
 // First file wins per key, matching the daemon's dotenv precedence. The winning
 // file is tracked per key so a report can name the file the value actually came
 // from - telling a user to keep the wrong one is how the secret gets deleted.
 const legacy: Record<string, { value: string; source: string }> = {};
 for (const path of legacyPaths) {
-  for (const [key, value] of Object.entries(parseDotenvFile(path))) {
+  for (const [name, value] of Object.entries(parseDotenvFile(path))) {
+    const key = canonicalEckoKey(name) ?? name;
     if (legacy[key] === undefined) legacy[key] = { value, source: path };
   }
 }
@@ -91,6 +93,18 @@ const existing = parseConfigObject(raw ?? "{}");
 if (existing === null) skip("is not a JSON object");
 const config: Record<string, unknown> = existing ?? {};
 
+// ECHO_* names are read for one release as their ECKO_* keys. Rewriting them now
+// clears the deprecation warning; an ECKO_* key already present wins, exactly as
+// it does when both are read.
+const renamed: string[] = [];
+for (const key of Object.keys(config)) {
+  const canonical = canonicalEckoKey(key);
+  if (canonical === undefined) continue;
+  if (config[canonical] === undefined) config[canonical] = config[key];
+  delete config[key];
+  renamed.push(`${key} → ${canonical}`);
+}
+
 // Only canonical Ecko keys move. That drops the retired VOICESYSTEM_* aliases,
 // the host-owned variables, and the secret - writing any of them would produce a
 // config.json the daemon's own validation rejects.
@@ -128,7 +142,7 @@ for (const { key, value, source, reason } of rejected) {
 
 // Nothing moved means an already-migrated install: stay silent rather than
 // reprinting the same report on every reinstall.
-if (migrated.length === 0) process.exit(0);
+if (migrated.length === 0 && renamed.length === 0) process.exit(0);
 
 try {
   mkdirSync(dirname(configFile), { recursive: true });
@@ -140,6 +154,11 @@ try {
   skip("could not be written");
 }
 
+if (renamed.length > 0) {
+  console.log(`> Renamed ${renamed.length} Echo key(s) in ${configFile}: ${renamed.sort().join(", ")}`);
+  console.log(`  The previous file is kept at ${configFile}.bak`);
+}
+if (migrated.length === 0) process.exit(0);
 console.log(`> Migrated ${migrated.length} setting(s) into ${configFile}: ${migrated.sort().join(", ")}`);
 console.log(`  Source: ${legacyPaths.join(", ")} (left in place, unchanged)`);
 

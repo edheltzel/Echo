@@ -13,6 +13,20 @@
 #
 # Sets ECKO_PORT, ECKO_BASE_URL, HEALTH_URL.
 
+# The config.json every shell surface reads: an explicit ECKO_CONFIG_FILE (or its
+# one-release ECHO_CONFIG_FILE alias), else ~/.config/ecko/config.json, else the
+# pre-rename ~/.config/echo/config.json while the new file does not exist yet.
+ecko_config_path() {
+  local selected="${ECKO_CONFIG_FILE:-${ECHO_CONFIG_FILE:-}}"
+  if [ -n "$selected" ]; then
+    printf '%s' "$selected"
+  elif [ ! -f "$HOME/.config/ecko/config.json" ] && [ -f "$HOME/.config/echo/config.json" ]; then
+    printf '%s' "$HOME/.config/echo/config.json"
+  else
+    printf '%s' "$HOME/.config/ecko/config.json"
+  fi
+}
+
 # The configured port, or empty when it is absent or in any form config.json
 # validation would reject. Grammar AND bounds mirror what that validation
 # enforces (CANONICAL_DECIMAL and MIN/MAX_CONFIG_PORT in shared/ecko-env.ts) and
@@ -28,7 +42,8 @@
 # every side too - it means an ephemeral bind, which no CLI can address, and it
 # reaches the daemon only as a live process value in tests.
 config_port() {
-  local config_path="${ECKO_CONFIG_FILE:-$HOME/.config/ecko/config.json}" port
+  local config_path port
+  config_path="$(ecko_config_path)"
   [ -f "$config_path" ] || return 0
   port="$(sed -nE 's/.*"PORT"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p' "$config_path" | head -1)"
   if [ -z "$port" ]; then
@@ -43,7 +58,7 @@ config_port() {
 
 ECKO_PORT="$(config_port)"
 if [ -n "${PORT:-}" ]; then
-  echo "WARNING: PORT environment configuration is deprecated; move it to ${ECKO_CONFIG_FILE:-$HOME/.config/ecko/config.json}. config.json takes precedence." >&2
+  echo "WARNING: PORT environment configuration is deprecated; move it to $(ecko_config_path). config.json takes precedence." >&2
   ECKO_PORT="${ECKO_PORT:-$PORT}"
 fi
 ECKO_PORT="${ECKO_PORT:-3246}"
@@ -91,15 +106,11 @@ port_occupied_advice() {
 
 ECKO_HTTP_CODE=""
 
-_ecko_config_path() {
-  printf '%s' "${ECKO_CONFIG_FILE:-$HOME/.config/ecko/config.json}"
-}
-
 # $1 curl_rc  $2 http_code  $3 response body  $4 curl stderr  $5 url
 diagnose_ecko_http() {
   local rc="$1" code="$2" body="$3" curl_err="${4:-}" url="${5:-}"
   local config_path
-  config_path="$(_ecko_config_path)"
+  config_path="$(ecko_config_path)"
 
   if [ "$code" -ge 400 ] 2>/dev/null; then
     echo "ecko daemon rejected the request (HTTP ${code} on :${ECKO_PORT})" >&2

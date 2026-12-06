@@ -37,6 +37,39 @@ function withHome(prefix: string, fn: (home: string, configDir: string) => Promi
 
 describe("scripts/migrate-config.ts", () => {
   test(
+    "renames ECHO_* keys in config.json to ECKO_*, keeping a backup and any ECKO_* value",
+    withHome("ecko-migrate-rename-", async (home, configDir) => {
+      const original = JSON.stringify({ ECHO_VOICE_TITLE: "Old", ECHO_VOICE_ID: "old-id", ECKO_VOICE_ID: "new-id", PORT: 3457 });
+      writeFileSync(join(configDir, "config.json"), original);
+
+      const r = await runMigration(home);
+      expect(r.exitCode).toBe(0);
+      expect(r.stdout).toContain("ECHO_VOICE_TITLE → ECKO_VOICE_TITLE");
+      expect(JSON.parse(readFileSync(join(configDir, "config.json"), "utf8"))).toEqual({
+        ECKO_VOICE_TITLE: "Old",
+        ECKO_VOICE_ID: "new-id",
+        PORT: 3457,
+      });
+      expect(readFileSync(join(configDir, "config.json.bak"), "utf8")).toBe(original);
+
+      const again = await runMigration(home);
+      expect(again.stdout).toBe("");
+    }),
+  );
+
+  test(
+    "drains ECHO_* dotenv settings under their ECKO_* names",
+    withHome("ecko-migrate-echo-dotenv-", async (home, configDir) => {
+      writeFileSync(join(configDir, ".env"), "ECHO_DEFAULT_TITLE=From echo dotenv\n");
+      const r = await runMigration(home);
+      expect(r.exitCode).toBe(0);
+      expect(JSON.parse(readFileSync(join(configDir, "config.json"), "utf8"))).toEqual({
+        ECKO_DEFAULT_TITLE: "From echo dotenv",
+      });
+    }),
+  );
+
+  test(
     "moves canonical dotenv settings into config.json and reports them",
     withHome("ecko-migrate-", async (home, configDir) => {
       writeFileSync(
