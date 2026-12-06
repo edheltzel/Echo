@@ -242,6 +242,13 @@ An explicit JSON body sets state; an **empty body toggles `all`** (a one-keystro
   combined with `duration_minutes`; any of those mistakes returns `400` and changes nothing.
   The mute auto-expires **silently** at the deadline (lazy - voice simply resumes on the
   next notification). Invalid bodies return `400` and leave state untouched.
+- A timed mute set over an indefinite one records it as `resume` (`tts` | `mic` | `all`) and
+  returns to it at the deadline instead of unmuting, so a snooze never lifts a standing
+  microphone or speaker mute. While it runs, a snooze whose scope differs from the standing
+  mute holds both (`scope: all`). Sending the same `until` again with a narrower scope edits
+  the running snooze and drops a standing scope it no longer covers (the dashboard and menu
+  bar microphone switch). `resume` appears in the response and in `/health` `mute` only
+  when set. An explicit `{"muted": false}` clears both.
 
 State persists across daemon restarts, deadline included, in a user-owned state file - its
 location and the `ECHO_MUTE_STATE_PATH` override are in [`configuration.md`](configuration.md).
@@ -342,7 +349,7 @@ status, `macos_fallback_voice`, pronunciation rule count, emotional preset count
 `play_queue` (`{depth, in_flight_ms, stalled}` - backlog, how long the current line has
 been playing (null when idle), and whether the consumer has outlived its own watchdog), live
 `circuit_breakers` state (per-provider `open`/`failures`, plus `threshold` and
-`reset_after_ms`), the current mute state (`mute: {muted, muted_until, scope}` — `muted` is the speaker flag; `scope` is `tts` | `mic` | `all`), the output mode (`mode`: `speech` | `sounds`), the capture
+`reset_after_ms`), the current mute state (`mute: {muted, muted_until, scope, resume?}` - `muted` is the speaker flag; `scope` is `tts` | `mic` | `all`; `resume` is the standing mute a snooze returns to), the output mode (`mode`: `speech` | `sounds` | `silent`), the capture
 guard (`capture_guard: {path, state}` - the resolved recording-state file and its current
 reading; `state` is `idle` unless an external mic capture is live), the last-N speak ring
 (`replay: {available, capacity, default_n, max_n}`), and the configuration

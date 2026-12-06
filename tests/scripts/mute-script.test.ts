@@ -85,6 +85,18 @@ describe("issue #83 - scripts/mute.sh", () => {
     expect(readMuteState(MUTE_PATH).muted).toBe(true);
   });
 
+  test("status names the standing mute a snooze returns to", async () => {
+    const until = new Date(Date.now() + 30 * 60_000).toISOString();
+    for (const [resume, words] of [["mic", "microphone"], ["tts", "speaker"], ["all", "speaker, microphone"]] as const) {
+      writeMuteState({ muted: true, muted_until: until, scope: "all", resume }, MUTE_PATH);
+      const result = await runMute(["status"]);
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout).toContain(`Then: back to ${words} mute`);
+    }
+    writeMuteState({ muted: true, muted_until: until, scope: "all" }, MUTE_PATH);
+    expect((await runMute(["status"])).stdout).not.toContain("Then:");
+  });
+
   test("status → prints Mute: ON|OFF with the active targets", async () => {
     writeMuteState({ muted: true, muted_until: null, scope: "all" });
     const result = await runMute(["status"]);

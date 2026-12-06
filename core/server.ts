@@ -2320,7 +2320,8 @@ export const server = serve({
     // /mute — runtime mute (#83 / FM-446). An explicit JSON body sets state;
     // an EMPTY body toggles `all`, so a one-keystroke hotkey needs no state
     // knowledge. `{scope}` without `muted` toggles that scope. Optional `scope`
-    // is tts | mic | all (default all). Response is always {muted, muted_until, scope}.
+    // is tts | mic | all (default all). Response is always {muted, muted_until, scope}, plus
+    // `resume` when a timed mute replaced an indefinite one it will return to.
     if (url.pathname === "/mute" && req.method === "POST") {
       const reqId = generateRequestId();
       try {

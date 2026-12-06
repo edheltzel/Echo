@@ -58,7 +58,7 @@ The daemon serves a local control page on its own port.
 - read your `config.json` with secret-looking keys redacted. `.env` is never read.
 
 Snooze on the dashboard is the same machine-wide mute as `cli/echo mute`, so it covers every agent
-at once.
+at once. Like the menu bar, a snooze over a standing mute returns to that mute when it ends.
 
 The page answers only loopback requests addressed to `localhost` or `127.0.0.1` on the daemon's
 port, and its buttons reject requests from other browser origins. That is a guard, not a login:
