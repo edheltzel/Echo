@@ -242,6 +242,24 @@ tuning around those files; it does not duplicate their provider schema. Their ow
 (the key tables, provider blocks, the ElevenLabs apiKey caveat, and the parse-error
 fallback) lives in [`voices.md`](voices.md#reference-corevoicesjson).
 
+## Upgrading from Echo
+
+Echo is now called Ecko. Rerun the installer (`cli/ecko install` or `cli/ecko update`) once and
+your setup carries over:
+
+- **Settings.** `~/.config/echo/` is copied to `~/.config/ecko/`; the old folder is kept. Until it
+  is copied, Ecko reads the old folder when the new one is missing.
+- **Keys.** `ECHO_*` keys in config.json and the environment still work for one release as
+  deprecated aliases of the matching `ECKO_*` key. Ecko warns once and lists them under `config`
+  in `GET /health`. Rename them to `ECKO_*` before the next release.
+- **Service.** The installer unloads the old `com.echo` and `com.echo.menu` LaunchAgents,
+  quarantines their plists, and installs `com.ecko` and `com.ecko.menu`. The staged payload moves
+  to `~/Library/Application Support/ecko/`, and the old menu bar app is removed.
+- **Commands.** `cli/echo` still works for one release: it warns and runs `cli/ecko`. Host
+  commands are now `/ecko-mute`, `/ecko-mode`, `/ecko-voice`, and the `ecko_ask` tool; the
+  installer prunes the old `echo-*` registrations.
+- **Logs** start fresh at `~/Library/Logs/ecko.log` and `~/Library/Logs/ecko/`.
+
 ## Migrating from ~/.config/ecko/.env
 
 An upgrade does not silently discard existing settings. For one release Ecko still reads the
