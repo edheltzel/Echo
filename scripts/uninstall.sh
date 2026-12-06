@@ -1,20 +1,20 @@
 #!/bin/bash
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/echo-port.sh
-. "$SCRIPT_DIR/echo-port.sh"
-SERVICE_NAME="com.echo"
+# shellcheck source=scripts/ecko-port.sh
+. "$SCRIPT_DIR/ecko-port.sh"
+SERVICE_NAME="com.ecko"
 PLIST_PATH="$HOME/Library/LaunchAgents/${SERVICE_NAME}.plist"
-LOG_PATH="$HOME/Library/Logs/echo.log"
-# Versioned daemon payload staged by install.sh (Stage 1) - Echo-owned, so
+LOG_PATH="$HOME/Library/Logs/ecko.log"
+# Versioned daemon payload staged by install.sh (Stage 1) - Ecko-owned, so
 # uninstall removes it. Its own `payload/` subdir keeps this removal off sibling
-# daemon state (mute.json in the same case-insensitive `echo` dir). Logs and the
+# daemon state (mute.json in the same case-insensitive `ecko` dir). Logs and the
 # user's persona config are preserved.
-PAYLOAD_HOME="$HOME/Library/Application Support/echo/payload"
-# Honors the documented ECHO_CONFIG_FILE path selector so the preserved-config
+PAYLOAD_HOME="$HOME/Library/Application Support/ecko/payload"
+# Honors the documented ECKO_CONFIG_FILE path selector so the preserved-config
 # line names the file the daemon actually reads, and never clobbers an exported
 # override. Reporting only: this script deletes the LaunchAgent and payload.
-CONFIG_FILE="${ECHO_CONFIG_FILE:-$HOME/.config/echo/config.json}"
+CONFIG_FILE="${ECKO_CONFIG_FILE:-$HOME/.config/ecko/config.json}"
 
 CHECK_ONLY=0
 [ "${1:-}" = "--check" ] && CHECK_ONLY=1
@@ -42,8 +42,8 @@ if [ -d "$PAYLOAD_HOME" ]; then
   echo "OK removed daemon payload $PAYLOAD_HOME"
 fi
 
-if lsof -i :"${ECHO_PORT}" >/dev/null 2>&1; then
-  echo "Port ${ECHO_PORT} is still in use; not killing it because it may belong to another service."
+if lsof -i :"${ECKO_PORT}" >/dev/null 2>&1; then
+  echo "Port ${ECKO_PORT} is still in use; not killing it because it may belong to another service."
 fi
 
 echo "Logs preserved at $LOG_PATH"

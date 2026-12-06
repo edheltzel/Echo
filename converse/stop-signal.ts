@@ -1,8 +1,8 @@
-// Cross-process stop token for an in-flight echo_ask recording.
+// Cross-process stop token for an in-flight ecko_ask recording.
 //
 // Capture lives in the caller (TCC); the coordinator never opens the microphone.
 // A user-owned file is the smallest signal both sides already know how to share:
-// the booking lock lives next to it under ~/.local/state/echo/converse/. Touching
+// the booking lock lives next to it under ~/.local/state/ecko/converse/. Touching
 // the file (or POST /turn/:id/stop, which writes the same path) SIGTERMs the
 // recorder. That ends capture early and still transcribes: it is not a cancel.
 

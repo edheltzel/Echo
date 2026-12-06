@@ -25,12 +25,12 @@ import {
   unlinkSync,
   utimesSync,
 } from "node:fs";
-import { parseBoundedInt, resolveEchoEnv } from "./env";
+import { parseBoundedInt, resolveEckoEnv } from "./env";
 
 // Texts longer than this bypass the cache entirely (catchphrases / "standing
-// by" lines are well under it). The canonical Echo key is resolved at runtime.
+// by" lines are well under it). The canonical Ecko key is resolved at runtime.
 export const TTS_CACHE_MAX_TEXT_CHARS = parseBoundedInt(
-  resolveEchoEnv("ECHO_TTS_CACHE_MAX_TEXT_CHARS"),
+  resolveEckoEnv("ECKO_TTS_CACHE_MAX_TEXT_CHARS"),
   80,
   1,
 );
@@ -38,21 +38,21 @@ export const TTS_CACHE_MAX_TEXT_CHARS = parseBoundedInt(
 // Total cache-size cap; oldest-by-mtime files are pruned first. ~20 MB default
 // (floor 64 KB) - thousands of short clips.
 export const TTS_CACHE_MAX_BYTES = parseBoundedInt(
-  resolveEchoEnv("ECHO_TTS_CACHE_MAX_BYTES"),
+  resolveEckoEnv("ECKO_TTS_CACHE_MAX_BYTES"),
   20_000_000,
   65_536,
 );
 
 // User-owned cache path (macOS ~/Library/Caches, else $XDG_CACHE_HOME /
-// ~/.cache), never /tmp, never the repo. Override with ECHO_TTS_CACHE_DIR.
+// ~/.cache), never /tmp, never the repo. Override with ECKO_TTS_CACHE_DIR.
 // Resolved at call time (not frozen at import) so a test setting the override
 // before its first call writes to the intended path regardless of import order.
 export function ttsCacheDir(): string {
-  const override = resolveEchoEnv("ECHO_TTS_CACHE_DIR");
+  const override = resolveEckoEnv("ECKO_TTS_CACHE_DIR");
   if (override) return override;
   return process.platform === "darwin"
-    ? join(homedir(), "Library", "Caches", "echo", "tts-cache")
-    : join(resolveEchoEnv("XDG_CACHE_HOME") || join(homedir(), ".cache"), "echo", "tts-cache");
+    ? join(homedir(), "Library", "Caches", "ecko", "tts-cache")
+    : join(resolveEckoEnv("XDG_CACHE_HOME") || join(homedir(), ".cache"), "ecko", "tts-cache");
 }
 
 // A phrase is cacheable when it's short enough to be a recurring line.

@@ -239,7 +239,7 @@ describe("core architecture invariants", () => {
 
   // Invariant 10 - core/ never writes to process.env (config resolution is import-pure).
   // Hydrating the operator's env files into process.env at import leaked the
-  // configured ECHO_VOICE_* identity into same-process adapter code and its
+  // configured ECKO_VOICE_* identity into same-process adapter code and its
   // tests (the pi-adapter "Atlas" pollution, a #47 class file-order hazard).
   // Only the statically decidable write forms are scanned here - `fn(process.env)`
   // is undecidable from source, so the whole-module proof that importing the
@@ -266,9 +266,9 @@ describe("core architecture invariants", () => {
     }
     assertNoOffenders(
       offenders,
-      "core/ must not write to process.env. Read config through resolveEchoEnv (core/env.ts), " +
+      "core/ must not write to process.env. Read config through resolveEckoEnv (core/env.ts), " +
         "which layers the env-file values UNDER the live process environment without mutating it. " +
-        "Hydrating process.env leaks the operator's env-file identity (ECHO_VOICE_*) into any " +
+        "Hydrating process.env leaks the operator's env-file identity (ECKO_VOICE_*) into any " +
         "same-process adapter code loaded afterwards.",
     );
   });
@@ -348,8 +348,8 @@ describe("adapter package boundary invariants", () => {
     assertNoOffenders(
       offenders,
       "A host adapter must be self-contained: every relative import stays inside its own " +
-        "package root. Shared behavior belongs in the @echo/shared workspace package, imported " +
-        'by name ("@echo/shared/<module>.ts") and declared in the adapter\'s package.json - ' +
+        "package root. Shared behavior belongs in the @ecko/shared workspace package, imported " +
+        'by name ("@ecko/shared/<module>.ts") and declared in the adapter\'s package.json - ' +
         "not reached across the tree with ../../.",
     );
   });

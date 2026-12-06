@@ -15,7 +15,7 @@ describe("shared native-before-POST notification client", () => {
     });
 
     const result = await sendNotificationPayload(
-      { endpoint: "http://echo.test/notify", title: "Title" },
+      { endpoint: "http://ecko.test/notify", title: "Title" },
       { message: "Body", title: "Title", source: "pi" },
       undefined,
       { herdr: { show: async () => ({ shown: true }) } },
@@ -33,7 +33,7 @@ describe("shared native-before-POST notification client", () => {
     });
 
     await sendNotificationPayload(
-      { endpoint: "http://echo.test/notify", title: "Title" },
+      { endpoint: "http://ecko.test/notify", title: "Title" },
       { message: "Body", title: "Title", source: "raw-compatible" },
       undefined,
       { env: {} },
@@ -55,7 +55,7 @@ describe("shared native-before-POST notification client", () => {
     });
 
     const result = await sendNotificationPayload(
-      { endpoint: "http://echo.test/notify", title: "Title" },
+      { endpoint: "http://ecko.test/notify", title: "Title" },
       { message: "Body", title: "Title", source: "pi" },
       undefined,
       {
@@ -77,7 +77,7 @@ describe("shared native-before-POST notification client", () => {
     });
 
     const result = await sendNotificationPayload(
-      { endpoint: "http://echo.test/notify", title: "Title" },
+      { endpoint: "http://ecko.test/notify", title: "Title" },
       { message: "Body", title: "Title", source: "pi" },
       undefined,
       {
@@ -99,7 +99,7 @@ describe("shared native-before-POST notification client", () => {
     });
 
     await sendNotificationPayload(
-      { endpoint: "http://echo.test/notify", title: "Title" },
+      { endpoint: "http://ecko.test/notify", title: "Title" },
       { message: "insight: race in auth", title: "Title", source: "pi", speak_mode: "think" },
     );
     expect(payload?.speak_mode).toBe("think");

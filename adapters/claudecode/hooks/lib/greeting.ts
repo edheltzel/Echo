@@ -1,4 +1,4 @@
-import { startupGreeting } from '@echo/shared/greeting.ts';
+import { startupGreeting } from '@ecko/shared/greeting.ts';
 
 function normalizeSpokenText(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();

@@ -8,10 +8,10 @@
  * SubagentStop and non-end_turn Stop fires (session-end observe) stay silent.
  */
 
-import { loadEchoEnvironment } from "@echo/shared/echo-env.ts";
-import { startupGreeting } from "@echo/shared/greeting.ts";
-import { sendNotification } from "@echo/shared/notify-client.ts";
-import { extractVoiceLineFromText } from "@echo/shared/voice-line.ts";
+import { loadEckoEnvironment } from "@ecko/shared/ecko-env.ts";
+import { startupGreeting } from "@ecko/shared/greeting.ts";
+import { sendNotification } from "@ecko/shared/notify-client.ts";
+import { extractVoiceLineFromText } from "@ecko/shared/voice-line.ts";
 import {
   loadGrokVoiceConfig,
   type GrokVoiceConfig,
@@ -22,7 +22,7 @@ export function resolveGrokConfig(
   env: Record<string, string | undefined> = process.env,
   cwd: string | undefined = process.cwd(),
 ): GrokVoiceConfig {
-  return loadGrokVoiceConfig(loadEchoEnvironment(env), cwd);
+  return loadGrokVoiceConfig(loadEckoEnvironment(env), cwd);
 }
 
 /** Shape of the stdin envelope captured from grok 1.0.0 (3cd0d0cbcebe). */
@@ -138,13 +138,13 @@ export async function handleGrokHookResult(
   try {
     const result = await sendNotification(config, message, "grok", sessionId, undefined, undefined, slot);
     if (!result.ok) {
-      console.error(`[echo/grok] notify failed with HTTP ${result.status}`);
+      console.error(`[ecko/grok] notify failed with HTTP ${result.status}`);
       return "failed";
     }
     return "sent";
   } catch (error) {
     console.error(
-      `[echo/grok] notify request failed: ${error instanceof Error ? error.message : String(error)}`,
+      `[ecko/grok] notify request failed: ${error instanceof Error ? error.message : String(error)}`,
     );
     return "failed";
   }
@@ -169,7 +169,7 @@ async function readStdinJson(): Promise<GrokHookPayload | null> {
     return JSON.parse(raw) as GrokHookPayload;
   } catch (error) {
     console.error(
-      `[echo/grok] invalid hook JSON on stdin: ${error instanceof Error ? error.message : String(error)}`,
+      `[ecko/grok] invalid hook JSON on stdin: ${error instanceof Error ? error.message : String(error)}`,
     );
     return null;
   }

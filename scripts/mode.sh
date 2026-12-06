@@ -3,11 +3,11 @@
 #   mode.sh speech | sounds | silent | status
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/echo-port.sh
-. "$SCRIPT_DIR/echo-port.sh"
+# shellcheck source=scripts/ecko-port.sh
+. "$SCRIPT_DIR/ecko-port.sh"
 
 usage() {
-  echo "Usage: echo mode speech|sounds|silent|status" >&2
+  echo "Usage: ecko mode speech|sounds|silent|status" >&2
   exit 2
 }
 
@@ -20,11 +20,11 @@ cmd="${1:-}"
 
 case "$cmd" in
   speech|sounds|silent)
-    response="$(echo_http POST "$ECHO_BASE_URL/mode" "{\"mode\":\"$cmd\"}")" || exit 1
+    response="$(ecko_http POST "$ECKO_BASE_URL/mode" "{\"mode\":\"$cmd\"}")" || exit 1
     printf '%s\n' "$response"
     ;;
   status)
-    response="$(echo_http GET "$HEALTH_URL")" || exit 1
+    response="$(ecko_http GET "$HEALTH_URL")" || exit 1
     echo "Mode: $(mode_value "$response")"
     ;;
   *) usage ;;

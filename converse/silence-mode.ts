@@ -17,7 +17,7 @@ export const SILENCE_MODE_MS: Record<SilenceMode, number> = {
 };
 
 /**
- * Today's `ECHO_CONVERSE_SILENCE_MS` default is 1500ms, which is VoiceLayer
+ * Today's `ECKO_CONVERSE_SILENCE_MS` default is 1500ms, which is VoiceLayer
  * `standard`. Omitting `silence_mode` keeps that window.
  */
 export const DEFAULT_SILENCE_MODE: SilenceMode = "standard";

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { AskError } from "../../converse/client.ts";
 import {
-  ECHO_ASK_PARAMETERS,
-  ECHO_ASK_TOOL_NAME,
-  registerEchoAskTool,
+  ECKO_ASK_PARAMETERS,
+  ECKO_ASK_TOOL_NAME,
+  registerEckoAskTool,
   runAskTool,
   type ToolRegisteringHost,
 } from "../../converse/host-tool.ts";
@@ -35,37 +35,37 @@ const askThatReturns = (text: string) => async () => ({
 });
 
 describe("registering the ask tool", () => {
-  test("registers echo_ask with a JSON Schema the Pi runtimes accept directly", () => {
+  test("registers ecko_ask with a JSON Schema the Pi runtimes accept directly", () => {
     const { host, tools } = hostThatRegisters();
 
-    expect(registerEchoAskTool(host, { source: "pi" })).toBe(true);
+    expect(registerEckoAskTool(host, { source: "pi" })).toBe(true);
 
-    const tool = tools.get(ECHO_ASK_TOOL_NAME)!;
-    expect(tool.name).toBe("echo_ask");
+    const tool = tools.get(ECKO_ASK_TOOL_NAME)!;
+    expect(tool.name).toBe("ecko_ask");
     expect(tool.description).toContain("spoken answer");
     expect(tool.approval).toBe("read");
     // Plain JSON Schema: no schema library, so no host SDK import and no
     // dependency added to either adapter package.
-    expect(tool.parameters).toEqual(ECHO_ASK_PARAMETERS);
-    expect(ECHO_ASK_PARAMETERS.required).toEqual(["question"]);
-    expect(ECHO_ASK_PARAMETERS.properties.silence_mode.enum).toEqual(["quick", "standard", "thoughtful"]);
+    expect(tool.parameters).toEqual(ECKO_ASK_PARAMETERS);
+    expect(ECKO_ASK_PARAMETERS.required).toEqual(["question"]);
+    expect(ECKO_ASK_PARAMETERS.properties.silence_mode.enum).toEqual(["quick", "standard", "thoughtful"]);
   });
 
   test("a runtime without registerTool loses the tool, not the whole adapter", () => {
     // An older host must keep speaking notifications; throwing here would take
     // the extension down with it.
-    expect(registerEchoAskTool({}, { source: "pi" })).toBe(false);
+    expect(registerEckoAskTool({}, { source: "pi" })).toBe(false);
   });
 
   test("execute speaks the question and returns the transcript to the model", async () => {
     const { host, tools } = hostThatRegisters();
-    registerEchoAskTool(host, {
+    registerEckoAskTool(host, {
       source: "pi",
       ensureConsent: consentGranted,
       ask: askThatReturns("ship it on Friday"),
     });
 
-    const result = await tools.get(ECHO_ASK_TOOL_NAME)!.execute(
+    const result = await tools.get(ECKO_ASK_TOOL_NAME)!.execute(
       "call-1",
       { question: "When should I ship?" },
       undefined,
@@ -82,7 +82,7 @@ describe("registering the ask tool", () => {
   test("the host tag reaches the turn, so both daemons record which host asked", async () => {
     const { host, tools } = hostThatRegisters();
     let source = "";
-    registerEchoAskTool(host, {
+    registerEckoAskTool(host, {
       source: "omp",
       ensureConsent: consentGranted,
       ask: async (options) => {
@@ -91,7 +91,7 @@ describe("registering the ask tool", () => {
       },
     });
 
-    await tools.get(ECHO_ASK_TOOL_NAME)!.execute("call-1", { question: "Ready?" }, undefined, undefined, {});
+    await tools.get(ECKO_ASK_TOOL_NAME)!.execute("call-1", { question: "Ready?" }, undefined, undefined, {});
 
     expect(source).toBe("omp");
   });
@@ -99,17 +99,17 @@ describe("registering the ask tool", () => {
   test("the per-call voice is resolved from the host context, not frozen at registration", async () => {
     const { host, tools } = hostThatRegisters();
     const seen: unknown[] = [];
-    registerEchoAskTool(host, {
+    registerEckoAskTool(host, {
       source: "omp",
       ensureConsent: consentGranted,
       resolveVoice: (ctx) => {
         seen.push(ctx);
-        return { voiceId: "pi", title: "Echo" };
+        return { voiceId: "pi", title: "Ecko" };
       },
       ask: askThatReturns("yes"),
     });
 
-    await tools.get(ECHO_ASK_TOOL_NAME)!.execute("call-1", { question: "Ready?" }, undefined, undefined, { cwd: "/repo" });
+    await tools.get(ECKO_ASK_TOOL_NAME)!.execute("call-1", { question: "Ready?" }, undefined, undefined, { cwd: "/repo" });
 
     expect(seen).toEqual([{ cwd: "/repo" }]);
   });
@@ -118,7 +118,7 @@ describe("registering the ask tool", () => {
     const { host, tools } = hostThatRegisters();
     const controller = new AbortController();
     let received: AbortSignal | undefined;
-    registerEchoAskTool(host, {
+    registerEckoAskTool(host, {
       source: "pi",
       ensureConsent: consentGranted,
       ask: async (options) => {
@@ -127,7 +127,7 @@ describe("registering the ask tool", () => {
       },
     });
 
-    await tools.get(ECHO_ASK_TOOL_NAME)!.execute("call-1", { question: "Ready?" }, controller.signal, undefined, {});
+    await tools.get(ECKO_ASK_TOOL_NAME)!.execute("call-1", { question: "Ready?" }, controller.signal, undefined, {});
 
     expect(received).toBe(controller.signal);
   });

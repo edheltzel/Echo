@@ -1,10 +1,10 @@
 #!/bin/bash
-# Preflight the binaries required by echo-converse's capture path.
+# Preflight the binaries required by ecko-converse's capture path.
 set -euo pipefail
 
 usage() {
   echo "Usage: scripts/converse-dependencies.sh"
-  echo "Checks sox/rec, honoring ECHO_CONVERSE_SOX_BIN and ECHO_CONVERSE_REC_BIN."
+  echo "Checks sox/rec, honoring ECKO_CONVERSE_SOX_BIN and ECKO_CONVERSE_REC_BIN."
 }
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
@@ -27,9 +27,9 @@ check_binary() {
   fi
 
   if [ -n "$resolved" ]; then
-    echo "echo-converse dependency: $label → $resolved"
+    echo "ecko-converse dependency: $label → $resolved"
   else
-    echo "Missing echo-converse dependency: $label (${configured:-$default_name})." >&2
+    echo "Missing ecko-converse dependency: $label (${configured:-$default_name})." >&2
     echo "Install it with: $recovery" >&2
     echo "Or set $env_name to an executable override." >&2
     missing=1
@@ -39,8 +39,8 @@ check_binary() {
 # sox is the hard Tier 1 dependency; it provides the rec recorder as well as the
 # offline whisper resampler. Keep rec explicit so a split/custom installation is
 # diagnosed before the first microphone attempt.
-check_binary "sox" ECHO_CONVERSE_SOX_BIN sox "brew install sox"
-check_binary "rec" ECHO_CONVERSE_REC_BIN rec "brew install sox"
+check_binary "sox" ECKO_CONVERSE_SOX_BIN sox "brew install sox"
+check_binary "rec" ECKO_CONVERSE_REC_BIN rec "brew install sox"
 
 if [ "$missing" -ne 0 ]; then
   exit 1

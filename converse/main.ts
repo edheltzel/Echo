@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Standalone entry for the echo-converse coordinator.
+// Standalone entry for the ecko-converse coordinator.
 //
 // Separate from server.ts on purpose: importing the server module must never
 // start a listener, so tests can construct instances on ephemeral ports without
@@ -15,16 +15,16 @@ import { createConverseServer } from "./server.ts";
 const config = resolveConverseConfig();
 const handle = createConverseServer({
   config,
-  log: (line) => console.log(`[echo-converse] ${line}`),
+  log: (line) => console.log(`[ecko-converse] ${line}`),
 });
 
-console.log(`[echo-converse] coordinator listening on http://127.0.0.1:${handle.port}`);
-console.log(`[echo-converse] core: ${config.coreBaseUrl} · booking lock: ${config.bookingLockPath}`);
-console.log("[echo-converse] microphone-free by design: callers capture in their own process tree");
+console.log(`[ecko-converse] coordinator listening on http://127.0.0.1:${handle.port}`);
+console.log(`[ecko-converse] core: ${config.coreBaseUrl} · booking lock: ${config.bookingLockPath}`);
+console.log("[ecko-converse] microphone-free by design: callers capture in their own process tree");
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
-    console.log(`[echo-converse] ${signal} received, stopping`);
+    console.log(`[ecko-converse] ${signal} received, stopping`);
     handle.stop();
     process.exit(0);
   });

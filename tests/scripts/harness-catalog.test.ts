@@ -38,10 +38,10 @@ describe("harness-catalog CLI", () => {
   test("features lists the mute CLI seam", async () => {
     const result = await runCatalog(["features"]);
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("mute\t@echo/shared/extension.ts\tregisterEchoMute\tcli/echo mute");
-    expect(result.stdout).toContain("mode\t@echo/shared/extension.ts\tregisterEchoMode\tcli/echo mode");
-    expect(result.stdout).toContain("ask\t@echo/converse/host-tool.ts\tregisterEchoAskTool");
-    expect(result.stdout).toContain("env\t@echo/shared/echo-env.ts\tloadEchoEnvironment");
+    expect(result.stdout).toContain("mute\t@ecko/shared/extension.ts\tregisterEckoMute\tcli/ecko mute");
+    expect(result.stdout).toContain("mode\t@ecko/shared/extension.ts\tregisterEckoMode\tcli/ecko mode");
+    expect(result.stdout).toContain("ask\t@ecko/converse/host-tool.ts\tregisterEckoAskTool");
+    expect(result.stdout).toContain("env\t@ecko/shared/ecko-env.ts\tloadEckoEnvironment");
   });
 
   test("unknown command exits 2", async () => {

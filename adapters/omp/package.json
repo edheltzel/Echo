@@ -1,15 +1,15 @@
 {
-  "name": "@echo/omp-adapter",
+  "name": "@ecko/omp-adapter",
   "version": "0.1.0",
-  "description": "oh-my-pi (omp) host adapter for echo",
+  "description": "oh-my-pi (omp) host adapter for ecko",
   "type": "module",
   "keywords": ["pi-package", "omp", "oh-my-pi", "voice", "tts", "adapter"],
   "pi": {
     "extensions": ["./index.ts"]
   },
   "dependencies": {
-    "@echo/converse": "workspace:*",
-    "@echo/shared": "workspace:*"
+    "@ecko/converse": "workspace:*",
+    "@ecko/shared": "workspace:*"
   },
   "peerDependencies": {
     "@oh-my-pi/pi-coding-agent": ">=0.78.0"

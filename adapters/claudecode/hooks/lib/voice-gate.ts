@@ -29,7 +29,7 @@ export function isVoiceCurl(command: string): boolean {
 
 /**
  * Decide whether one Claude Code Bash invocation should be allowed to reach
- * Echo. Subagent voice stays suppressed unless the caller explicitly opts in.
+ * Ecko. Subagent voice stays suppressed unless the caller explicitly opts in.
  */
 export function decideVoiceGate(
   input: VoiceGateHookInput,
@@ -44,6 +44,6 @@ export function decideVoiceGate(
     decision: "block",
     reason:
       "Voice notifications from subagents are suppressed by default. " +
-      "Set ECHO_VOICE_SUPPRESS_SUBAGENTS=false to enable them.",
+      "Set ECKO_VOICE_SUPPRESS_SUBAGENTS=false to enable them.",
   };
 }

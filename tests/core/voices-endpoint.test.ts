@@ -14,7 +14,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-process.env.ECHO_AUDIO_CACHE_DIR ??= mkdtempSync(join(tmpdir(), "voices-ep-"));
+process.env.ECKO_AUDIO_CACHE_DIR ??= mkdtempSync(join(tmpdir(), "voices-ep-"));
 
 const { server } = await import("../../core/server.ts");
 const PORT = (server as any).port;

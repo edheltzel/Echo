@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { decideVoiceGate } from "../../../adapters/claudecode/hooks/lib/voice-gate";
-import { shouldSuppressSubagentVoice } from "../../../shared/echo-env";
+import { shouldSuppressSubagentVoice } from "../../../shared/ecko-env";
 
 const subagentVoiceInput = {
   tool_name: "Bash",
@@ -15,13 +15,13 @@ const subagentVoiceInput = {
 
 describe("Claude Code VoiceGate", () => {
   async function runHook(configValue: boolean): Promise<unknown> {
-    const root = mkdtempSync(join(tmpdir(), "echo-voice-gate-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-voice-gate-"));
     try {
       const configFile = join(root, "config.json");
-      writeFileSync(configFile, JSON.stringify({ ECHO_VOICE_SUPPRESS_SUBAGENTS: configValue }));
+      writeFileSync(configFile, JSON.stringify({ ECKO_VOICE_SUPPRESS_SUBAGENTS: configValue }));
       const child = Bun.spawn(["bun", "run", resolve("adapters/claudecode/hooks/VoiceGate.hook.ts")], {
         cwd: process.cwd(),
-        env: { ...process.env, HOME: join(root, "home"), ECHO_CONFIG_FILE: configFile },
+        env: { ...process.env, HOME: join(root, "home"), ECKO_CONFIG_FILE: configFile },
         stdin: "pipe",
         stdout: "pipe",
         stderr: "pipe",
@@ -51,7 +51,7 @@ describe("Claude Code VoiceGate", () => {
   });
 
   test("allows an explicit opt-in while keeping main-session behavior", () => {
-    expect(shouldSuppressSubagentVoice({ ECHO_VOICE_SUPPRESS_SUBAGENTS: "false" })).toBe(false);
+    expect(shouldSuppressSubagentVoice({ ECKO_VOICE_SUPPRESS_SUBAGENTS: "false" })).toBe(false);
     expect(decideVoiceGate(subagentVoiceInput, false)).toEqual({ continue: true });
     expect(
       decideVoiceGate({ ...subagentVoiceInput, agent_id: undefined }, true),

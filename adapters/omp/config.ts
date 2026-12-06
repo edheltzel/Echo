@@ -1,18 +1,18 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { resolveNotifyUrl } from "@echo/shared/daemon-endpoints.ts";
-import { loadEchoConfiguration } from "@echo/shared/echo-env.ts";
+import { resolveNotifyUrl } from "@ecko/shared/daemon-endpoints.ts";
+import { loadEckoConfiguration } from "@ecko/shared/ecko-env.ts";
 import {
   applyPersonaOverride,
   booleanEnv,
   shouldSuppressVoice,
   type BaseVoiceConfig,
-  type EchoPersonaOverride,
+  type EckoPersonaOverride,
   type RunContext,
-} from "@echo/shared/persona.ts";
+} from "@ecko/shared/persona.ts";
 
-export type { EchoPersonaOverride, RunContext };
+export type { EckoPersonaOverride, RunContext };
 export { applyPersonaOverride, shouldSuppressVoice };
 
 export interface OmpVoiceConfig extends BaseVoiceConfig {
@@ -24,19 +24,19 @@ export interface OmpVoiceConfig extends BaseVoiceConfig {
   suppressInSubagents: boolean;
 }
 
-export function loadOmpVoiceConfig(env: Record<string, string | undefined> = loadEchoConfiguration()): OmpVoiceConfig {
+export function loadOmpVoiceConfig(env: Record<string, string | undefined> = loadEckoConfiguration()): OmpVoiceConfig {
   // Same canonical config.json values as the Pi adapter. Legacy ATLAS_VOICE_*
   // process values remain deprecated fallbacks. omp defaults to persona "omp"
   // and shares Pi's "pi" voice mapping unless a project identity overrides it.
   return {
     endpoint: resolveNotifyUrl(env),
-    title: env.ECHO_VOICE_TITLE ?? env.ATLAS_VOICE_TITLE ?? "omp Notification",
-    personaName: env.ECHO_VOICE_PERSONA_NAME ?? env.ATLAS_VOICE_PERSONA_NAME ?? "omp",
-    voiceId: env.ECHO_VOICE_ID ?? env.ATLAS_VOICE_ID ?? "pi",
-    voiceEnabled: booleanEnv(env.ECHO_VOICE_ENABLED ?? env.ATLAS_VOICE_ENABLED, true),
-    greetOnSessionStart: booleanEnv(env.ECHO_VOICE_GREET_ON_START ?? env.ATLAS_VOICE_GREET_ON_START, true),
-    speakCompletions: booleanEnv(env.ECHO_VOICE_SPEAK_COMPLETIONS ?? env.ATLAS_VOICE_SPEAK_COMPLETIONS, true),
-    suppressInSubagents: booleanEnv(env.ECHO_VOICE_SUPPRESS_SUBAGENTS ?? env.ATLAS_VOICE_SUPPRESS_SUBAGENTS, true),
+    title: env.ECKO_VOICE_TITLE ?? env.ATLAS_VOICE_TITLE ?? "omp Notification",
+    personaName: env.ECKO_VOICE_PERSONA_NAME ?? env.ATLAS_VOICE_PERSONA_NAME ?? "omp",
+    voiceId: env.ECKO_VOICE_ID ?? env.ATLAS_VOICE_ID ?? "pi",
+    voiceEnabled: booleanEnv(env.ECKO_VOICE_ENABLED ?? env.ATLAS_VOICE_ENABLED, true),
+    greetOnSessionStart: booleanEnv(env.ECKO_VOICE_GREET_ON_START ?? env.ATLAS_VOICE_GREET_ON_START, true),
+    speakCompletions: booleanEnv(env.ECKO_VOICE_SPEAK_COMPLETIONS ?? env.ATLAS_VOICE_SPEAK_COMPLETIONS, true),
+    suppressInSubagents: booleanEnv(env.ECKO_VOICE_SUPPRESS_SUBAGENTS ?? env.ATLAS_VOICE_SUPPRESS_SUBAGENTS, true),
   };
 }
 
@@ -75,7 +75,7 @@ function readDaidentity(
 
 /**
  * omp's global agent dir. Honors omp's own `PI_CODING_AGENT_DIR` override (it
- * relocates `~/.omp/agent`), so Echo reads the same global config omp does - and
+ * relocates `~/.omp/agent`), so Ecko reads the same global config omp does - and
  * so tests can point it at a scratch dir for hermetic isolation.
  */
 function ompAgentDir(home: string): string {
@@ -92,7 +92,7 @@ export function loadProjectPersona(
   cwd: string | undefined,
   readFile: (path: string) => string | null = defaultReadFile,
   home: string = process.env.HOME || homedir(),
-): EchoPersonaOverride | null {
+): EckoPersonaOverride | null {
   const global = readDaidentity(join(ompAgentDir(home), "config.yml"), readFile);
   const project = cwd ? readDaidentity(join(cwd, ".omp", "config.yml"), readFile) : null;
   if (!global && !project) return null;
@@ -104,7 +104,7 @@ export function loadProjectPersona(
   const name = project?.name ?? global?.name;
   const voiceId = voiceOf(project) ?? voiceOf(global);
 
-  const override: EchoPersonaOverride = {};
+  const override: EckoPersonaOverride = {};
   if (typeof name === "string" && name.trim()) override.personaName = name.trim();
   if (typeof voiceId === "string" && voiceId.trim()) override.voiceId = voiceId.trim();
 

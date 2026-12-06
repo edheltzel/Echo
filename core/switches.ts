@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { resolveMuteStatePath, writeStateFile } from "./mute";
-import { resolveEchoEnv } from "./env";
+import { resolveEckoEnv } from "./env";
 
 export interface Switch {
   readonly name: string;
@@ -16,7 +16,7 @@ export interface Switch {
 }
 
 function createSwitch(name: string, envKey: string, fallback: boolean): Switch {
-  const resolvePath = () => resolveEchoEnv(envKey) ?? join(dirname(resolveMuteStatePath()), `${name}.json`);
+  const resolvePath = () => resolveEckoEnv(envKey) ?? join(dirname(resolveMuteStatePath()), `${name}.json`);
   return {
     name,
     path: resolvePath,
@@ -34,5 +34,5 @@ function createSwitch(name: string, envKey: string, fallback: boolean): Switch {
   };
 }
 
-export const bannerSwitch = createSwitch("banner", "ECHO_BANNER_STATE_PATH", true);
-export const feedbackSwitch = createSwitch("feedback", "ECHO_FEEDBACK_STATE_PATH", false);
+export const bannerSwitch = createSwitch("banner", "ECKO_BANNER_STATE_PATH", true);
+export const feedbackSwitch = createSwitch("feedback", "ECKO_FEEDBACK_STATE_PATH", false);

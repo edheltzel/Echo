@@ -5,7 +5,7 @@
  * Shared library for extracting content from Claude Code transcript files.
  * Used by Stop hooks for voice, tab state, and response capture.
  *
- * Vendored into the Claude Code adapter (echo) so the adapter owns
+ * Vendored into the Claude Code adapter (ecko) so the adapter owns
  * its Stop-hook pipeline end-to-end. Host-specific transcript logic - must not
  * live in core/. The only change from the upstream copy is the identity import
  * path (repo-local ./identity instead of the live ~/.claude tree).
@@ -203,7 +203,7 @@ export interface VoiceLine {
 }
 
 const DEFAULT_PERSONA_NAMES = new Set([
-  'atlas', 'themis', 'pi', 'omp', 'grok', 'codex', 'jcode', 'echo',
+  'atlas', 'themis', 'pi', 'omp', 'grok', 'codex', 'jcode', 'ecko',
   'kai', 'researcher', 'engineer', 'architect', 'designer', 'writer',
   'qa-tester', 'clauderesearcher', 'perplexityresearcher', 'geminiresearcher',
   'grokresearcher', 'codexresearcher', 'artist', 'silas', 'algorithm',

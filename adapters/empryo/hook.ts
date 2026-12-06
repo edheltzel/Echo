@@ -1,28 +1,28 @@
 #!/usr/bin/env bun
 
 /**
- * Empryo lifecycle hook adapter for Echo.
+ * Empryo lifecycle hook adapter for Ecko.
  *
  * Empryo runs Claude Code-format hooks from ~/.empryo/hooks.json. This one hook
  * handles SessionStart (greeting), Stop (turn completion, read from Empryo's own
  * session event log) and Notification (approval, question, plan review).
  * Headless runs stay silent, like print mode on the other hosts. Child tabs the
- * agent opened stay silent unless ECHO_VOICE_SUPPRESS_CHILD_TABS=false.
+ * agent opened stay silent unless ECKO_VOICE_SUPPRESS_CHILD_TABS=false.
  */
 
 import { readFileSync } from "node:fs";
-import { isAutomationSession, loadEchoEnvironment } from "@echo/shared/echo-env.ts";
-import { startupGreeting } from "@echo/shared/greeting.ts";
+import { isAutomationSession, loadEckoEnvironment } from "@ecko/shared/ecko-env.ts";
+import { startupGreeting } from "@ecko/shared/greeting.ts";
 import {
   defaultHilDedupeDir,
   formatHilMessage,
   HilDedupe,
   hilDedupeKey,
   type HilKind,
-} from "@echo/shared/hil.ts";
-import { sendNotification } from "@echo/shared/notify-client.ts";
-import type { NotifySlot } from "@echo/shared/notify-slot.ts";
-import { extractVoiceLineFromText } from "@echo/shared/voice-line.ts";
+} from "@ecko/shared/hil.ts";
+import { sendNotification } from "@ecko/shared/notify-client.ts";
+import type { NotifySlot } from "@ecko/shared/notify-slot.ts";
+import { extractVoiceLineFromText } from "@ecko/shared/voice-line.ts";
 import { loadEmpryoVoiceConfig, type EmpryoVoiceConfig } from "./config.ts";
 import { isChildTab, parseEmpryoSessionLog, turnSettled, type EmpryoSessionLog } from "./transcript.ts";
 
@@ -62,7 +62,7 @@ export function resolveEmpryoConfig(
   env: Record<string, string | undefined> = process.env,
   cwd: string | undefined = process.cwd(),
 ): EmpryoVoiceConfig {
-  return loadEmpryoVoiceConfig(loadEchoEnvironment(env), cwd);
+  return loadEmpryoVoiceConfig(loadEckoEnvironment(env), cwd);
 }
 
 export function extractFallbackSummary(text: string): string | null {
@@ -121,12 +121,12 @@ async function speak(
   try {
     const result = await sendNotification(config, message, "empryo", sessionId, undefined, undefined, slot);
     if (!result.ok) {
-      console.error(`[echo/empryo] notify failed with HTTP ${result.status}`);
+      console.error(`[ecko/empryo] notify failed with HTTP ${result.status}`);
       return "failed";
     }
     return "sent";
   } catch (error) {
-    console.error(`[echo/empryo] notify request failed: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`[ecko/empryo] notify request failed: ${error instanceof Error ? error.message : String(error)}`);
     return "failed";
   }
 }
@@ -185,7 +185,7 @@ export async function handleEmpryoHookResult(
   deps: EmpryoHookDeps = {},
 ): Promise<EmpryoHookResult> {
   if (config.suppress) return "skipped";
-  if (deps.automation ?? isAutomationSession(env, loadEchoEnvironment(env))) return "skipped";
+  if (deps.automation ?? isAutomationSession(env, loadEckoEnvironment(env))) return "skipped";
 
   switch (payload.hook_event_name) {
     case "SessionStart":
@@ -206,7 +206,7 @@ async function readStdinJson(): Promise<EmpryoHookPayload | null> {
   try {
     return JSON.parse(raw) as EmpryoHookPayload;
   } catch (error) {
-    console.error(`[echo/empryo] invalid hook JSON on stdin: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`[ecko/empryo] invalid hook JSON on stdin: ${error instanceof Error ? error.message : String(error)}`);
     return null;
   }
 }

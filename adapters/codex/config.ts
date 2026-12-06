@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { resolveNotifyUrl } from "@echo/shared/daemon-endpoints.ts";
-import { applyPersonaOverride, booleanEnv, type EchoPersonaOverride } from "@echo/shared/persona.ts";
+import { resolveNotifyUrl } from "@ecko/shared/daemon-endpoints.ts";
+import { applyPersonaOverride, booleanEnv, type EckoPersonaOverride } from "@ecko/shared/persona.ts";
 
 export interface CodexVoiceConfig {
   endpoint: string;
@@ -45,7 +45,7 @@ export function loadProjectPersona(
   cwd: string | undefined,
   readFile: (path: string) => string | null = defaultReadFile,
   home: string = process.env.HOME || homedir(),
-): EchoPersonaOverride | null {
+): EckoPersonaOverride | null {
   const global = readDaidentity(join(home, ".codex", "settings.json"), readFile);
   const project = cwd ? readDaidentity(join(cwd, ".codex", "settings.json"), readFile) : null;
   if (!global && !project) return null;
@@ -55,7 +55,7 @@ export function loadProjectPersona(
   const name = project?.name ?? global?.name;
   const voiceId = voiceOf(project) ?? voiceOf(global);
 
-  const override: EchoPersonaOverride = {};
+  const override: EckoPersonaOverride = {};
   if (typeof name === "string" && name.trim()) override.personaName = name.trim();
   if (typeof voiceId === "string" && voiceId.trim()) override.voiceId = voiceId.trim();
   return Object.keys(override).length > 0 ? override : null;
@@ -67,12 +67,12 @@ export function loadCodexVoiceConfig(
 ): CodexVoiceConfig {
   const base: CodexVoiceConfig = {
     endpoint: resolveNotifyUrl(env),
-    title: env.ECHO_VOICE_TITLE ?? "Codex Notification",
-    personaName: env.ECHO_VOICE_PERSONA_NAME ?? "Codex",
-    voiceId: env.ECHO_VOICE_ID ?? "codex",
-    voiceEnabled: booleanEnv(env.ECHO_VOICE_ENABLED, true),
-    greetOnSessionStart: booleanEnv(env.ECHO_VOICE_GREET_ON_START, true),
-    speakCompletions: booleanEnv(env.ECHO_VOICE_SPEAK_COMPLETIONS, true),
+    title: env.ECKO_VOICE_TITLE ?? "Codex Notification",
+    personaName: env.ECKO_VOICE_PERSONA_NAME ?? "Codex",
+    voiceId: env.ECKO_VOICE_ID ?? "codex",
+    voiceEnabled: booleanEnv(env.ECKO_VOICE_ENABLED, true),
+    greetOnSessionStart: booleanEnv(env.ECKO_VOICE_GREET_ON_START, true),
+    speakCompletions: booleanEnv(env.ECKO_VOICE_SPEAK_COMPLETIONS, true),
   };
   return applyPersonaOverride(base, loadProjectPersona(cwd));
 }

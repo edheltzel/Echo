@@ -1,9 +1,9 @@
 schema = "1"
-name = "Echo"
+name = "Ecko"
 description = "Local voice notification server for coding agents (macOS)"
 
 [hooks]
 install = "scripts/install.sh"
-update = "cli/echo update"
+update = "cli/ecko update"
 uninstall = "scripts/uninstall.sh"
-doctor = "cli/echo doctor"
+doctor = "cli/ecko doctor"

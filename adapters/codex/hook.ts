@@ -1,16 +1,16 @@
 #!/usr/bin/env bun
 
 /**
- * Codex lifecycle hook adapter for Echo.
+ * Codex lifecycle hook adapter for Ecko.
  *
- * Reads Codex Stop / SessionStart JSON from stdin and speaks via Echo using
+ * Reads Codex Stop / SessionStart JSON from stdin and speaks via Ecko using
  * project daidentity from `.codex/settings.json` (same shape as Pi/Claude).
  */
 
-import { isEmpryoHookProcess, loadEchoEnvironment } from "@echo/shared/echo-env.ts";
-import { startupGreeting } from "@echo/shared/greeting.ts";
-import { sendNotification } from "@echo/shared/notify-client.ts";
-import { extractVoiceLineFromText } from "@echo/shared/voice-line.ts";
+import { isEmpryoHookProcess, loadEckoEnvironment } from "@ecko/shared/ecko-env.ts";
+import { startupGreeting } from "@ecko/shared/greeting.ts";
+import { sendNotification } from "@ecko/shared/notify-client.ts";
+import { extractVoiceLineFromText } from "@ecko/shared/voice-line.ts";
 import {
   loadCodexVoiceConfig,
   type CodexVoiceConfig,
@@ -41,7 +41,7 @@ export function resolveCodexConfig(
   env: Record<string, string | undefined> = process.env,
   cwd: string | undefined = process.cwd(),
 ): CodexVoiceConfig {
-  return loadCodexVoiceConfig(loadEchoEnvironment(env), cwd);
+  return loadCodexVoiceConfig(loadEckoEnvironment(env), cwd);
 }
 
 export function normalizeHookEvent(
@@ -155,13 +155,13 @@ export async function handleCodexHookResult(
   try {
     const result = await sendNotification(config, message, "codex", sessionId, undefined, undefined, slot);
     if (!result.ok) {
-      console.error(`[echo/codex] notify failed with HTTP ${result.status}`);
+      console.error(`[ecko/codex] notify failed with HTTP ${result.status}`);
       return "failed";
     }
     return "sent";
   } catch (error) {
     console.error(
-      `[echo/codex] notify request failed: ${error instanceof Error ? error.message : String(error)}`,
+      `[ecko/codex] notify request failed: ${error instanceof Error ? error.message : String(error)}`,
     );
     return "failed";
   }
@@ -186,7 +186,7 @@ async function readStdinJson(): Promise<CodexHookPayload | null> {
     return JSON.parse(raw) as CodexHookPayload;
   } catch (error) {
     console.error(
-      `[echo/codex] invalid hook JSON on stdin: ${error instanceof Error ? error.message : String(error)}`,
+      `[ecko/codex] invalid hook JSON on stdin: ${error instanceof Error ? error.message : String(error)}`,
     );
     return null;
   }

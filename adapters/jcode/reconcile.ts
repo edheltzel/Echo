@@ -11,7 +11,7 @@ import {
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyOwnedSymlink, ownedLinkLog, planOwnedSymlink } from "@echo/shared/owned-symlink.ts";
+import { applyOwnedSymlink, ownedLinkLog, planOwnedSymlink } from "@ecko/shared/owned-symlink.ts";
 
 const CHECK_ONLY = process.argv.includes("--check");
 const CONFIG_PATH = process.env.JCODE_CONFIG_PATH
@@ -19,8 +19,8 @@ const CONFIG_PATH = process.env.JCODE_CONFIG_PATH
 const HOOK_PATH = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "hook.ts"));
 const HOOK_COMMAND = `'${HOOK_PATH.replaceAll("'", `'\\''`)}'`;
 const HOOK_KEYS = ["turn_end", "session_start"] as const;
-const ECHO_HOOK_SPELLING = /(^|\/)adapters\/jcode\/hook\.ts$/;
-const OWNERSHIP_MARKER = "@echo/jcode-adapter";
+const ECKO_HOOK_SPELLING = /(^|\/)adapters\/jcode\/hook\.ts$/;
+const OWNERSHIP_MARKER = "@ecko/jcode-adapter";
 const HOOKS_HEADER_RE = /^\s*\[(?:hooks|"hooks"|'hooks')\]\s*(?:#.*)?$/;
 const ANY_HEADER_RE = /^\s*\[\[?[^\]]+\]\]?\s*(?:#.*)?$/;
 
@@ -92,7 +92,7 @@ function singleProgram(command: string): string | null {
   return /\s/.test(trimmed) ? null : trimmed;
 }
 
-function isEchoJcodePackage(dir: string): boolean {
+function isEckoJcodePackage(dir: string): boolean {
   try {
     const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { name?: unknown };
     return pkg?.name === OWNERSHIP_MARKER;
@@ -101,11 +101,11 @@ function isEchoJcodePackage(dir: string): boolean {
   }
 }
 
-// Echo-owned, not merely "this checkout": a live hook from another clone, a dead
+// Ecko-owned, not merely "this checkout": a live hook from another clone, a dead
 // */adapters/jcode/hook.ts left by a rename/tmp worktree, or a path that already
 // realpaths here. Suffix matching alone is not ownership - a coincidental file
 // at that spelling is a foreign command and must stay fatal.
-function isEchoOwnedHook(command: string): boolean {
+function isEckoOwnedHook(command: string): boolean {
   const program = singleProgram(command);
   const candidates = [command.trim(), program].filter((value): value is string => Boolean(value));
   for (const candidate of candidates) {
@@ -117,10 +117,10 @@ function isEchoOwnedHook(command: string): boolean {
   }
 
   const path = program ?? command.trim();
-  if (!path || !ECHO_HOOK_SPELLING.test(path.replaceAll("\\", "/"))) return false;
+  if (!path || !ECKO_HOOK_SPELLING.test(path.replaceAll("\\", "/"))) return false;
 
   try {
-    return isEchoJcodePackage(dirname(realpathSync(path)));
+    return isEckoJcodePackage(dirname(realpathSync(path)));
   } catch {
     return true;
   }
@@ -203,7 +203,7 @@ function reconcileText(input: string): { output: string; changed: boolean; log: 
           log.push(`= hooks.${key} already current`);
           break;
         }
-        if (current && !isEchoOwnedHook(current)) {
+        if (current && !isEckoOwnedHook(current)) {
           fatal(`[hooks].${key} already belongs to another command (${current}); Jcode supports one command per hook`);
         }
         lines[index] = `hooks.${key} = ${canonicalValue}`;
@@ -231,7 +231,7 @@ function reconcileText(input: string): { output: string; changed: boolean; log: 
         log.push(`= [hooks].${key} already current`);
         break;
       }
-      if (current && !isEchoOwnedHook(current)) {
+      if (current && !isEckoOwnedHook(current)) {
         fatal(`[hooks].${key} already belongs to another command (${current}); Jcode supports one command per hook`);
       }
       lines[index] = `${key} = ${canonicalValue}`;
@@ -269,7 +269,7 @@ const result = reconcileText(input);
 // beside config.toml, so a test that only sets JCODE_CONFIG_PATH never writes to the real ~/.jcode.
 const SKILLS_DIR = join(dirname(CONFIG_PATH), "skills");
 const ADAPTER_DIR = dirname(fileURLToPath(import.meta.url));
-const skillPlans = (["echo-mute", "echo-mode"] as const).map((name) => {
+const skillPlans = (["ecko-mute", "ecko-mode"] as const).map((name) => {
   const sourceDir = join(ADAPTER_DIR, "skills", name);
   let source: string;
   try {
@@ -280,7 +280,7 @@ const skillPlans = (["echo-mute", "echo-mode"] as const).map((name) => {
   const plan = planOwnedSymlink({
     destination: join(SKILLS_DIR, name),
     source,
-    isEchoSpelling: (target) => new RegExp(`(^|/)adapters/jcode/skills/${name}/?$`).test(target),
+    isEckoSpelling: (target) => new RegExp(`(^|/)adapters/jcode/skills/${name}/?$`).test(target),
     fatal,
   });
   result.log.push(ownedLinkLog(plan, `skills/${name}`));
@@ -295,7 +295,7 @@ if (CHECK_ONLY) {
 
 if (result.changed) {
   mkdirSync(dirname(CONFIG_PATH), { recursive: true });
-  const temporary = join(dirname(destination), `.config.toml.echo-${process.pid}`);
+  const temporary = join(dirname(destination), `.config.toml.ecko-${process.pid}`);
   writeFileSync(temporary, result.output, { mode: 0o600 });
   renameSync(temporary, destination);
 }

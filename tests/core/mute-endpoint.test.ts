@@ -37,8 +37,8 @@ mock.module("node:child_process", () => ({
 
 const TMP = mkdtempSync(join(tmpdir(), "mute-ep-"));
 const MUTE_PATH = join(TMP, "mute.json");
-process.env.ECHO_MUTE_STATE_PATH = MUTE_PATH;
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_MUTE_STATE_PATH = MUTE_PATH;
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
 
 const { readMuteState, writeMuteState } = await import("../../core/mute.ts");
 const { server } = await import("../../core/server.ts");
@@ -176,8 +176,8 @@ describe("issue #83 - /mute reliability under load and failure", () => {
     const blocker = join(TMP, "not-a-dir");
     const { writeFileSync } = await import("node:fs");
     writeFileSync(blocker, "file");
-    const saved = process.env.ECHO_MUTE_STATE_PATH;
-    process.env.ECHO_MUTE_STATE_PATH = join(blocker, "mute.json");
+    const saved = process.env.ECKO_MUTE_STATE_PATH;
+    process.env.ECKO_MUTE_STATE_PATH = join(blocker, "mute.json");
     try {
       const res = await postMute(JSON.stringify({ muted: true }));
       expect(res.status).toBe(500);
@@ -185,7 +185,7 @@ describe("issue #83 - /mute reliability under load and failure", () => {
       expect(err.status).toBe("error");
       expect(typeof err.request_id).toBe("string");
     } finally {
-      process.env.ECHO_MUTE_STATE_PATH = saved;
+      process.env.ECKO_MUTE_STATE_PATH = saved;
     }
   });
 

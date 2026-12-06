@@ -62,14 +62,14 @@ function converseFiles(): string[] {
     .filter((path: string) => statSync(path).isFile() && path.endsWith(".ts"));
 }
 
-describe("echo-converse architecture invariants", () => {
+describe("ecko-converse architecture invariants", () => {
   // Invariant 1: the coordinator cannot even load the capture machinery.
   test("no coordinator-side module imports a capture module", () => {
     const reachable = new Set(transitiveImports(COORDINATOR_ENTRIES));
 
     assertNoOffenders(
       CAPTURE_MODULES.filter((module) => reachable.has(module)).map((module) => `${module} is reachable from the coordinator`),
-      "The echo-converse coordinator must never load a capture module. An always-on process that " +
+      "The ecko-converse coordinator must never load a capture module. An always-on process that " +
         "opens the microphone gets no TCC responsible process, no prompt surface and no usable " +
         "grant (measured on macOS 26.5.2). Capture belongs in converse/client.ts, which runs in " +
         "the calling host's own process tree.",
@@ -108,8 +108,8 @@ describe("echo-converse architecture invariants", () => {
     assertNoOffenders(
       offenders,
       "converse/ must not write process state to world-writable /tmp. Capture audio, booking " +
-        "locks and capture state all live under user-owned paths (~/.local/state/echo/converse, " +
-        "~/Library/Caches/echo/converse). os.tmpdir() inside tests/ is fine.",
+        "locks and capture state all live under user-owned paths (~/.local/state/ecko/converse, " +
+        "~/Library/Caches/ecko/converse). os.tmpdir() inside tests/ is fine.",
     );
   });
 
@@ -145,7 +145,7 @@ describe("echo-converse architecture invariants", () => {
 
     assertNoOffenders(
       offenders,
-      "echo-converse listens on :32468 (keypad ECHOV) and core stays on :3246. The :8890 in the " +
+      "ecko-converse listens on :32468 (keypad ECHOV) and core stays on :3246. The :8890 in the " +
         "older scoping documents is superseded, and :31337 is the retired Pulse port.",
     );
   });

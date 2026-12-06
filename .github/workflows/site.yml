@@ -1,7 +1,7 @@
 name: site
 
 # The public site (site/) builds from site/ plus the published Markdown in docs/,
-# README.md, and SECURITY.md. It shares nothing with the Echo runtime checks in
+# README.md, and SECURITY.md. It shares nothing with the Ecko runtime checks in
 # verify.yml. Cloudflare Pages builds production separately.
 on:
   pull_request:

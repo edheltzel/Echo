@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { handleEmpryoHookResult, type EmpryoHookPayload } from "../../../adapters/empryo/hook.ts";
 import { loadProjectPersona, type EmpryoVoiceConfig } from "../../../adapters/empryo/config.ts";
 import { HilDedupe } from "../../../shared/hil.ts";
-import { isEmpryoHookProcess } from "../../../shared/echo-env.ts";
+import { isEmpryoHookProcess } from "../../../shared/ecko-env.ts";
 import { handleCodexHookResult } from "../../../adapters/codex/hook.ts";
 
 const originalFetch = globalThis.fetch;
@@ -54,7 +54,7 @@ function capture(): unknown[] {
 }
 
 function deps(log: string | null) {
-  const dir = mkdtempSync(join(tmpdir(), "echo-empryo-hil-"));
+  const dir = mkdtempSync(join(tmpdir(), "ecko-empryo-hil-"));
   dirs.push(dir);
   return {
     readFile: () => log,
@@ -153,7 +153,7 @@ describe("Empryo lifecycle hook adapter", () => {
     expect(payloads.every((p) => (p as { slot: string; source: string }).slot === "request")).toBe(true);
   });
 
-  test("automation sessions and ECHO_VOICE_SUPPRESS stay silent", async () => {
+  test("automation sessions and ECKO_VOICE_SUPPRESS stay silent", async () => {
     const payloads = capture();
     expect(await handleEmpryoHookResult(stop, config, {}, { ...deps(sessionLog()), automation: true })).toBe("skipped");
     expect(await handleEmpryoHookResult(stop, { ...config, suppress: true }, {}, deps(sessionLog()))).toBe("skipped");
@@ -165,7 +165,7 @@ describe("Empryo lifecycle hook adapter", () => {
 
 describe("Empryo persona", () => {
   test("voice defaults and overrides resolve in an isolated startup home", () => {
-    const home = mkdtempSync(join(tmpdir(), "echo-empryo-persona-"));
+    const home = mkdtempSync(join(tmpdir(), "ecko-empryo-persona-"));
     dirs.push(home);
     const configModule = new URL("../../../adapters/empryo/config.ts", import.meta.url).href;
     const child = Bun.spawnSync([process.execPath, "--eval", `
@@ -176,9 +176,9 @@ describe("Empryo persona", () => {
       const home = process.env.HOME;
       const project = join(home, "project");
       const defaults = loadEmpryoVoiceConfig({}, project);
-      const env = { ECHO_VOICE_ID: "themis" };
+      const env = { ECKO_VOICE_ID: "themis" };
       const envOverride = loadEmpryoVoiceConfig(env, project);
-      const optedIn = loadEmpryoVoiceConfig({ ECHO_VOICE_SUPPRESS_CHILD_TABS: "false" }, project);
+      const optedIn = loadEmpryoVoiceConfig({ ECKO_VOICE_SUPPRESS_CHILD_TABS: "false" }, project);
       mkdirSync(join(home, ".empryo"), { recursive: true });
       writeFileSync(join(home, ".empryo", "settings.json"), JSON.stringify({ daidentity: { voiceId: "atlas" } }));
       const globalOverride = loadEmpryoVoiceConfig(env, project);

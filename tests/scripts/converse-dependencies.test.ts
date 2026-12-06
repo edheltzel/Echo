@@ -20,14 +20,14 @@ async function run(env: Record<string, string>) {
   return { exitCode, stdout, stderr };
 }
 
-describe("echo-converse dependency preflight", () => {
+describe("ecko-converse dependency preflight", () => {
   test("names missing sox and its actionable recovery", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-converse-deps-missing-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-converse-deps-missing-"));
     try {
       const result = await run({ PATH: `${root}:/bin:/usr/bin` });
 
       expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain("Missing echo-converse dependency: sox");
+      expect(result.stderr).toContain("Missing ecko-converse dependency: sox");
       expect(result.stderr).toContain("brew install sox");
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -35,21 +35,21 @@ describe("echo-converse dependency preflight", () => {
   });
 
   test("names a missing rec when sox is available", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-converse-deps-rec-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-converse-deps-rec-"));
     try {
       const sox = join(root, "configured-sox");
       executable(sox);
-      const result = await run({ PATH: `${root}:/bin:/usr/bin`, ECHO_CONVERSE_SOX_BIN: sox });
+      const result = await run({ PATH: `${root}:/bin:/usr/bin`, ECKO_CONVERSE_SOX_BIN: sox });
 
       expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain("Missing echo-converse dependency: rec");
+      expect(result.stderr).toContain("Missing ecko-converse dependency: rec");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
   test("honors configured binary overrides", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-converse-deps-configured-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-converse-deps-configured-"));
     try {
       const sox = join(root, "configured-sox");
       const rec = join(root, "configured-rec");
@@ -57,8 +57,8 @@ describe("echo-converse dependency preflight", () => {
       executable(rec);
       const result = await run({
         PATH: `${root}:/bin:/usr/bin`,
-        ECHO_CONVERSE_SOX_BIN: sox,
-        ECHO_CONVERSE_REC_BIN: rec,
+        ECKO_CONVERSE_SOX_BIN: sox,
+        ECKO_CONVERSE_REC_BIN: rec,
       });
 
       expect(result.exitCode).toBe(0);

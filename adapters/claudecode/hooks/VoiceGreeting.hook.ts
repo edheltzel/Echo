@@ -31,15 +31,15 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { hookLog } from './lib/hook-logger';
 import { getIdentity } from './lib/identity';
-import { startupGreeting } from '@echo/shared/greeting.ts';
-import { resolveNotifyUrl, resolvePersonalityUrl } from '@echo/shared/daemon-endpoints.ts';
-import { loadEchoConfiguration, parseEchoBoolean, isAutomationSession, isEmpryoHookProcess } from '@echo/shared/echo-env.ts';
-import { sendNotificationPayload, type NotifyPayload } from '@echo/shared/notify-client.ts';
+import { startupGreeting } from '@ecko/shared/greeting.ts';
+import { resolveNotifyUrl, resolvePersonalityUrl } from '@ecko/shared/daemon-endpoints.ts';
+import { loadEckoConfiguration, parseEckoBoolean, isAutomationSession, isEmpryoHookProcess } from '@ecko/shared/ecko-env.ts';
+import { sendNotificationPayload, type NotifyPayload } from '@ecko/shared/notify-client.ts';
 import { createHookNativeVisualContext } from './lib/native-terminal';
 
 const CLAUDE_DIR = join(process.env.HOME!, '.claude');
-const ECHO_CONFIG = loadEchoConfiguration();
-if (!parseEchoBoolean(ECHO_CONFIG.ECHO_VOICE_GREET_ON_START, true)) process.exit(0);
+const ECKO_CONFIG = loadEckoConfiguration();
+if (!parseEckoBoolean(ECKO_CONFIG.ECKO_VOICE_GREET_ON_START, true)) process.exit(0);
 if (isAutomationSession() || isEmpryoHookProcess()) process.exit(0);
 // The daemon returns 202 on receipt (synth+play run async), so this POST resolves
 // in ~tens of ms. A short guard is enough to avoid hanging if the daemon is down;
@@ -251,7 +251,7 @@ if (isNamedAgent && agentType) {
 
     console.error(`[VoiceGreeting] speaking: "${message}" (agent: ${agentType})`);
     const t0 = Date.now();
-    const resp = await postNotification(resolveNotifyUrl(ECHO_CONFIG), body, hookSessionId);
+    const resp = await postNotification(resolveNotifyUrl(ECKO_CONFIG), body, hookSessionId);
     console.error(`[VoiceGreeting] fetch_ok: ${resp.status} in ${Date.now() - t0}ms`);
   } catch (err) {
     console.error(`[VoiceGreeting] agent_voice_fail: ${err}`);
@@ -272,8 +272,8 @@ try {
   const personality = identity.personality;
 
   const url = personality?.baseVoice
-    ? resolvePersonalityUrl(ECHO_CONFIG)
-    : resolveNotifyUrl(ECHO_CONFIG);
+    ? resolvePersonalityUrl(ECKO_CONFIG)
+    : resolveNotifyUrl(ECKO_CONFIG);
 
   const body: Record<string, unknown> = personality?.baseVoice
     ? {

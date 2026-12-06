@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 
-import { loadEchoEnvironment } from "@echo/shared/echo-env.ts";
-import { startupGreeting } from "@echo/shared/greeting.ts";
-import { sendNotification } from "@echo/shared/notify-client.ts";
-import { extractVoiceLineFromText } from "@echo/shared/voice-line.ts";
+import { loadEckoEnvironment } from "@ecko/shared/ecko-env.ts";
+import { startupGreeting } from "@ecko/shared/greeting.ts";
+import { sendNotification } from "@ecko/shared/notify-client.ts";
+import { extractVoiceLineFromText } from "@ecko/shared/voice-line.ts";
 import { loadJcodeVoiceConfig, type JcodeVoiceConfig } from "./config.ts";
 
 export interface JcodeHookEnvironment {
@@ -25,7 +25,7 @@ function isChildSession(env: JcodeHookEnvironment): boolean {
 
 export async function handleJcodeHookResult(
   env: JcodeHookEnvironment & Record<string, string | undefined> = process.env,
-  config: JcodeVoiceConfig = loadJcodeVoiceConfig(loadEchoEnvironment()),
+  config: JcodeVoiceConfig = loadJcodeVoiceConfig(loadEckoEnvironment()),
 ): Promise<JcodeHookResult> {
   let message: string | null = null;
 
@@ -48,19 +48,19 @@ export async function handleJcodeHookResult(
   try {
     const result = await sendNotification(config, message, "jcode", env.JCODE_HOOK_SESSION_ID, undefined, undefined, slot);
     if (!result.ok) {
-      console.error(`[echo/jcode] notify failed with HTTP ${result.status}`);
+      console.error(`[ecko/jcode] notify failed with HTTP ${result.status}`);
       return "failed";
     }
     return "sent";
   } catch (error) {
-    console.error(`[echo/jcode] notify request failed: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`[ecko/jcode] notify request failed: ${error instanceof Error ? error.message : String(error)}`);
     return "failed";
   }
 }
 
 export async function handleJcodeHook(
   env: JcodeHookEnvironment & Record<string, string | undefined> = process.env,
-  config: JcodeVoiceConfig = loadJcodeVoiceConfig(loadEchoEnvironment()),
+  config: JcodeVoiceConfig = loadJcodeVoiceConfig(loadEckoEnvironment()),
 ): Promise<boolean> {
   return (await handleJcodeHookResult(env, config)) === "sent";
 }

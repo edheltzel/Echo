@@ -62,10 +62,10 @@ function assistantEvent(id: string, line = "Tests passed.") {
 
 beforeEach(() => {
   process.env = { ...originalEnv };
-  delete process.env.ECHO_VOICE_SUPPRESS;
+  delete process.env.ECKO_VOICE_SUPPRESS;
   delete process.env.ATLAS_VOICE_SUPPRESS;
-  process.env.ECHO_NOTIFY_URL = "http://voice.example/notify";
-  process.env.ECHO_VOICE_PERSONA_NAME = "Pi";
+  process.env.ECKO_NOTIFY_URL = "http://voice.example/notify";
+  process.env.ECKO_VOICE_PERSONA_NAME = "Pi";
   Date.now = originalDateNow;
 });
 
@@ -83,7 +83,7 @@ describe("Pi adapter lifecycle", () => {
       return new Response("{}", { status: 200 });
     });
 
-    process.env.ECHO_VOICE_PERSONA_NAME = "Atlas";
+    process.env.ECKO_VOICE_PERSONA_NAME = "Atlas";
     process.env.ECHO_VOICE_CATCHPHRASE = "Pi session ready.";
     const { api, handlers } = createMockPi();
     registerAdapter(api);
@@ -104,8 +104,8 @@ describe("Pi adapter lifecycle", () => {
     expect(visualDelivery === undefined || visualDelivery === "native").toBe(true);
   });
 
-  test("ECHO_VOICE_GREET_ON_START=false stays silent on startup", async () => {
-    process.env.ECHO_VOICE_GREET_ON_START = "false";
+  test("ECKO_VOICE_GREET_ON_START=false stays silent on startup", async () => {
+    process.env.ECKO_VOICE_GREET_ON_START = "false";
     let calls = 0;
     globalThis.fetch = stubFetch(async () => {
       calls += 1;
@@ -204,7 +204,7 @@ describe("Pi adapter lifecycle", () => {
   });
 
   test("before_agent_start uses the configured persona name", async () => {
-    process.env.ECHO_VOICE_PERSONA_NAME = "Themis";
+    process.env.ECKO_VOICE_PERSONA_NAME = "Themis";
     const { api, handlers } = createMockPi();
     registerAdapter(api);
 
@@ -231,7 +231,7 @@ describe("Pi adapter lifecycle", () => {
   });
 
   test("before_agent_start does not inject when completions are disabled", async () => {
-    process.env.ECHO_VOICE_SPEAK_COMPLETIONS = "off";
+    process.env.ECKO_VOICE_SPEAK_COMPLETIONS = "off";
     const { api, handlers } = createMockPi();
     registerAdapter(api);
 
@@ -317,7 +317,7 @@ describe("Pi adapter lifecycle", () => {
   });
 
   test("HIL approval and question speak once with the preferred name", async () => {
-    process.env.ECHO_PREFERRED_NAME = "Ed";
+    process.env.ECKO_PREFERRED_NAME = "Ed";
     const payloads: Array<Record<string, unknown>> = [];
     globalThis.fetch = stubFetch(async (_input, init) => {
       payloads.push(JSON.parse(String(init?.body)));
@@ -339,18 +339,18 @@ describe("Pi adapter lifecycle", () => {
     await handlers.get("ui_prompt_start")?.({
       type: "ui_prompt_start",
       kind: "select",
-      title: "What is the first Echo problem?",
+      title: "What is the first Ecko problem?",
     }, ctx);
 
     expect(payloads.map((payload) => payload.message)).toEqual([
       "Ed, Pi needs approval: Run the verification command?",
-      "Ed, What is the first Echo problem?",
+      "Ed, What is the first Ecko problem?",
     ]);
     expect(payloads[0]).toMatchObject({ source: "pi", session_id: "session-1", voice_id: "pi" });
   });
 
-  test("HIL stays quiet in a headless subagent and skips Echo consent", async () => {
-    process.env.ECHO_PREFERRED_NAME = "Ed";
+  test("HIL stays quiet in a headless subagent and skips Ecko consent", async () => {
+    process.env.ECKO_PREFERRED_NAME = "Ed";
     const payloads: unknown[] = [];
     globalThis.fetch = stubFetch(async (_input, init) => {
       payloads.push(JSON.parse(String(init?.body)));
@@ -363,7 +363,7 @@ describe("Pi adapter lifecycle", () => {
       createContext("session-1", { mode: "json", hasUI: false }),
     );
     await handlers.get("ui_prompt_start")?.(
-      { type: "ui_prompt_start", kind: "confirm", title: "Allow Echo voice replies for this Pi session?" },
+      { type: "ui_prompt_start", kind: "confirm", title: "Allow Ecko voice replies for this Pi session?" },
       createContext(),
     );
     expect(payloads).toHaveLength(0);
@@ -383,7 +383,7 @@ describe("Pi notification slots", () => {
   };
 
   test("HIL carries request, completion carries done, greeting carries no slot", async () => {
-    process.env.ECHO_PREFERRED_NAME = "Ed";
+    process.env.ECKO_PREFERRED_NAME = "Ed";
     const payloads: Array<Record<string, unknown>> = [];
     globalThis.fetch = stubFetch(async (_input, init) => {
       payloads.push(JSON.parse(String(init?.body)));

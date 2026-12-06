@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 const CHECK_ONLY = process.argv.includes("--check");
 const ADAPTER_DIR = dirname(fileURLToPath(import.meta.url));
 const SOURCE_DIR = join(ADAPTER_DIR, "commands");
-const COMMANDS_DIR = process.env.ECHO_CLAUDE_COMMANDS_DIR?.trim() || join(homedir(), ".claude/commands");
-const ADAPTER_PACKAGE = "@echo/claudecode-adapter";
+const COMMANDS_DIR = process.env.ECKO_CLAUDE_COMMANDS_DIR?.trim() || join(homedir(), ".claude/commands");
+const ADAPTER_PACKAGE = "@ecko/claudecode-adapter";
 
 type Operation = {
   destination: string;
@@ -32,13 +32,13 @@ function resolveLink(destination: string, target: string): string | null {
   }
 }
 
-function hasEchoCommandSpelling(destination: string, target: string, filename: string): boolean {
+function hasEckoCommandSpelling(destination: string, target: string, filename: string): boolean {
   const absolute = resolve(dirname(destination), target);
   return absolute.endsWith(join("adapters", "claudecode", "commands", filename));
 }
 
-function isEchoOwnedLink(destination: string, target: string, filename: string, real: string | null): boolean {
-  if (!hasEchoCommandSpelling(destination, target, filename)) return false;
+function isEckoOwnedLink(destination: string, target: string, filename: string, real: string | null): boolean {
+  if (!hasEckoCommandSpelling(destination, target, filename)) return false;
   if (real === null) return true;
   try {
     const pkg = JSON.parse(readFileSync(join(dirname(dirname(real)), "package.json"), "utf8")) as { name?: unknown };
@@ -66,14 +66,14 @@ const operations: Operation[] = sourceNames.map((filename) => {
 
   if (stat === null) return { destination, filename, source, kind: "create" };
   if (!stat.isSymbolicLink()) {
-    fatal(`${destination} exists but is not an Echo-owned symlink. Echo will not overwrite it.`);
+    fatal(`${destination} exists but is not an Ecko-owned symlink. Ecko will not overwrite it.`);
   }
 
   const target = readlinkSync(destination);
   const real = resolveLink(destination, target);
   if (real === source) return { destination, filename, source, target, kind: "current" };
-  if (!isEchoOwnedLink(destination, target, filename, real)) {
-    fatal(`${destination} points to ${target}, which is not an Echo command. Echo will not overwrite it.`);
+  if (!isEckoOwnedLink(destination, target, filename, real)) {
+    fatal(`${destination} points to ${target}, which is not an Ecko command. Ecko will not overwrite it.`);
   }
   return { destination, filename, source, target, kind: "replace" };
 });

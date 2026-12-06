@@ -1,5 +1,5 @@
-import { resolveNotifyUrl } from "@echo/shared/daemon-endpoints.ts";
-import { booleanEnv } from "@echo/shared/persona.ts";
+import { resolveNotifyUrl } from "@ecko/shared/daemon-endpoints.ts";
+import { booleanEnv } from "@ecko/shared/persona.ts";
 
 export interface JcodeVoiceConfig {
   endpoint: string;
@@ -16,13 +16,13 @@ export function loadJcodeVoiceConfig(
 ): JcodeVoiceConfig {
   return {
     endpoint: resolveNotifyUrl(env),
-    title: env.ECHO_VOICE_TITLE ?? "Jcode Notification",
-    personaName: env.ECHO_VOICE_PERSONA_NAME ?? "Jcode",
-    voiceId: env.ECHO_VOICE_ID,
-    voiceEnabled: booleanEnv(env.ECHO_VOICE_ENABLED, true),
+    title: env.ECKO_VOICE_TITLE ?? "Jcode Notification",
+    personaName: env.ECKO_VOICE_PERSONA_NAME ?? "Jcode",
+    voiceId: env.ECKO_VOICE_ID,
+    voiceEnabled: booleanEnv(env.ECKO_VOICE_ENABLED, true),
     // Root create sessions greet. Resume/attach and child sessions stay silent.
-    greetOnSessionStart: booleanEnv(env.ECHO_VOICE_GREET_ON_START, true),
-    speakCompletions: booleanEnv(env.ECHO_VOICE_SPEAK_COMPLETIONS, true),
+    greetOnSessionStart: booleanEnv(env.ECKO_VOICE_GREET_ON_START, true),
+    speakCompletions: booleanEnv(env.ECKO_VOICE_SPEAK_COMPLETIONS, true),
   };
 }
 

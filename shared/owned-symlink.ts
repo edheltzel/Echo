@@ -9,14 +9,14 @@ export type OwnedLinkPlan = {
   target?: string;
 };
 
-/** Plan an Echo-owned symlink. Foreign occupants are fatal; dead Echo-spelled links are replaced. */
+/** Plan an Ecko-owned symlink. Foreign occupants are fatal; dead Ecko-spelled links are replaced. */
 export function planOwnedSymlink(opts: {
   destination: string;
   source: string;
-  isEchoSpelling: (target: string) => boolean;
+  isEckoSpelling: (target: string) => boolean;
   fatal: (message: string) => never;
 }): OwnedLinkPlan {
-  const { destination, source, isEchoSpelling, fatal } = opts;
+  const { destination, source, isEckoSpelling, fatal } = opts;
   let stat: ReturnType<typeof lstatSync> | null = null;
   try {
     stat = lstatSync(destination);
@@ -29,7 +29,7 @@ export function planOwnedSymlink(opts: {
 
   if (stat === null) return { destination, source, kind: "create" };
   if (!stat.isSymbolicLink()) {
-    fatal(`${destination} exists but is not an Echo-owned symlink. Echo will not overwrite it.`);
+    fatal(`${destination} exists but is not an Ecko-owned symlink. Ecko will not overwrite it.`);
   }
 
   const target = readlinkSync(destination);
@@ -44,8 +44,8 @@ export function planOwnedSymlink(opts: {
   }
 
   if (real === source) return { destination, source, kind: "current", target };
-  if (isEchoSpelling(target)) return { destination, source, kind: "replace", target };
-  return fatal(`${destination} points to ${target}, which is not an Echo registration. Echo will not overwrite it.`);
+  if (isEckoSpelling(target)) return { destination, source, kind: "replace", target };
+  return fatal(`${destination} points to ${target}, which is not an Ecko registration. Ecko will not overwrite it.`);
 }
 
 export function applyOwnedSymlink(plan: OwnedLinkPlan): void {

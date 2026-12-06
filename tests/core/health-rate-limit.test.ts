@@ -8,7 +8,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-process.env.ECHO_AUDIO_CACHE_DIR ??= mkdtempSync(join(tmpdir(), "health-rl-"));
+process.env.ECKO_AUDIO_CACHE_DIR ??= mkdtempSync(join(tmpdir(), "health-rl-"));
 
 // Static import is hoisted above the PORT=0 pin, so the singleton would bind
 // the operator port. Same import-order boundary as the other core endpoint tests.

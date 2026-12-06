@@ -12,7 +12,7 @@
 // Scopes (role-scoped keys, no migration):
 //   tts - speech only: a line with a sound slot plays its notification sound
 //         instead (core/server.ts). Notifications still accepted and logged.
-//   mic - capture / converse / echo_ask booking paths only. TTS may speak.
+//   mic - capture / converse / ecko_ask booking paths only. TTS may speak.
 //   all - both (the historical mute). Missing scope on a muted file is `all`.
 //
 // `muted` stays the speech flag: true when scope is tts or all. Mic-only
@@ -22,7 +22,7 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { resolveEchoEnv } from "./env";
+import { resolveEckoEnv } from "./env";
 
 export const MUTE_SCOPES = ["tts", "mic", "all"] as const;
 export type MuteScope = (typeof MUTE_SCOPES)[number];
@@ -58,12 +58,12 @@ export function isMicMuted(state: MuteState = readMuteState()): boolean {
 
 // User-owned state path, mirroring the AUDIO_CACHE_DIR precedent (never /tmp).
 // Resolved at call time (not frozen at module load) so tests and operators can
-// repoint ECHO_MUTE_STATE_PATH without a daemon restart ordering concern.
+// repoint ECKO_MUTE_STATE_PATH without a daemon restart ordering concern.
 export function resolveMuteStatePath(): string {
-  return resolveEchoEnv("ECHO_MUTE_STATE_PATH") ?? (
+  return resolveEckoEnv("ECKO_MUTE_STATE_PATH") ?? (
     process.platform === 'darwin'
-      ? join(homedir(), 'Library', 'Application Support', 'echo', 'mute.json')
-      : join(resolveEchoEnv("XDG_STATE_HOME") || join(homedir(), '.local', 'state'), 'echo', 'mute.json')
+      ? join(homedir(), 'Library', 'Application Support', 'ecko', 'mute.json')
+      : join(resolveEckoEnv("XDG_STATE_HOME") || join(homedir(), '.local', 'state'), 'ecko', 'mute.json')
   );
 }
 

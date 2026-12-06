@@ -1,7 +1,7 @@
 {
-  "name": "@echo/shared",
+  "name": "@ecko/shared",
   "version": "0.1.0",
-  "description": "Host-neutral code shared by the Echo daemon and its host adapters",
+  "description": "Host-neutral code shared by the Ecko daemon and its host adapters",
   "private": true,
   "type": "module",
   "exports": {

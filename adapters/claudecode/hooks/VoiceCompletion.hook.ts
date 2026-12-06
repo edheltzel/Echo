@@ -15,11 +15,11 @@
  * HANDLER: handlers/VoiceNotification.ts (resolves the active persona's voice
  * from the response's 🗣️ <Name>: tag; falls back to the DA voice).
  *
- * Repo-owned (echo) so the Claude Code adapter owns the per-turn voice
+ * Repo-owned (ecko) so the Claude Code adapter owns the per-turn voice
  * pipeline end-to-end. Registered into settings.json by restore-hooks.ts.
  */
 
-import { isAutomationSession, isEmpryoHookProcess } from '@echo/shared/echo-env.ts';
+import { isAutomationSession, isEmpryoHookProcess } from '@ecko/shared/ecko-env.ts';
 import { readHookInput, parseTranscriptFromInput } from './lib/hook-io';
 import { handleVoice } from './handlers/VoiceNotification';
 import { extractVoiceCompletion } from './lib/TranscriptParser';

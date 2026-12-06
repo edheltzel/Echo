@@ -4,7 +4,7 @@
  *
  * PURPOSE:
  * Prevents background agents / subagents from sending voice notifications by default.
- * The operator can opt in through ECHO_VOICE_SUPPRESS_SUBAGENTS=false.
+ * The operator can opt in through ECKO_VOICE_SUPPRESS_SUBAGENTS=false.
  *
  * ROOT CAUSE THIS FIXES:
  * Subagents inherit full host context (CLAUDE.md → SKILL.md → Algorithm),
@@ -30,7 +30,7 @@
  * PERFORMANCE: <5ms. Fast-path exit for non-voice commands.
  */
 
-import { shouldSuppressSubagentVoice } from "@echo/shared/echo-env.ts";
+import { shouldSuppressSubagentVoice } from "@ecko/shared/ecko-env.ts";
 import { decideVoiceGate, isVoiceCurl, type VoiceGateHookInput } from "./lib/voice-gate.ts";
 
 async function main() {

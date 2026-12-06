@@ -12,13 +12,13 @@ import {
 
 describe("preferredHumanName", () => {
   test("returns a configured name", () => {
-    expect(preferredHumanName({ ECHO_PREFERRED_NAME: "Ed" })).toBe("Ed");
+    expect(preferredHumanName({ ECKO_PREFERRED_NAME: "Ed" })).toBe("Ed");
   });
 
   test("does not guess when unset or blank", () => {
     expect(preferredHumanName({})).toBeUndefined();
-    expect(preferredHumanName({ ECHO_PREFERRED_NAME: "  " })).toBeUndefined();
-    expect(preferredHumanName({ ECHO_PREFERRED_NAME: "User" })).toBe("User");
+    expect(preferredHumanName({ ECKO_PREFERRED_NAME: "  " })).toBeUndefined();
+    expect(preferredHumanName({ ECKO_PREFERRED_NAME: "User" })).toBe("User");
   });
 });
 
@@ -28,8 +28,8 @@ describe("formatHilMessage", () => {
       kind: "question",
       personaName: "Atlas",
       preferredName: "Ed",
-      prompt: "What is the first Echo problem or improvement you want tracked?",
-    })).toBe("Ed, What is the first Echo problem or improvement you want tracked?");
+      prompt: "What is the first Ecko problem or improvement you want tracked?",
+    })).toBe("Ed, What is the first Ecko problem or improvement you want tracked?");
   });
 
   test("uses the host prompt for approval", () => {
@@ -54,8 +54,8 @@ describe("formatHilMessage", () => {
     expect(formatHilMessage({
       kind: "question",
       personaName: "Atlas",
-      prompt: "What is the first Echo problem?",
-    })).toBe("What is the first Echo problem?");
+      prompt: "What is the first Ecko problem?",
+    })).toBe("What is the first Ecko problem?");
     expect(formatHilMessage({
       kind: "approval",
       personaName: "Atlas",
@@ -86,16 +86,16 @@ describe("classifyExtensionHil", () => {
     });
   });
 
-  test("maps ui_prompt_start select/input to question and skips Echo consent", () => {
+  test("maps ui_prompt_start select/input to question and skips Ecko consent", () => {
     expect(classifyExtensionHil({
       type: "ui_prompt_start",
       kind: "select",
-      title: "What is the first Echo problem?",
+      title: "What is the first Ecko problem?",
     }, "ui_prompt_start")?.kind).toBe("question");
     expect(classifyExtensionHil({
       type: "ui_prompt_start",
       kind: "confirm",
-      title: "Allow Echo voice replies for this Pi session?",
+      title: "Allow Ecko voice replies for this Pi session?",
     }, "ui_prompt_start")).toBeNull();
     expect(classifyExtensionHil({
       type: "ui_prompt_start",
@@ -185,7 +185,7 @@ describe("HilDedupe", () => {
   });
 
   test("persist dir claims survive a fresh HilDedupe instance", () => {
-    const dir = mkdtempSync(join(tmpdir(), "echo-hil-"));
+    const dir = mkdtempSync(join(tmpdir(), "ecko-hil-"));
     try {
       const first = new HilDedupe({ persistDir: dir });
       expect(first.tryBegin("s1:approval:c1")).toBe(true);

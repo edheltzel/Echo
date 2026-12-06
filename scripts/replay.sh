@@ -3,8 +3,8 @@
 #   replay.sh [n]     # default n=1; n is 1..10
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/echo-port.sh
-. "$SCRIPT_DIR/echo-port.sh"
+# shellcheck source=scripts/ecko-port.sh
+. "$SCRIPT_DIR/ecko-port.sh"
 
 usage() {
   echo "Usage: $(basename "$0") [n]   # re-speak the last n spoken lines (default 1, max 10)" >&2
@@ -22,5 +22,5 @@ if [ $# -ge 1 ]; then
 fi
 
 body="{\"n\": $n}"
-response="$(echo_http POST "$ECHO_BASE_URL/replay" "$body")" || exit 1
+response="$(ecko_http POST "$ECKO_BASE_URL/replay" "$body")" || exit 1
 echo "$response"

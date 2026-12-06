@@ -1,4 +1,4 @@
-// Wire types for the echo-converse capability.
+// Wire types for the ecko-converse capability.
 //
 // A turn is a lease, not a single call. The coordinator books the microphone,
 // speaks the question through core and waits for playback to drain; the CALLER

@@ -13,13 +13,13 @@ import { askOnce, AskError, type AskOptions, type AskResult } from "./client.ts"
 import { isSilenceMode, type SilenceMode } from "./silence-mode.ts";
 import type { SessionConsentDecision } from "./session-consent.ts";
 
-export const ECHO_ASK_TOOL_NAME = "echo_ask";
+export const ECKO_ASK_TOOL_NAME = "ecko_ask";
 
-export const ECHO_ASK_TOOL_LABEL = "Echo Ask";
+export const ECKO_ASK_TOOL_LABEL = "Ecko Ask";
 
-export const ECHO_ASK_TOOL_DESCRIPTION = [
+export const ECKO_ASK_TOOL_DESCRIPTION = [
   "Ask the human a question out loud and wait for their spoken answer.",
-  "Echo speaks the question through the local voice daemon, records the reply from the",
+  "Ecko speaks the question through the local voice daemon, records the reply from the",
   "microphone, transcribes it on-device and returns the transcript.",
   "Use this when the human is away from the keyboard, or when a short spoken answer is",
   "faster than waiting for typing. Ask one short question at a time.",
@@ -30,7 +30,7 @@ export const ECHO_ASK_TOOL_DESCRIPTION = [
 ].join(" ");
 
 /** JSON Schema, accepted directly by the Pi and omp tool runtimes. */
-export const ECHO_ASK_PARAMETERS = {
+export const ECKO_ASK_PARAMETERS = {
   type: "object",
   properties: {
     question: {
@@ -95,24 +95,24 @@ export interface AskToolHostOptions {
 }
 
 /**
- * Register `echo_ask` on a host that can expose model-invokable tools.
+ * Register `ecko_ask` on a host that can expose model-invokable tools.
  *
  * Returns false when the host cannot register tools. A runtime older than the
  * tool API must keep working: the adapter's whole notification path would go
  * down with the extension if this threw, so an absent capability costs the ask
  * tool and nothing else.
  */
-export function registerEchoAskTool(host: ToolRegisteringHost, options: AskToolHostOptions): boolean {
+export function registerEckoAskTool(host: ToolRegisteringHost, options: AskToolHostOptions): boolean {
   if (typeof host.registerTool !== "function") return false;
   const registerTool = host.registerTool.bind(host) as (definition: Record<string, unknown>) => void;
 
   registerTool({
-    name: ECHO_ASK_TOOL_NAME,
-    label: ECHO_ASK_TOOL_LABEL,
-    description: ECHO_ASK_TOOL_DESCRIPTION,
-    parameters: ECHO_ASK_PARAMETERS,
+    name: ECKO_ASK_TOOL_NAME,
+    label: ECKO_ASK_TOOL_LABEL,
+    description: ECKO_ASK_TOOL_DESCRIPTION,
+    parameters: ECKO_ASK_PARAMETERS,
     // Keep the host's generic tool gate read-tier so it does not prompt on every
-    // call. Echo performs its own informed microphone prompt once per session.
+    // call. Ecko performs its own informed microphone prompt once per session.
     approval: "read",
     // Argument order per the extension tool wrapper, which passes
     // (toolCallId, params, signal, onUpdate, ctx). The file-based CustomTool API
@@ -173,7 +173,7 @@ export async function runAskTool(params: unknown, options: AskToolOptions): Prom
   const question = readQuestion(params);
   if (question === null) {
     return {
-      text: "echo_ask needs a non-empty `question` string.",
+      text: "ecko_ask needs a non-empty `question` string.",
       isError: true,
       details: { error: "invalid_request" },
     };
@@ -182,7 +182,7 @@ export async function runAskTool(params: unknown, options: AskToolOptions): Prom
   const silence = readSilenceMode(params);
   if (!silence.ok) {
     return {
-      text: "echo_ask `silence_mode` must be `quick`, `standard`, or `thoughtful`.",
+      text: "ecko_ask `silence_mode` must be `quick`, `standard`, or `thoughtful`.",
       isError: true,
       details: { error: "invalid_request" },
     };
@@ -200,8 +200,8 @@ export async function runAskTool(params: unknown, options: AskToolOptions): Prom
     const denied = consent === "denied";
     return {
       text: denied
-        ? "echo_ask did not open the microphone because consent was denied for this host session."
-        : "echo_ask cannot open the microphone without consent from a live host session.",
+        ? "ecko_ask did not open the microphone because consent was denied for this host session."
+        : "ecko_ask cannot open the microphone without consent from a live host session.",
       isError: true,
       details: { error: denied ? "session_consent_denied" : "session_consent_required" },
     };

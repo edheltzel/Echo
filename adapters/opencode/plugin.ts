@@ -8,7 +8,7 @@
  *   session.idle     — turn finished; speak last assistant text
  * Session.parentID marks a subagent; an unreadable session fails closed (silent).
  */
-import { loadEchoEnvironment } from "@echo/shared/echo-env.ts";
+import { loadEckoEnvironment } from "@ecko/shared/ecko-env.ts";
 import { handleOpenCodeEvent, isSpokenEvent } from "./handler.ts";
 import { loadOpenCodeVoiceConfig } from "./config.ts";
 import { sessionPortFromClient, type PluginClient } from "./session-port.ts";
@@ -20,14 +20,14 @@ interface PluginInput {
   worktree?: string;
 }
 
-export const EchoVoice = async (input: PluginInput = {}) => {
+export const EckoVoice = async (input: PluginInput = {}) => {
   const port = sessionPortFromClient(input.client);
   return {
     event: async ({ event }: { event: Record<string, unknown> }) => {
       // Every streamed chunk is an event; read config only for the two that speak.
       if (!isSpokenEvent(event)) return;
       const config = loadOpenCodeVoiceConfig(
-        loadEchoEnvironment(),
+        loadEckoEnvironment(),
         input.directory ?? input.worktree,
         undefined,
         input.worktree,

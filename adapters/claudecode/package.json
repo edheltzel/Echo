@@ -1,10 +1,10 @@
 {
-  "name": "@echo/claudecode-adapter",
+  "name": "@ecko/claudecode-adapter",
   "version": "0.1.0",
-  "description": "Claude Code host adapter for echo",
+  "description": "Claude Code host adapter for ecko",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@echo/shared": "workspace:*"
+    "@ecko/shared": "workspace:*"
   }
 }

@@ -1,19 +1,19 @@
-import { createEchoModeCommand, createEchoMuteCommand, type EchoCliRunner, type MuteRunner } from "./mute-command.ts";
+import { createEckoModeCommand, createEckoMuteCommand, type EckoCliRunner, type MuteRunner } from "./mute-command.ts";
 import {
-  createEchoVoiceCommand,
-  type EchoVoiceCommand,
-  type EchoVoiceCommandOptions,
+  createEckoVoiceCommand,
+  type EckoVoiceCommand,
+  type EckoVoiceCommandOptions,
 } from "./persona-scaffold.ts";
 
-// Echo's extension surface. New harnesses and new features plug in through the
+// Ecko's extension surface. New harnesses and new features plug in through the
 // seams already proven in-tree: Pi/omp in-process registerCommand, Claude's thin
 // plugin (hooks + slash commands), Jcode/Grok/Codex lifecycle hooks, OpenCode's
-// plugin event hook plus mute and mode commands, Empryo's lifecycle hooks, MCP's stdio server, and doctor/env via echo-env.ts.
+// plugin event hook plus mute and mode commands, Empryo's lifecycle hooks, MCP's stdio server, and doctor/env via ecko-env.ts.
 //
 // This is not a second plugin loader and it is not imported by core/. The daemon
 // stays host-neutral. Install still delegates to each adapter's own reconciler.
 // Adding a harness means: ship adapters/<id>/, register it here, then satisfy
-// the lockstep test (workspaces, install.sh, cli/echo, reconcile --check).
+// the lockstep test (workspaces, install.sh, cli/ecko, reconcile --check).
 
 /** `--adapter` values that wire a host. `none` is core-only and is not a harness. */
 export const HARNESS_IDS = [
@@ -38,7 +38,7 @@ export type HarnessKind = "extension" | "hooks" | "mcp" | "commands-only";
 export type ReconcileSpec = {
   /** Repo-relative bun script. Must support `--check` (exit 0 current / 3 pending / 2 fatal). */
   script: string;
-  /** Row label in `install.sh --check` / `cli/echo doctor`. */
+  /** Row label in `install.sh --check` / `cli/ecko doctor`. */
   label: string;
 };
 
@@ -57,9 +57,9 @@ export type HarnessManifest = {
   hostInstall?: { bin: string; args: readonly string[] };
   reconcile: readonly ReconcileSpec[];
   features: readonly FeatureId[];
-  /** Slash-command / skill mute file, repo-relative. Extension hosts use registerEchoMute instead. */
+  /** Slash-command / skill mute file, repo-relative. Extension hosts use registerEckoMute instead. */
   mutePath?: string;
-  /** Slash-command / skill mode file, repo-relative. Extension hosts use registerEchoMode instead. */
+  /** Slash-command / skill mode file, repo-relative. Extension hosts use registerEckoMode instead. */
   modePath?: string;
   /** Doctor heading when this harness is grouped under another host (MCP under Claude Code). */
   doctorGroup?: string;
@@ -77,8 +77,8 @@ export const HARNESSES: readonly HarnessManifest[] = [
       { script: "adapters/claudecode/reconcile-commands.ts", label: "Slash commands" },
     ],
     features: ["notify", "mute", "mode", "persona", "greeting"],
-    mutePath: "adapters/claudecode/commands/echo-mute.md",
-    modePath: "adapters/claudecode/commands/echo-mode.md",
+    mutePath: "adapters/claudecode/commands/ecko-mute.md",
+    modePath: "adapters/claudecode/commands/ecko-mode.md",
   },
   {
     id: "jcode",
@@ -89,8 +89,8 @@ export const HARNESSES: readonly HarnessManifest[] = [
     requiredCli: "jcode",
     reconcile: [{ script: "adapters/jcode/reconcile.ts", label: "Adapter registration" }],
     features: ["notify", "mute", "mode", "greeting"],
-    mutePath: "adapters/jcode/skills/echo-mute/SKILL.md",
-    modePath: "adapters/jcode/skills/echo-mode/SKILL.md",
+    mutePath: "adapters/jcode/skills/ecko-mute/SKILL.md",
+    modePath: "adapters/jcode/skills/ecko-mode/SKILL.md",
   },
   {
     id: "grok",
@@ -101,8 +101,8 @@ export const HARNESSES: readonly HarnessManifest[] = [
     requiredCli: "grok",
     reconcile: [{ script: "adapters/grok/reconcile.ts", label: "Adapter registration" }],
     features: ["notify", "mute", "mode", "greeting"],
-    mutePath: "adapters/grok/skills/echo-mute/SKILL.md",
-    modePath: "adapters/grok/skills/echo-mode/SKILL.md",
+    mutePath: "adapters/grok/skills/ecko-mute/SKILL.md",
+    modePath: "adapters/grok/skills/ecko-mode/SKILL.md",
   },
   {
     id: "codex",
@@ -113,8 +113,8 @@ export const HARNESSES: readonly HarnessManifest[] = [
     requiredCli: "codex",
     reconcile: [{ script: "adapters/codex/reconcile.ts", label: "Adapter registration" }],
     features: ["notify", "mute", "mode", "greeting"],
-    mutePath: "adapters/codex/skills/echo-mute/SKILL.md",
-    modePath: "adapters/codex/skills/echo-mode/SKILL.md",
+    mutePath: "adapters/codex/skills/ecko-mute/SKILL.md",
+    modePath: "adapters/codex/skills/ecko-mode/SKILL.md",
   },
   {
     id: "mcp",
@@ -159,8 +159,8 @@ export const HARNESSES: readonly HarnessManifest[] = [
     requiredCli: "opencode",
     reconcile: [{ script: "adapters/opencode/reconcile.ts", label: "Adapter registration" }],
     features: ["notify", "mute", "mode", "persona", "greeting"],
-    mutePath: "adapters/opencode/commands/echo-mute.md",
-    modePath: "adapters/opencode/commands/echo-mode.md",
+    mutePath: "adapters/opencode/commands/ecko-mute.md",
+    modePath: "adapters/opencode/commands/ecko-mode.md",
   },
   {
     id: "empryo",
@@ -171,8 +171,8 @@ export const HARNESSES: readonly HarnessManifest[] = [
     requiredCli: "empryo",
     reconcile: [{ script: "adapters/empryo/reconcile.ts", label: "Adapter registration" }],
     features: ["notify", "mute", "mode", "greeting"],
-    mutePath: "adapters/empryo/skills/echo-mute/SKILL.md",
-    modePath: "adapters/empryo/skills/echo-mode/SKILL.md",
+    mutePath: "adapters/empryo/skills/ecko-mute/SKILL.md",
+    modePath: "adapters/empryo/skills/ecko-mode/SKILL.md",
   },
 ];
 
@@ -180,40 +180,40 @@ export const HARNESSES: readonly HarnessManifest[] = [
 export const FEATURES = {
   notify: {
     id: "notify",
-    module: "@echo/shared/notify-client.ts",
+    module: "@ecko/shared/notify-client.ts",
     register: "sendNotification",
   },
   mute: {
     id: "mute",
-    module: "@echo/shared/extension.ts",
-    register: "registerEchoMute",
-    cli: "cli/echo mute",
+    module: "@ecko/shared/extension.ts",
+    register: "registerEckoMute",
+    cli: "cli/ecko mute",
   },
   mode: {
     id: "mode",
-    module: "@echo/shared/extension.ts",
-    register: "registerEchoMode",
-    cli: "cli/echo mode",
+    module: "@ecko/shared/extension.ts",
+    register: "registerEckoMode",
+    cli: "cli/ecko mode",
   },
   persona: {
     id: "persona",
-    module: "@echo/shared/extension.ts",
-    register: "registerEchoVoice",
+    module: "@ecko/shared/extension.ts",
+    register: "registerEckoVoice",
   },
   ask: {
     id: "ask",
-    module: "@echo/converse/host-tool.ts",
-    register: "registerEchoAskTool",
+    module: "@ecko/converse/host-tool.ts",
+    register: "registerEckoAskTool",
   },
   greeting: {
     id: "greeting",
-    module: "@echo/shared/greeting.ts",
+    module: "@ecko/shared/greeting.ts",
     register: "startupGreeting",
   },
   env: {
     id: "env",
-    module: "@echo/shared/echo-env.ts",
-    register: "loadEchoEnvironment",
+    module: "@ecko/shared/ecko-env.ts",
+    register: "loadEckoEnvironment",
   },
 } as const;
 
@@ -231,26 +231,26 @@ export function isHarnessId(id: string): id is HarnessId {
 
 /** Hosts with an in-process command API (Pi, omp). Slash-command hosts use mutePath files. */
 export type CommandHost = {
-  registerCommand(name: string, command: EchoVoiceCommand): void;
+  registerCommand(name: string, command: EckoVoiceCommand): void;
 };
 
-/** Register `/echo-mute` so it shells out to bash `cli/echo mute`. No second mute path. */
-export function registerEchoMute(
+/** Register `/ecko-mute` so it shells out to bash `cli/ecko mute`. No second mute path. */
+export function registerEckoMute(
   host: CommandHost,
   opts?: { cliPath?: string; run?: MuteRunner },
 ): void {
-  host.registerCommand("echo-mute", createEchoMuteCommand(opts));
+  host.registerCommand("ecko-mute", createEckoMuteCommand(opts));
 }
 
-/** Register `/echo-mode` so it shells out to bash `cli/echo mode`. No second mode path. */
-export function registerEchoMode(
+/** Register `/ecko-mode` so it shells out to bash `cli/ecko mode`. No second mode path. */
+export function registerEckoMode(
   host: CommandHost,
-  opts?: { cliPath?: string; run?: EchoCliRunner },
+  opts?: { cliPath?: string; run?: EckoCliRunner },
 ): void {
-  host.registerCommand("echo-mode", createEchoModeCommand(opts));
+  host.registerCommand("ecko-mode", createEckoModeCommand(opts));
 }
 
-/** Register `/echo-voice` on a command host. Claude's analog is the markdown slash command. */
-export function registerEchoVoice(host: CommandHost, opts: EchoVoiceCommandOptions): void {
-  host.registerCommand("echo-voice", createEchoVoiceCommand(opts));
+/** Register `/ecko-voice` on a command host. Claude's analog is the markdown slash command. */
+export function registerEckoVoice(host: CommandHost, opts: EckoVoiceCommandOptions): void {
+  host.registerCommand("ecko-voice", createEckoVoiceCommand(opts));
 }

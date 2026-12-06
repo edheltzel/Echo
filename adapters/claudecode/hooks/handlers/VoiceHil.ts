@@ -7,21 +7,21 @@ import { existsSync, readFileSync } from "node:fs";
 import { getIdentity } from "../lib/identity";
 import { classifyClaudeHil, type ClaudeHilInput } from "../lib/hil-event";
 import { extractPendingAskUserQuestion } from "../lib/TranscriptParser";
-import { shouldSuppressSubagentVoice, loadEchoConfiguration, isAutomationSession, type EchoEnvironment } from "@echo/shared/echo-env.ts";
+import { shouldSuppressSubagentVoice, loadEckoConfiguration, isAutomationSession, type EckoEnvironment } from "@ecko/shared/ecko-env.ts";
 import {
   defaultHilDedupeDir,
   formatHilMessage,
   hilDedupeKey,
   preferredHumanName,
   HilDedupe,
-} from "@echo/shared/hil.ts";
-import { resolveNotifyUrl } from "@echo/shared/daemon-endpoints.ts";
-import { sendNotificationPayload, type NotifyPayload } from "@echo/shared/notify-client.ts";
-import { detectSpeakMode } from "@echo/shared/speak-mode.ts";
+} from "@ecko/shared/hil.ts";
+import { resolveNotifyUrl } from "@ecko/shared/daemon-endpoints.ts";
+import { sendNotificationPayload, type NotifyPayload } from "@ecko/shared/notify-client.ts";
+import { detectSpeakMode } from "@ecko/shared/speak-mode.ts";
 import { createHookNativeVisualContext } from "../lib/native-terminal";
 
 export interface HilSpeakDeps {
-  env?: EchoEnvironment;
+  env?: EckoEnvironment;
   dedupe?: HilDedupe;
   send?: (payload: NotifyPayload, sessionId: string) => Promise<{ ok: boolean }>;
   readTranscript?: (path: string) => string | null;
@@ -41,7 +41,7 @@ async function defaultSend(payload: NotifyPayload, sessionId: string): Promise<{
   const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     const result = await sendNotificationPayload(
-      { endpoint: resolveNotifyUrl(loadEchoConfiguration()), title: payload.title },
+      { endpoint: resolveNotifyUrl(loadEckoConfiguration()), title: payload.title },
       payload,
       controller.signal,
       createHookNativeVisualContext(sessionId),
@@ -71,9 +71,9 @@ export function isMainSessionHil(input: ClaudeHilInput): boolean {
 
 export async function handleHil(input: ClaudeHilInput, deps: HilSpeakDeps = {}): Promise<boolean> {
   if (!isMainSessionHil(input)) return false;
-  if (isAutomationSession(process.env, deps.env ?? loadEchoConfiguration())) return false;
+  if (isAutomationSession(process.env, deps.env ?? loadEckoConfiguration())) return false;
 
-  const env = deps.env ?? loadEchoConfiguration();
+  const env = deps.env ?? loadEckoConfiguration();
   const hint = transcriptHint(input, deps.readTranscript ?? defaultReadTranscript);
   const candidate = classifyClaudeHil(input, hint);
   if (!candidate) return false;

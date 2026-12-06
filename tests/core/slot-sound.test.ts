@@ -43,16 +43,16 @@ const TMP = mkdtempSync(join(tmpdir(), "slot-sound-"));
 const MUTE_PATH = join(TMP, "mute.json");
 const MODE_PATH = join(TMP, "mode.json");
 const FEEDBACK_PATH = join(TMP, "feedback.json");
-process.env.ECHO_MUTE_STATE_PATH = MUTE_PATH;
-process.env.ECHO_MODE_STATE_PATH = MODE_PATH;
-process.env.ECHO_FEEDBACK_STATE_PATH = FEEDBACK_PATH;
+process.env.ECKO_MUTE_STATE_PATH = MUTE_PATH;
+process.env.ECKO_MODE_STATE_PATH = MODE_PATH;
+process.env.ECKO_FEEDBACK_STATE_PATH = FEEDBACK_PATH;
 const RESOLUTION_LOG = join(TMP, "resolution.jsonl");
 const LIFECYCLE_LOG = join(TMP, "audio-lifecycle.jsonl");
 const CAPTURE_STATE = join(TMP, "recording-state.json");
-process.env.ECHO_RESOLUTION_LOG = RESOLUTION_LOG;
-process.env.ECHO_AUDIO_LIFECYCLE_LOG = LIFECYCLE_LOG;
-process.env.ECHO_CAPTURE_STATE_PATH = CAPTURE_STATE;
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_RESOLUTION_LOG = RESOLUTION_LOG;
+process.env.ECKO_AUDIO_LIFECYCLE_LOG = LIFECYCLE_LOG;
+process.env.ECKO_CAPTURE_STATE_PATH = CAPTURE_STATE;
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
 
 // Dynamic imports on purpose: the daemon reads these env paths at load, so it
 // must load after they are set (static imports are hoisted above them).
@@ -74,7 +74,7 @@ beforeEach(() => {
   spawns = [];
   failingFiles = new Set();
   for (const path of [MUTE_PATH, MODE_PATH, FEEDBACK_PATH, CAPTURE_STATE, RESOLUTION_LOG, LIFECYCLE_LOG]) if (existsSync(path)) rmSync(path);
-  delete process.env.ECHO_SOUND_DONE;
+  delete process.env.ECKO_SOUND_DONE;
   savedEnabled = {};
   for (const name of Object.keys(providers)) {
     savedEnabled[name] = providers[name].enabled;
@@ -216,7 +216,7 @@ describe("dequeue gate", () => {
 
   test("a configured slot file that is missing falls back to the system sound, not the bundled one", async () => {
     writeOutputMode("sounds");
-    process.env.ECHO_SOUND_DONE = join(TMP, "gone.wav");
+    process.env.ECKO_SOUND_DONE = join(TMP, "gone.wav");
     failingFiles.add(join(TMP, "gone.wav"));
     await notify({ slot: "done" });
     expect(played()).toEqual([join(TMP, "gone.wav"), join(SYSTEM, "Hero.aiff")]);

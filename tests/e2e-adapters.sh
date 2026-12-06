@@ -9,11 +9,11 @@
 #
 #   tests/e2e-adapters.sh              # silent (default; safe anywhere)
 #   tests/e2e-adapters.sh --audible    # also speaks the test opener out loud
-#   ECHO_E2E_PORT=8912 tests/e2e-adapters.sh
+#   ECKO_E2E_PORT=8912 tests/e2e-adapters.sh
 #
 # What it proves: the daemon serves GET /voices, the Claude Code adapter reads
 # persona keys over that contract (not off disk), and the Pi adapter loads and
-# notifies with `@echo/shared` resolved through its own package root.
+# notifies with `@ecko/shared` resolved through its own package root.
 set -euo pipefail
 
 export ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,15 +24,15 @@ unset HERDR_SOCKET_PATH HERDR_SESSION HERDR_CONFIG_PATH
 # The production daemon's port. The test instance must never use it, and this
 # script must never send anything there.
 PRODUCTION_PORT=3246
-PORT="${ECHO_E2E_PORT:-8899}"
+PORT="${ECKO_E2E_PORT:-8899}"
 AUDIBLE=0
 [ "${1:-}" = "--audible" ] && AUDIBLE=1
 
 # The one line every spoken test says, so anything audible is unmistakably a test.
-TEST_OPENER="Echo Test engaged. Beep, boop, bop."
+TEST_OPENER="Ecko Test engaged. Beep, boop, bop."
 
 if [ "$PORT" = "$PRODUCTION_PORT" ]; then
-  echo "REFUSING: ECHO_E2E_PORT=$PORT is the production daemon port." >&2
+  echo "REFUSING: ECKO_E2E_PORT=$PORT is the production daemon port." >&2
   exit 1
 fi
 
@@ -44,22 +44,22 @@ fi
 
 SCRATCH="$(mktemp -d)"
 LOG="${SCRATCH}/daemon.log"
-export ECHO_CONFIG_FILE="${SCRATCH}/config.json"
+export ECKO_CONFIG_FILE="${SCRATCH}/config.json"
 
 # Every piece of daemon state redirected into scratch, so the test instance can
 # neither read nor rewrite the operator's real mute state, capture state, audio
 # cache, lifecycle log, or voice config.
-export ECHO_MUTE_STATE_PATH="${SCRATCH}/mute.json"
-export ECHO_MODE_STATE_PATH="${SCRATCH}/mode.json"
-export ECHO_BANNER_STATE_PATH="${SCRATCH}/banner.json"
-export ECHO_FEEDBACK_STATE_PATH="${SCRATCH}/feedback.json"
-export ECHO_CAPTURE_STATE_PATH="${SCRATCH}/recording-state.json"
-export ECHO_PLAYBACK_STATE_PATH="${SCRATCH}/playback-state.json"
-export ECHO_AUDIO_CACHE_DIR="${SCRATCH}/audio-cache"
-export ECHO_AUDIO_LIFECYCLE_LOG="${SCRATCH}/audio-lifecycle.jsonl"
-export ECHO_RESOLUTION_LOG="${SCRATCH}/voice-resolution.jsonl"
-export ECHO_VOICE_EVENTS_LOG="${SCRATCH}/voice-events.jsonl"
-export ECHO_TTS_CACHE_DIR="${SCRATCH}/tts-cache"
+export ECKO_MUTE_STATE_PATH="${SCRATCH}/mute.json"
+export ECKO_MODE_STATE_PATH="${SCRATCH}/mode.json"
+export ECKO_BANNER_STATE_PATH="${SCRATCH}/banner.json"
+export ECKO_FEEDBACK_STATE_PATH="${SCRATCH}/feedback.json"
+export ECKO_CAPTURE_STATE_PATH="${SCRATCH}/recording-state.json"
+export ECKO_PLAYBACK_STATE_PATH="${SCRATCH}/playback-state.json"
+export ECKO_AUDIO_CACHE_DIR="${SCRATCH}/audio-cache"
+export ECKO_AUDIO_LIFECYCLE_LOG="${SCRATCH}/audio-lifecycle.jsonl"
+export ECKO_RESOLUTION_LOG="${SCRATCH}/voice-resolution.jsonl"
+export ECKO_VOICE_EVENTS_LOG="${SCRATCH}/voice-events.jsonl"
+export ECKO_TTS_CACHE_DIR="${SCRATCH}/tts-cache"
 cp "${ROOT}/core/voices.json" "${SCRATCH}/voices.json"
 export VOICES_PATH="${SCRATCH}/voices.json"
 # The legacy macOS banner goes to a recorder, never /usr/bin/osascript, so the test
@@ -74,26 +74,26 @@ AFPLAY_BIN="/usr/bin/true"
 # at the isolated instance rather than the default :3246. Exported canonical
 # values are inline test-script plumbing; runtime configuration comes from this
 # scratch file and cannot be overridden by the operator's config.
-export ECHO_DAEMON_URL="http://localhost:${PORT}"
-cat >"$ECHO_CONFIG_FILE" <<JSON
+export ECKO_DAEMON_URL="http://localhost:${PORT}"
+cat >"$ECKO_CONFIG_FILE" <<JSON
 {
   "PORT": $PORT,
-  "ECHO_AUTOMATION_ENV": "",
-  "ECHO_MUTE_STATE_PATH": "$ECHO_MUTE_STATE_PATH",
-  "ECHO_MODE_STATE_PATH": "$ECHO_MODE_STATE_PATH",
-  "ECHO_BANNER_STATE_PATH": "$ECHO_BANNER_STATE_PATH",
-  "ECHO_FEEDBACK_STATE_PATH": "$ECHO_FEEDBACK_STATE_PATH",
-  "ECHO_CAPTURE_STATE_PATH": "$ECHO_CAPTURE_STATE_PATH",
-  "ECHO_PLAYBACK_STATE_PATH": "$ECHO_PLAYBACK_STATE_PATH",
-  "ECHO_AUDIO_CACHE_DIR": "$ECHO_AUDIO_CACHE_DIR",
-  "ECHO_AUDIO_LIFECYCLE_LOG": "$ECHO_AUDIO_LIFECYCLE_LOG",
-  "ECHO_RESOLUTION_LOG": "$ECHO_RESOLUTION_LOG",
-  "ECHO_VOICE_EVENTS_LOG": "$ECHO_VOICE_EVENTS_LOG",
-  "ECHO_TTS_CACHE_DIR": "$ECHO_TTS_CACHE_DIR",
+  "ECKO_AUTOMATION_ENV": "",
+  "ECKO_MUTE_STATE_PATH": "$ECKO_MUTE_STATE_PATH",
+  "ECKO_MODE_STATE_PATH": "$ECKO_MODE_STATE_PATH",
+  "ECKO_BANNER_STATE_PATH": "$ECKO_BANNER_STATE_PATH",
+  "ECKO_FEEDBACK_STATE_PATH": "$ECKO_FEEDBACK_STATE_PATH",
+  "ECKO_CAPTURE_STATE_PATH": "$ECKO_CAPTURE_STATE_PATH",
+  "ECKO_PLAYBACK_STATE_PATH": "$ECKO_PLAYBACK_STATE_PATH",
+  "ECKO_AUDIO_CACHE_DIR": "$ECKO_AUDIO_CACHE_DIR",
+  "ECKO_AUDIO_LIFECYCLE_LOG": "$ECKO_AUDIO_LIFECYCLE_LOG",
+  "ECKO_RESOLUTION_LOG": "$ECKO_RESOLUTION_LOG",
+  "ECKO_VOICE_EVENTS_LOG": "$ECKO_VOICE_EVENTS_LOG",
+  "ECKO_TTS_CACHE_DIR": "$ECKO_TTS_CACHE_DIR",
   "VOICES_PATH": "$VOICES_PATH",
-  "ECHO_DAEMON_URL": "$ECHO_DAEMON_URL",
-  "ECHO_OSASCRIPT_BIN": "$SCRATCH/fake-osascript",
-  "ECHO_AFPLAY_BIN": "$AFPLAY_BIN"
+  "ECKO_DAEMON_URL": "$ECKO_DAEMON_URL",
+  "ECKO_OSASCRIPT_BIN": "$SCRATCH/fake-osascript",
+  "ECKO_AFPLAY_BIN": "$AFPLAY_BIN"
 }
 JSON
 
@@ -125,7 +125,7 @@ kill -0 "$PID" 2>/dev/null || fail "the daemon on :${PORT} is not the process th
 echo "ISOLATION CONFIRMED"
 echo "  test daemon pid : ${PID} (started by this script)"
 echo "  test daemon port: ${PORT}  (production is :${PRODUCTION_PORT}, untouched)"
-echo "  adapter target  : ${ECHO_DAEMON_URL}"
+echo "  adapter target  : ${ECKO_DAEMON_URL}"
 echo "  state directory : ${SCRATCH}"
 
 # ---------------------------------------------------------------------------
@@ -152,26 +152,26 @@ bun -e '
 ' || fail "Claude Code adapter could not read persona keys over the contract"
 
 # ---------------------------------------------------------------------------
-# 3. Pi adapter: loads with @echo/shared resolved inside its own package root,
+# 3. Pi adapter: loads with @ecko/shared resolved inside its own package root,
 #    and reaches the isolated daemon.
 # ---------------------------------------------------------------------------
 bun -e '
-  const { sendNotification } = await import(`${process.env.ROOT}/adapters/pi/node_modules/@echo/shared/notify-client.ts`);
+  const { sendNotification } = await import(`${process.env.ROOT}/adapters/pi/node_modules/@ecko/shared/notify-client.ts`);
   const result = await sendNotification(
     {
-      endpoint: `${process.env.ECHO_DAEMON_URL}/notify`,
-      title: "Echo Test",
+      endpoint: `${process.env.ECKO_DAEMON_URL}/notify`,
+      title: "Ecko Test",
       voiceEnabled: false,
       // Keep the isolated regression from routing into the live
       // Herdr session when the test itself runs inside Herdr.
       visualContext: { env: {} },
     },
-    "Echo Test engaged. Beep, boop, bop.",
+    "Ecko Test engaged. Beep, boop, bop.",
     "e2e-pi",
     "e2e-session",
   );
   if (result.status !== 202) throw new Error(`expected 202 on receipt, got ${result.status}`);
-  console.log("  pi adapter -> 202 accepted (silent), @echo/shared resolved in-package");
+  console.log("  pi adapter -> 202 accepted (silent), @ecko/shared resolved in-package");
 ' || fail "Pi adapter could not notify the isolated daemon"
 
 # ---------------------------------------------------------------------------
@@ -180,9 +180,9 @@ bun -e '
 # The hook exits 0 even when it skips, so prove the notify reached the daemon.
 JCODE_HOOK_EVENT=turn_end \
 JCODE_HOOK_STATUS=ok \
-JCODE_HOOK_LAST_ASSISTANT_TEXT=$'Done.\n\n🗣️ Echo Test engaged. Beep, boop, bop. Jcode path silent.' \
-ECHO_VOICE_ENABLED=false \
-ECHO_DAEMON_URL="http://localhost:${PORT}" \
+JCODE_HOOK_LAST_ASSISTANT_TEXT=$'Done.\n\n🗣️ Ecko Test engaged. Beep, boop, bop. Jcode path silent.' \
+ECKO_VOICE_ENABLED=false \
+ECKO_DAEMON_URL="http://localhost:${PORT}" \
   bun run adapters/jcode/hook.ts
 for _ in {1..20}; do grep -q 'source=jcode .*Notification accepted' "$LOG" && break; sleep 0.1; done
 grep -q 'source=jcode .*Notification accepted' "$LOG" || fail "the Jcode hook never notified the isolated daemon"
@@ -195,14 +195,14 @@ echo "  jcode adapter -> notification accepted (silent), executable hook extract
 #    turn fired un-awaited (as OpenCode does on an abort) reach the daemon once;
 #    a streamed-chunk event never queries the session; a subagent stays quiet.
 # ---------------------------------------------------------------------------
-HOME="$SCRATCH" ECHO_VOICE_ENABLED=false bun -e '
-  const { EchoVoice } = await import(`${process.env.ROOT}/adapters/opencode/plugin.ts`);
+HOME="$SCRATCH" ECKO_VOICE_ENABLED=false bun -e '
+  const { EckoVoice } = await import(`${process.env.ROOT}/adapters/opencode/plugin.ts`);
   const sessions = { ses_root: {}, ses_child: { parentID: "ses_root" } };
   let lookups = 0;
   const client = { session: {
     get: async ({ path }) => { lookups += 1; return { data: { id: path.id, ...sessions[path.id] } }; },
     messages: async () => ({ data: [{ info: { role: "assistant", id: "msg_e2e" },
-      parts: [{ type: "text", text: "🗣️ OpenCode: Echo Test engaged. Beep, boop, bop. OpenCode path silent." }] }] }),
+      parts: [{ type: "text", text: "🗣️ OpenCode: Ecko Test engaged. Beep, boop, bop. OpenCode path silent." }] }] }),
   } };
   const notified = [];
   const realFetch = globalThis.fetch;
@@ -211,7 +211,7 @@ HOME="$SCRATCH" ECHO_VOICE_ENABLED=false bun -e '
     if (String(url).endsWith("/notify")) notified.push({ status: res.status, body: JSON.parse(init.body) });
     return res;
   };
-  const hooks = await EchoVoice({ client, directory: process.env.HOME });
+  const hooks = await EckoVoice({ client, directory: process.env.HOME });
   await hooks.event({ event: { type: "message.part.delta", properties: { sessionID: "ses_root", delta: "Ech" } } });
   if (lookups !== 0) throw new Error(`a streamed chunk queried the session ${lookups} time(s)`);
   const idle = (id) => hooks.event({ event: { type: "session.idle", properties: { sessionID: id } } });
@@ -233,24 +233,24 @@ if [ "$AUDIBLE" -eq 1 ]; then
   echo "  speaking on :${PORT} (test instance): \"${TEST_OPENER}\""
   code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "http://localhost:${PORT}/notify" \
     -H 'Content-Type: application/json' \
-    -d "{\"message\":\"${TEST_OPENER}\",\"title\":\"Echo Test\",\"voice_enabled\":true,\"source\":\"e2e-audible\",\"session_id\":\"e2e-audible\"}")"
+    -d "{\"message\":\"${TEST_OPENER}\",\"title\":\"Ecko Test\",\"voice_enabled\":true,\"source\":\"e2e-audible\",\"session_id\":\"e2e-audible\"}")"
   [ "$code" = "202" ] || fail "audible notify returned $code"
   # The daemon acks on receipt, then synthesizes and plays on the serial queue.
   # Poll for the recorded disposition rather than guessing at a clip length.
   played=0
   for _ in {1..60}; do
-    if grep -q '"disposition":"played"' "$ECHO_AUDIO_LIFECYCLE_LOG" 2>/dev/null; then
+    if grep -q '"disposition":"played"' "$ECKO_AUDIO_LIFECYCLE_LOG" 2>/dev/null; then
       played=1
       break
     fi
     sleep 0.5
   done
-  [ "$played" = "1" ] || fail "no playback recorded in ${ECHO_AUDIO_LIFECYCLE_LOG}"
+  [ "$played" = "1" ] || fail "no playback recorded in ${ECKO_AUDIO_LIFECYCLE_LOG}"
   echo "  audible line played on :${PORT}, recorded in the isolated lifecycle log"
 fi
 
 for _ in {1..20}; do [ -s "$BANNER_LOG" ] && break; sleep 0.1; done
-[ -s "$BANNER_LOG" ] || fail "no banner went through the scratch ECHO_OSASCRIPT_BIN recorder"
+[ -s "$BANNER_LOG" ] || fail "no banner went through the scratch ECKO_OSASCRIPT_BIN recorder"
 echo "  banners -> scratch recorder ($(wc -l <"$BANNER_LOG" | tr -d ' ') recorded), none on screen"
 
 echo "OK adapter e2e passed on :${PORT} (production :${PRODUCTION_PORT} untouched)"

@@ -1,6 +1,6 @@
-import { startupGreeting } from "@echo/shared/greeting.ts";
-import { sendNotification } from "@echo/shared/notify-client.ts";
-import { extractVoiceLineFromText, stableMessageKey } from "@echo/shared/voice-line.ts";
+import { startupGreeting } from "@ecko/shared/greeting.ts";
+import { sendNotification } from "@ecko/shared/notify-client.ts";
+import { extractVoiceLineFromText, stableMessageKey } from "@ecko/shared/voice-line.ts";
 import { loadOpenCodeVoiceConfig, type OpenCodeVoiceConfig } from "./config.ts";
 
 export type OpenCodeHookResult = "sent" | "skipped" | "failed";
@@ -193,14 +193,14 @@ export async function handleOpenCodeEvent(
     const slot = type === "session.idle" ? "done" : undefined;
     const result = await sendNotification(config, message, "opencode", sessionID, undefined, undefined, slot);
     if (!result.ok) {
-      console.error(`[echo/opencode] notify failed with HTTP ${result.status}`);
+      console.error(`[ecko/opencode] notify failed with HTTP ${result.status}`);
       return "failed";
     }
     spokenKeys.add(key);
     return "sent";
   } catch (error) {
     console.error(
-      `[echo/opencode] notify request failed: ${error instanceof Error ? error.message : String(error)}`,
+      `[ecko/opencode] notify request failed: ${error instanceof Error ? error.message : String(error)}`,
     );
     return "failed";
   } finally {

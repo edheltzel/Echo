@@ -5,19 +5,19 @@
  * Usage: bun scripts/precache-catchphrases.ts "Open code, ready."
  */
 
-import { loadEchoConfiguration } from "../shared/echo-env.ts";
+import { loadEckoConfiguration } from "../shared/ecko-env.ts";
 
 const phrases = process.argv.slice(2);
 if (phrases.length === 0 || phrases.some((phrase) => phrase.startsWith("--"))) {
   console.error("Pass spoken phrases as arguments; settings-based startup pools are no longer supported.");
   process.exit(2);
 }
-const ECHO_URL = loadEchoConfiguration().ECHO_NOTIFY_URL ?? "http://localhost:3246/notify";
+const ECKO_URL = loadEckoConfiguration().ECKO_NOTIFY_URL ?? "http://localhost:3246/notify";
 
-console.log(`Pre-caching ${phrases.length} phrase(s) via ${ECHO_URL} …`);
+console.log(`Pre-caching ${phrases.length} phrase(s) via ${ECKO_URL} …`);
 for (const message of phrases) {
   try {
-    const res = await fetch(ECHO_URL, {
+    const res = await fetch(ECKO_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message, title: "Pre-cache", source: "precache" }),

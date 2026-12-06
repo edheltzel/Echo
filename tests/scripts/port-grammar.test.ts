@@ -3,11 +3,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseBoundedInt } from "../../core/env";
-import { loadEchoConfigurationWithStatus } from "../../shared/echo-env";
+import { loadEckoConfigurationWithStatus } from "../../shared/ecko-env";
 
 // Differential test over the ONE thing three independent readers must agree on:
 // which port a config.json names. The daemon resolves it in TypeScript, and
-// cli/echo, the lifecycle scripts and install.sh's health probe resolve it in
+// cli/ecko, the lifecycle scripts and install.sh's health probe resolve it in
 // pure bash with a sed capture - so a spelling the two read differently puts the
 // daemon on one port while every CLI surface reports it down, permanently.
 //
@@ -16,15 +16,15 @@ import { loadEchoConfigurationWithStatus } from "../../shared/echo-env";
 // next one becomes a test failure instead: add the spelling, and both readers
 // have to answer the same.
 
-// Mirrors core/server.ts's `parseBoundedInt(resolveEchoEnv("PORT"), 3246, 0, 65535)`,
+// Mirrors core/server.ts's `parseBoundedInt(resolveEckoEnv("PORT"), 3246, 0, 65535)`,
 // which tests/core/server-contract-source.test.ts pins to that exact expression.
 function daemonPort(home: string): number {
-  const resolved = loadEchoConfigurationWithStatus({}, home).env.PORT;
+  const resolved = loadEckoConfigurationWithStatus({}, home).env.PORT;
   return parseBoundedInt(resolved, 3246, 0, 65535);
 }
 
 async function cliPort(home: string): Promise<string> {
-  const proc = Bun.spawn(["/bin/bash", "-c", '. scripts/echo-port.sh; echo "$ECHO_PORT"'], {
+  const proc = Bun.spawn(["/bin/bash", "-c", '. scripts/ecko-port.sh; echo "$ECKO_PORT"'], {
     env: { HOME: home, PATH: process.env.PATH ?? "" },
     stdout: "pipe",
     stderr: "pipe",
@@ -68,27 +68,27 @@ const CASES: { body: string; label: string; port: number }[] = [
 
   // Placement: the shell reader is a line-oriented regex, so where the key sits
   // in the document is part of the grammar.
-  { label: "absent", body: '{"ECHO_DEFAULT_TITLE": "x"}', port: 3246 },
-  { label: "after another key, one line", body: '{"ECHO_DEFAULT_TITLE": "First", "PORT": 3457}', port: 3457 },
-  { label: "before another key, one line", body: '{"PORT": 3457, "ECHO_DEFAULT_TITLE": "Last"}', port: 3457 },
+  { label: "absent", body: '{"ECKO_DEFAULT_TITLE": "x"}', port: 3246 },
+  { label: "after another key, one line", body: '{"ECKO_DEFAULT_TITLE": "First", "PORT": 3457}', port: 3457 },
+  { label: "before another key, one line", body: '{"PORT": 3457, "ECKO_DEFAULT_TITLE": "Last"}', port: 3457 },
   {
     label: "last property, no trailing comma",
-    body: '{\n  "ECHO_DEFAULT_TITLE": "First",\n  "PORT": 3457\n}\n',
+    body: '{\n  "ECKO_DEFAULT_TITLE": "First",\n  "PORT": 3457\n}\n',
     port: 3457,
   },
   {
     label: "first property, pretty printed",
-    body: '{\n  "PORT": "8888",\n  "ECHO_VOICE_PERSONA_NAME": "Atlas"\n}\n',
+    body: '{\n  "PORT": "8888",\n  "ECKO_VOICE_PERSONA_NAME": "Atlas"\n}\n',
     port: 8888,
   },
 ];
 
 describe("config.json PORT grammar - the daemon and the shell readers agree", () => {
   test.each(CASES)("$label", async ({ body, port }) => {
-    const home = mkdtempSync(join(tmpdir(), "echo-port-grammar-"));
+    const home = mkdtempSync(join(tmpdir(), "ecko-port-grammar-"));
     try {
-      mkdirSync(join(home, ".config", "echo"), { recursive: true });
-      writeFileSync(join(home, ".config", "echo", "config.json"), body);
+      mkdirSync(join(home, ".config", "ecko"), { recursive: true });
+      writeFileSync(join(home, ".config", "ecko", "config.json"), body);
 
       const fromDaemon = daemonPort(home);
       const fromCli = await cliPort(home);
@@ -100,14 +100,14 @@ describe("config.json PORT grammar - the daemon and the shell readers agree", ()
     }
   });
 
-  test("ECHO_CONFIG_FILE redirects the shell reader for isolated tests", async () => {
-    const home = mkdtempSync(join(tmpdir(), "echo-port-selector-home-"));
-    const scratch = mkdtempSync(join(tmpdir(), "echo-port-selector-config-"));
+  test("ECKO_CONFIG_FILE redirects the shell reader for isolated tests", async () => {
+    const home = mkdtempSync(join(tmpdir(), "ecko-port-selector-home-"));
+    const scratch = mkdtempSync(join(tmpdir(), "ecko-port-selector-config-"));
     const configFile = join(scratch, "config.json");
     try {
       writeFileSync(configFile, '{"PORT": 3458}');
-      const proc = Bun.spawn(["/bin/bash", "-c", '. scripts/echo-port.sh; echo "$ECHO_PORT"'], {
-        env: { HOME: home, PATH: process.env.PATH ?? "", ECHO_CONFIG_FILE: configFile },
+      const proc = Bun.spawn(["/bin/bash", "-c", '. scripts/ecko-port.sh; echo "$ECKO_PORT"'], {
+        env: { HOME: home, PATH: process.env.PATH ?? "", ECKO_CONFIG_FILE: configFile },
         stdout: "pipe",
         stderr: "pipe",
       });
@@ -125,11 +125,11 @@ describe("config.json PORT grammar - the daemon and the shell readers agree", ()
   });
 
   test("config.json wins over deprecated PORT and the shell warns", async () => {
-    const home = mkdtempSync(join(tmpdir(), "echo-port-precedence-"));
+    const home = mkdtempSync(join(tmpdir(), "ecko-port-precedence-"));
     try {
-      mkdirSync(join(home, ".config", "echo"), { recursive: true });
-      writeFileSync(join(home, ".config", "echo", "config.json"), '{"PORT": 3457}');
-      const proc = Bun.spawn(["/bin/bash", "-c", '. scripts/echo-port.sh; echo "$ECHO_PORT"'], {
+      mkdirSync(join(home, ".config", "ecko"), { recursive: true });
+      writeFileSync(join(home, ".config", "ecko", "config.json"), '{"PORT": 3457}');
+      const proc = Bun.spawn(["/bin/bash", "-c", '. scripts/ecko-port.sh; echo "$ECKO_PORT"'], {
         env: { HOME: home, PATH: process.env.PATH ?? "", PORT: "4567" },
         stdout: "pipe",
         stderr: "pipe",
@@ -150,9 +150,9 @@ describe("config.json PORT grammar - the daemon and the shell readers agree", ()
   });
 
   test("deprecated PORT remains a warning fallback when config.json has no port", async () => {
-    const home = mkdtempSync(join(tmpdir(), "echo-port-fallback-"));
+    const home = mkdtempSync(join(tmpdir(), "ecko-port-fallback-"));
     try {
-      const proc = Bun.spawn(["/bin/bash", "-c", '. scripts/echo-port.sh; echo "$ECHO_PORT"'], {
+      const proc = Bun.spawn(["/bin/bash", "-c", '. scripts/ecko-port.sh; echo "$ECKO_PORT"'], {
         env: { HOME: home, PATH: process.env.PATH ?? "", PORT: "4567" },
         stdout: "pipe",
         stderr: "pipe",

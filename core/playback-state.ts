@@ -2,7 +2,7 @@
 // Playback state - publish idle/speaking for other processes
 // =============================================================================
 //
-// The reverse of core/capture-guard.ts: Echo writes one cross-process signal
+// The reverse of core/capture-guard.ts: Ecko writes one cross-process signal
 // file so a visualizer or another audio tool can poll playback without a UI
 // and without a /notify change.
 //
@@ -13,7 +13,7 @@
 // number GET /health reports as play_queue.depth). A missing file means idle,
 // so nothing is written until the first queue transition.
 //
-// ECHO_PLAYBACK_STATE_PATH: unset -> ~/.local/state/echo/playback-state.json;
+// ECKO_PLAYBACK_STATE_PATH: unset -> ~/.local/state/ecko/playback-state.json;
 // empty string -> no writes. Hardcoded ~/.local/state, no XDG_STATE_HOME
 // consult: this is a published path, and a reader cannot see the writer's
 // XDG variable. capture-guard matches its writer's hardcoded path for the
@@ -30,7 +30,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { resolveEchoEnv } from "./env";
+import { resolveEckoEnv } from "./env";
 
 export type PlaybackState = "idle" | "speaking";
 
@@ -47,9 +47,9 @@ export interface PlaybackSnapshot {
 }
 
 export function resolvePlaybackStatePath(): string | null {
-  const env = resolveEchoEnv("ECHO_PLAYBACK_STATE_PATH");
+  const env = resolveEckoEnv("ECKO_PLAYBACK_STATE_PATH");
   if (env !== undefined) return env === "" ? null : env;
-  return join(homedir(), ".local", "state", "echo", "playback-state.json");
+  return join(homedir(), ".local", "state", "ecko", "playback-state.json");
 }
 
 // signal 0 probes the pid. EPERM (foreign-user process) reads as dead, matching

@@ -2,10 +2,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { looksLikeEdgeVoice } from "./edge-voice.ts";
 
-// Persona scaffold - the host-neutral core of the pi/omp `/echo-voice` command.
+// Persona scaffold - the host-neutral core of the pi/omp `/ecko-voice` command.
 //
 // Writes a project-local `daidentity` persona (name + edge-tts voice) into a host's
-// native config, the deterministic writer analog of the Claude Code `/echo-voice`
+// native config, the deterministic writer analog of the Claude Code `/ecko-voice`
 // markdown command. The two host adapters differ only in file format (pi: JSON
 // `.pi/settings.json`; omp: YAML `.omp/config.yml`) and file path, so everything
 // format-independent lives here and is unit-tested here.
@@ -118,7 +118,7 @@ export function mergePersonaYaml(raw: string | null, name: string, voiceId: stri
   return bunYaml().stringify(applyPersona(parseYamlConfig(raw), name, voiceId), null, 2);
 }
 
-// ── `/echo-voice` command factory (shared by the pi + omp adapters) ───────────
+// ── `/ecko-voice` command factory (shared by the pi + omp adapters) ───────────
 // The two adapters' command handlers are identical except for the config file
 // (path + format), so the whole flow - parse args, prompt for anything missing,
 // validate the edge-tts voice, merge-preserving-write, confirm - lives here.
@@ -135,36 +135,36 @@ export interface ScaffoldContext {
   ui: ScaffoldUi;
 }
 
-export interface EchoVoiceCommandOptions {
+export interface EckoVoiceCommandOptions {
   /** Project-relative config path segments, e.g. `[".pi", "settings.json"]`. */
   configPath: string[];
   /** Format-specific merge (`mergePersonaJson` for pi, `mergePersonaYaml` for omp). */
   merge: (raw: string | null, name: string, voiceId: string) => string;
 }
 
-export interface EchoVoiceCommand {
+export interface EckoVoiceCommand {
   description: string;
   handler: (args: string, ctx: ScaffoldContext) => Promise<void>;
 }
 
 /**
- * Build the `/echo-voice` command for a host: set a project-local persona
+ * Build the `/ecko-voice` command for a host: set a project-local persona
  * (name + edge-tts voice) in that repo's native config, merged so every other
  * key is preserved. Missing name/voice are prompted interactively; a present but
  * unparseable config aborts rather than clobbering it.
  */
-export function createEchoVoiceCommand(opts: EchoVoiceCommandOptions): EchoVoiceCommand {
+export function createEckoVoiceCommand(opts: EckoVoiceCommandOptions): EckoVoiceCommand {
   return {
-    description: "Set this project's Echo persona (name + edge-tts voice)",
+    description: "Set this project's Ecko persona (name + edge-tts voice)",
     handler: async (args, ctx) => {
       const cwd = typeof ctx.cwd === "string" && ctx.cwd.length > 0 ? ctx.cwd : undefined;
       if (!cwd) {
-        ctx.ui.notify("No project directory - open Echo inside a repo to set a persona.", "error");
+        ctx.ui.notify("No project directory - open Ecko inside a repo to set a persona.", "error");
         return;
       }
 
       const parsed = parsePersonaArgs(args);
-      const name = (parsed.name ?? (await ctx.ui.input("Persona name", "e.g. Echo")))?.trim();
+      const name = (parsed.name ?? (await ctx.ui.input("Persona name", "e.g. Ecko")))?.trim();
       if (!name) {
         ctx.ui.notify("Cancelled - no persona name given.", "warning");
         return;

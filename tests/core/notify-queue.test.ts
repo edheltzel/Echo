@@ -25,7 +25,7 @@ const PLAY_MS = 120;
 const realSpawn = realChildProcess.spawn;
 let spawnedCommands: string[] = [];
 // tests/preload.ts points the banner at a no-op; core spawns that, not osascript.
-const BANNER_BIN = process.env.ECHO_OSASCRIPT_BIN!;
+const BANNER_BIN = process.env.ECKO_OSASCRIPT_BIN!;
 let spawnedArgv: string[][] = [];
 let spawnImpl: (...args: any[]) => any = realSpawn;
 
@@ -58,11 +58,11 @@ mock.module("node:child_process", () => ({
 const TMP = mkdtempSync(join(tmpdir(), "notify-queue-"));
 const LOG = join(TMP, "audio-lifecycle.jsonl");
 const MUTE_PATH = join(TMP, "mute.json");
-process.env.ECHO_AUDIO_LIFECYCLE_LOG = LOG;
-process.env.ECHO_RESOLUTION_LOG ??= join(TMP, "resolution.jsonl");
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
-process.env.ECHO_TTS_CACHE_DIR ??= join(TMP, "tts-cache");
-process.env.ECHO_MUTE_STATE_PATH = MUTE_PATH;
+process.env.ECKO_AUDIO_LIFECYCLE_LOG = LOG;
+process.env.ECKO_RESOLUTION_LOG ??= join(TMP, "resolution.jsonl");
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_TTS_CACHE_DIR ??= join(TMP, "tts-cache");
+process.env.ECKO_MUTE_STATE_PATH = MUTE_PATH;
 
 const { server, voicesConfig, drainNotifications } = await import("../../core/server.ts");
 const PORT = (server as any).port;

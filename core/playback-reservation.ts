@@ -49,7 +49,7 @@ export interface CaptureReleaseResult {
  * once its playback completes, so an unbounded caller-chosen lease would let
  * one unauthenticated localhost POST silence the daemon indefinitely. Five
  * minutes sits comfortably above the coordinator's default ~120s capture and
- * transcription budget while bounding how long a hostile lease can mute Echo.
+ * transcription budget while bounding how long a hostile lease can mute Ecko.
  */
 export const MAX_CAPTURE_LEASE_MS = 5 * 60 * 1_000;
 

@@ -2,7 +2,7 @@ import {
   openNativeControllingTty,
   tmuxContextFromEnv,
   type TerminalNotificationContext,
-} from "@echo/shared/terminal-notify.ts";
+} from "@ecko/shared/terminal-notify.ts";
 
 /**
  * Claude hooks receive JSON on stdin and may use stdout for hook protocol

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// MCP server exposing echo's one-shot voice ask.
+// MCP server exposing ecko's one-shot voice ask.
 //
 // Claude Code needs this. Its hooks are one-shot lifecycle interceptors: they
 // read one JSON blob, write one verdict and exit, so they can block or allow a
@@ -28,14 +28,14 @@
 // dispatcher.
 
 import {
-  ECHO_ASK_PARAMETERS,
-  ECHO_ASK_TOOL_DESCRIPTION,
-  ECHO_ASK_TOOL_LABEL,
-  ECHO_ASK_TOOL_NAME,
+  ECKO_ASK_PARAMETERS,
+  ECKO_ASK_TOOL_DESCRIPTION,
+  ECKO_ASK_TOOL_LABEL,
+  ECKO_ASK_TOOL_NAME,
   runAskTool,
   type AskToolOptions,
-} from "@echo/converse/host-tool.ts";
-import { SessionConsent, type SessionConsentDecision } from "@echo/converse/session-consent.ts";
+} from "@ecko/converse/host-tool.ts";
+import { SessionConsent, type SessionConsentDecision } from "@ecko/converse/session-consent.ts";
 import manifest from "./package.json";
 
 /**
@@ -83,10 +83,10 @@ function negotiateVersion(params: unknown): string {
 }
 
 const TOOL_DESCRIPTOR = {
-  name: ECHO_ASK_TOOL_NAME,
-  title: ECHO_ASK_TOOL_LABEL,
-  description: ECHO_ASK_TOOL_DESCRIPTION,
-  inputSchema: ECHO_ASK_PARAMETERS,
+  name: ECKO_ASK_TOOL_NAME,
+  title: ECKO_ASK_TOOL_LABEL,
+  description: ECKO_ASK_TOOL_DESCRIPTION,
+  inputSchema: ECKO_ASK_PARAMETERS,
 };
 
 /**
@@ -103,8 +103,8 @@ export async function requestMcpSessionConsent(signal?: AbortSignal): Promise<Se
   if (signal?.aborted) return "unavailable";
 
   const script = [
-    'set answer to button returned of (display dialog "Echo can record and transcribe microphone audio whenever echo_ask runs in this Claude Code/MCP session. You will not be prompted again until this session ends."',
-    'with title "Allow Echo voice replies?" buttons {"Deny", "Allow for Session"} default button "Deny" cancel button "Deny" with icon caution)',
+    'set answer to button returned of (display dialog "Ecko can record and transcribe microphone audio whenever ecko_ask runs in this Claude Code/MCP session. You will not be prompted again until this session ends."',
+    'with title "Allow Ecko voice replies?" buttons {"Deny", "Allow for Session"} default button "Deny" cancel button "Deny" with icon caution)',
     "return answer",
   ].join(" ");
   const child = Bun.spawn(["/usr/bin/osascript", "-e", script], {
@@ -139,9 +139,9 @@ export async function handleMessage(message: JsonRpcRequest, deps: McpServerDeps
     return result(id, {
       protocolVersion: negotiateVersion(message.params),
       capabilities: { tools: {} },
-      serverInfo: { name: "echo-converse", title: "Echo Converse", version: manifest.version },
+      serverInfo: { name: "ecko-converse", title: "Ecko Converse", version: manifest.version },
       instructions:
-        "Call echo_ask to put a question to the human out loud and receive their spoken answer as text. " +
+        "Call ecko_ask to put a question to the human out loud and receive their spoken answer as text. " +
         "One question per call; the call blocks until they stop speaking.",
     });
   }
@@ -158,9 +158,9 @@ export async function handleMessage(message: JsonRpcRequest, deps: McpServerDeps
       name?: unknown;
       arguments?: unknown;
     };
-    if (params.name !== ECHO_ASK_TOOL_NAME) {
+    if (params.name !== ECKO_ASK_TOOL_NAME) {
       return error(id, JSON_RPC_INVALID_PARAMS, `Unknown tool: ${String(params.name)}`, {
-        available: [ECHO_ASK_TOOL_NAME],
+        available: [ECKO_ASK_TOOL_NAME],
       });
     }
 
@@ -234,7 +234,7 @@ export async function runStdioServer(deps: McpServerDeps = {}): Promise<void> {
         if (response !== null && !controller.signal.aborted) send(response);
       } catch (thrown) {
         const detail = thrown instanceof Error ? thrown.message : String(thrown);
-        console.error(`[echo-mcp] handler failed: ${detail}`);
+        console.error(`[ecko-mcp] handler failed: ${detail}`);
         if (answerable && !controller.signal.aborted) {
           send(error(id, -32603, "Internal error", { detail }));
         }
@@ -261,7 +261,7 @@ export async function runStdioServer(deps: McpServerDeps = {}): Promise<void> {
       } catch {
         // -32700 needs an id to answer against and a malformed line has none;
         // the host will time out its own request. Log and keep serving.
-        console.error("[echo-mcp] ignoring unparseable line");
+        console.error("[ecko-mcp] ignoring unparseable line");
         continue;
       }
 

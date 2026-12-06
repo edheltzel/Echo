@@ -3,58 +3,58 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "echo",
+      "name": "agent-echo",
       "devDependencies": {
         "@types/bun": "^1.3.14",
       },
     },
     "adapters/claudecode": {
-      "name": "@echo/claudecode-adapter",
+      "name": "@ecko/claudecode-adapter",
       "version": "0.1.0",
       "dependencies": {
-        "@echo/shared": "workspace:*",
+        "@ecko/shared": "workspace:*",
       },
     },
     "adapters/codex": {
-      "name": "@echo/codex-adapter",
+      "name": "@ecko/codex-adapter",
       "dependencies": {
-        "@echo/shared": "workspace:*",
+        "@ecko/shared": "workspace:*",
       },
     },
     "adapters/empryo": {
-      "name": "@echo/empryo-adapter",
+      "name": "@ecko/empryo-adapter",
       "version": "0.1.0",
       "dependencies": {
-        "@echo/shared": "workspace:*",
+        "@ecko/shared": "workspace:*",
       },
     },
     "adapters/grok": {
-      "name": "@echo/grok-adapter",
+      "name": "@ecko/grok-adapter",
       "version": "0.1.0",
       "dependencies": {
-        "@echo/shared": "workspace:*",
+        "@ecko/shared": "workspace:*",
       },
     },
     "adapters/jcode": {
-      "name": "@echo/jcode-adapter",
+      "name": "@ecko/jcode-adapter",
       "version": "0.1.0",
       "dependencies": {
-        "@echo/shared": "workspace:*",
+        "@ecko/shared": "workspace:*",
       },
     },
     "adapters/mcp": {
-      "name": "@echo/mcp-adapter",
+      "name": "@ecko/mcp-adapter",
       "version": "0.1.0",
       "dependencies": {
-        "@echo/converse": "workspace:*",
+        "@ecko/converse": "workspace:*",
       },
     },
     "adapters/omp": {
-      "name": "@echo/omp-adapter",
+      "name": "@ecko/omp-adapter",
       "version": "0.1.0",
       "dependencies": {
-        "@echo/converse": "workspace:*",
-        "@echo/shared": "workspace:*",
+        "@ecko/converse": "workspace:*",
+        "@ecko/shared": "workspace:*",
       },
       "peerDependencies": {
         "@oh-my-pi/pi-coding-agent": ">=0.78.0",
@@ -64,18 +64,18 @@
       ],
     },
     "adapters/opencode": {
-      "name": "@echo/opencode-adapter",
+      "name": "@ecko/opencode-adapter",
       "version": "0.1.0",
       "dependencies": {
-        "@echo/shared": "workspace:*",
+        "@ecko/shared": "workspace:*",
       },
     },
     "adapters/pi": {
-      "name": "@echo/pi-adapter",
+      "name": "@ecko/pi-adapter",
       "version": "0.1.0",
       "dependencies": {
-        "@echo/converse": "workspace:*",
-        "@echo/shared": "workspace:*",
+        "@ecko/converse": "workspace:*",
+        "@ecko/shared": "workspace:*",
       },
       "peerDependencies": {
         "@earendil-works/pi-coding-agent": ">=0.78.0",
@@ -85,39 +85,39 @@
       ],
     },
     "converse": {
-      "name": "@echo/converse",
+      "name": "@ecko/converse",
       "version": "0.1.0",
       "dependencies": {
-        "@echo/shared": "workspace:*",
+        "@ecko/shared": "workspace:*",
       },
     },
     "shared": {
-      "name": "@echo/shared",
+      "name": "@ecko/shared",
       "version": "0.1.0",
     },
   },
   "packages": {
-    "@echo/claudecode-adapter": ["@echo/claudecode-adapter@workspace:adapters/claudecode"],
+    "@ecko/claudecode-adapter": ["@ecko/claudecode-adapter@workspace:adapters/claudecode"],
 
-    "@echo/codex-adapter": ["@echo/codex-adapter@workspace:adapters/codex"],
+    "@ecko/codex-adapter": ["@ecko/codex-adapter@workspace:adapters/codex"],
 
-    "@echo/converse": ["@echo/converse@workspace:converse"],
+    "@ecko/converse": ["@ecko/converse@workspace:converse"],
 
-    "@echo/empryo-adapter": ["@echo/empryo-adapter@workspace:adapters/empryo"],
+    "@ecko/empryo-adapter": ["@ecko/empryo-adapter@workspace:adapters/empryo"],
 
-    "@echo/grok-adapter": ["@echo/grok-adapter@workspace:adapters/grok"],
+    "@ecko/grok-adapter": ["@ecko/grok-adapter@workspace:adapters/grok"],
 
-    "@echo/jcode-adapter": ["@echo/jcode-adapter@workspace:adapters/jcode"],
+    "@ecko/jcode-adapter": ["@ecko/jcode-adapter@workspace:adapters/jcode"],
 
-    "@echo/mcp-adapter": ["@echo/mcp-adapter@workspace:adapters/mcp"],
+    "@ecko/mcp-adapter": ["@ecko/mcp-adapter@workspace:adapters/mcp"],
 
-    "@echo/omp-adapter": ["@echo/omp-adapter@workspace:adapters/omp"],
+    "@ecko/omp-adapter": ["@ecko/omp-adapter@workspace:adapters/omp"],
 
-    "@echo/opencode-adapter": ["@echo/opencode-adapter@workspace:adapters/opencode"],
+    "@ecko/opencode-adapter": ["@ecko/opencode-adapter@workspace:adapters/opencode"],
 
-    "@echo/pi-adapter": ["@echo/pi-adapter@workspace:adapters/pi"],
+    "@ecko/pi-adapter": ["@ecko/pi-adapter@workspace:adapters/pi"],
 
-    "@echo/shared": ["@echo/shared@workspace:shared"],
+    "@ecko/shared": ["@ecko/shared@workspace:shared"],
 
     "@types/bun": ["@types/bun@1.3.14", "", { "dependencies": { "bun-types": "1.3.14" } }, "sha512-h1hFqFVcvAvD9j9K7ZW7vd82aSA+rTdznZa+5bwvCwqSB1jmmfLcbIWhOLx1/+boy/xmjgCs/OMUL8hRJSmnPw=="],
 

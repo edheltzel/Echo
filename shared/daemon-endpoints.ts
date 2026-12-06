@@ -11,13 +11,13 @@ export type EndpointEnv = Record<string, string | undefined>;
 export const DEFAULT_DAEMON_BASE = "http://localhost:3246";
 
 /**
- * Origin of the Echo daemon. `ECHO_DAEMON_URL` is the explicit knob and wins over
- * every other name; otherwise the origin is taken from a configured `ECHO_NOTIFY_URL`
+ * Origin of the Ecko daemon. `ECKO_DAEMON_URL` is the explicit knob and wins over
+ * every other name; otherwise the origin is taken from a configured `ECKO_NOTIFY_URL`
  * (and its legacy aliases) so the long-standing single-URL setups keep working
  * unchanged. Every endpoint below derives from this one base.
  */
 export function resolveDaemonBase(env: EndpointEnv): string {
-  const explicit = env.ECHO_DAEMON_URL;
+  const explicit = env.ECKO_DAEMON_URL;
   if (explicit) return stripTrailingSlash(explicit);
 
   const notify = configuredNotifyUrl(env);
@@ -32,13 +32,13 @@ export function resolveDaemonBase(env: EndpointEnv): string {
 }
 
 /**
- * `POST /notify` - where a host adapter sends a line to be spoken. `ECHO_DAEMON_URL`
+ * `POST /notify` - where a host adapter sends a line to be spoken. `ECKO_DAEMON_URL`
  * wins here exactly as it does for every other endpoint, so one variable can never
  * point notify at one instance and the read endpoints at another. Without it, a
- * configured `ECHO_NOTIFY_URL` (or a legacy alias) is used verbatim, then the default.
+ * configured `ECKO_NOTIFY_URL` (or a legacy alias) is used verbatim, then the default.
  */
 export function resolveNotifyUrl(env: EndpointEnv): string {
-  if (env.ECHO_DAEMON_URL) return `${resolveDaemonBase(env)}/notify`;
+  if (env.ECKO_DAEMON_URL) return `${resolveDaemonBase(env)}/notify`;
   return configuredNotifyUrl(env) ?? `${DEFAULT_DAEMON_BASE}/notify`;
 }
 
@@ -53,7 +53,7 @@ export function resolveVoicesUrl(env: EndpointEnv): string {
 }
 
 function configuredNotifyUrl(env: EndpointEnv): string | undefined {
-  return env.ECHO_NOTIFY_URL ?? env.ATLAS_VOICE_NOTIFY_URL;
+  return env.ECKO_NOTIFY_URL ?? env.ATLAS_VOICE_NOTIFY_URL;
 }
 
 function stripTrailingSlash(url: string): string {

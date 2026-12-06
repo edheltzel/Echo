@@ -1,7 +1,7 @@
-// Capture guard - hold Echo speech while an external tool captures the mic.
+// Capture guard - hold Ecko speech while an external tool captures the mic.
 // Unit half: tolerant reads of the cross-process recording-state file
 // (missing/corrupt/wrong shape ⇒ idle) and pid-liveness (a crashed writer's
-// stale non-idle file must never silence Echo). Gate half: through the real
+// stale non-idle file must never silence Ecko). Gate half: through the real
 // server - a live capture skips the voice line mute-style (no player spawn,
 // lifecycle row disposition 'held-for-capture'), an idle file speaks normally,
 // and /health exposes the guard. Harness mirrors notify-queue.test.ts:
@@ -15,14 +15,14 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readCaptureState, isCaptureActive, resolveCaptureStatePath } from "../../core/capture-guard";
-import { primeEchoFileEnv } from "../../core/env";
+import { primeEckoFileEnv } from "../../core/env";
 import { waitFor } from "./poll";
 
 // --- spawn stub (playback is platform-dependent: afplay on darwin, mpv else) -
 const realSpawn = realChildProcess.spawn;
 let spawnedCommands: string[] = [];
 // tests/preload.ts points the banner at a no-op; core spawns that, not osascript.
-const BANNER_BIN = process.env.ECHO_OSASCRIPT_BIN!;
+const BANNER_BIN = process.env.ECKO_OSASCRIPT_BIN!;
 let spawnImpl: (...args: any[]) => any = realSpawn;
 
 function stubSpawn(command: string): any {
@@ -46,11 +46,11 @@ mock.module("node:child_process", () => ({
 const TMP = mkdtempSync(join(tmpdir(), "capture-guard-"));
 const STATE = join(TMP, "recording-state.json");
 const LOG = join(TMP, "audio-lifecycle.jsonl");
-process.env.ECHO_CAPTURE_STATE_PATH = STATE;
-process.env.ECHO_AUDIO_LIFECYCLE_LOG = LOG;
-process.env.ECHO_RESOLUTION_LOG ??= join(TMP, "resolution.jsonl");
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
-process.env.ECHO_MUTE_STATE_PATH = join(TMP, "mute.json");
+process.env.ECKO_CAPTURE_STATE_PATH = STATE;
+process.env.ECKO_AUDIO_LIFECYCLE_LOG = LOG;
+process.env.ECKO_RESOLUTION_LOG ??= join(TMP, "resolution.jsonl");
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_MUTE_STATE_PATH = join(TMP, "mute.json");
 
 const { server, voicesConfig, drainNotifications } = await import("../../core/server.ts");
 const PORT = (server as any).port;
@@ -113,36 +113,36 @@ describe("readCaptureState - tolerant reads", () => {
 
 describe("resolveCaptureStatePath - env contract", () => {
   test("env-file override is honored and an empty live value disables the guard", () => {
-    const saved = process.env.ECHO_CAPTURE_STATE_PATH;
+    const saved = process.env.ECKO_CAPTURE_STATE_PATH;
     try {
-      delete process.env.ECHO_CAPTURE_STATE_PATH;
-      primeEchoFileEnv({ ECHO_CAPTURE_STATE_PATH: "/from/file.json" }, false);
+      delete process.env.ECKO_CAPTURE_STATE_PATH;
+      primeEckoFileEnv({ ECKO_CAPTURE_STATE_PATH: "/from/file.json" }, false);
       expect(resolveCaptureStatePath()).toBe("/from/file.json");
-      process.env.ECHO_CAPTURE_STATE_PATH = "";
+      process.env.ECKO_CAPTURE_STATE_PATH = "";
       expect(resolveCaptureStatePath()).toBeNull();
     } finally {
-      if (saved === undefined) delete process.env.ECHO_CAPTURE_STATE_PATH;
-      else process.env.ECHO_CAPTURE_STATE_PATH = saved;
-      primeEchoFileEnv(undefined);
+      if (saved === undefined) delete process.env.ECKO_CAPTURE_STATE_PATH;
+      else process.env.ECKO_CAPTURE_STATE_PATH = saved;
+      primeEckoFileEnv(undefined);
     }
   });
 
   test("override is honored at call time; empty string disables the guard", () => {
-    const saved = process.env.ECHO_CAPTURE_STATE_PATH;
+    const saved = process.env.ECKO_CAPTURE_STATE_PATH;
     try {
       // Pin the env-file layer to empty so the operator's real
-      // ~/.config/echo/.env can never leak into the default-path expectation.
-      primeEchoFileEnv({});
-      process.env.ECHO_CAPTURE_STATE_PATH = "/some/where.json";
+      // ~/.config/ecko/.env can never leak into the default-path expectation.
+      primeEckoFileEnv({});
+      process.env.ECKO_CAPTURE_STATE_PATH = "/some/where.json";
       expect(resolveCaptureStatePath()).toBe("/some/where.json");
-      process.env.ECHO_CAPTURE_STATE_PATH = "";
+      process.env.ECKO_CAPTURE_STATE_PATH = "";
       expect(resolveCaptureStatePath()).toBeNull();
       expect(readCaptureState()).toBe("idle"); // disabled ⇒ idle regardless
-      delete process.env.ECHO_CAPTURE_STATE_PATH;
+      delete process.env.ECKO_CAPTURE_STATE_PATH;
       expect(resolveCaptureStatePath()).toContain(join(".local", "state", "voicelayer", "recording-state.json"));
     } finally {
-      process.env.ECHO_CAPTURE_STATE_PATH = saved;
-      primeEchoFileEnv(undefined);
+      process.env.ECKO_CAPTURE_STATE_PATH = saved;
+      primeEckoFileEnv(undefined);
     }
   });
 

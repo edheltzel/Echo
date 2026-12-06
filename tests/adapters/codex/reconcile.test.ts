@@ -13,8 +13,8 @@ describe("Codex reconcile", () => {
     dirs.length = 0;
   });
 
-  test("merges Echo hooks without clobbering siblings", () => {
-    const dir = mkdtempSync(join(tmpdir(), "echo-codex-"));
+  test("merges Ecko hooks without clobbering siblings", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ecko-codex-"));
     dirs.push(dir);
     const hooksFile = join(dir, "hooks.json");
     writeFileSync(
@@ -33,7 +33,7 @@ describe("Codex reconcile", () => {
     );
 
     const r = spawnSync("bun", ["run", reconcile], {
-      env: { ...process.env, ECHO_CODEX_HOOKS_FILE: hooksFile },
+      env: { ...process.env, ECKO_CODEX_HOOKS_FILE: hooksFile },
       encoding: "utf8",
     });
     expect(r.status).toBe(0);
@@ -42,24 +42,24 @@ describe("Codex reconcile", () => {
     expect(stopCommands.some((c: string) => c.includes("foreign-stop"))).toBe(true);
     expect(stopCommands.some((c: string) => c.includes("adapters/codex/hook.ts"))).toBe(true);
 
-    const muteSkill = join(dir, "skills", "echo-mute");
+    const muteSkill = join(dir, "skills", "ecko-mute");
     expect(readFileSync(join(muteSkill, "SKILL.md"), "utf8")).toContain("bash \"$CLI\" mute");
 
     const check = spawnSync("bun", ["run", reconcile, "--check"], {
-      env: { ...process.env, ECHO_CODEX_HOOKS_FILE: hooksFile },
+      env: { ...process.env, ECKO_CODEX_HOOKS_FILE: hooksFile },
       encoding: "utf8",
     });
     expect(check.status).toBe(0);
   });
 
   test("--check reports pending on empty file", () => {
-    const dir = mkdtempSync(join(tmpdir(), "echo-codex-empty-"));
+    const dir = mkdtempSync(join(tmpdir(), "ecko-codex-empty-"));
     dirs.push(dir);
     mkdirSync(dir, { recursive: true });
     const hooksFile = join(dir, "hooks.json");
     writeFileSync(hooksFile, "{}\n");
     const check = spawnSync("bun", ["run", reconcile, "--check"], {
-      env: { ...process.env, ECHO_CODEX_HOOKS_FILE: hooksFile },
+      env: { ...process.env, ECKO_CODEX_HOOKS_FILE: hooksFile },
       encoding: "utf8",
     });
     expect(check.status).toBe(3);

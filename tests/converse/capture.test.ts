@@ -23,7 +23,7 @@ import { requestStop } from "../../converse/stop-signal.ts";
 let scratch: string;
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), "echo-converse-capture-"));
+  scratch = mkdtempSync(join(tmpdir(), "ecko-converse-capture-"));
 });
 
 afterEach(() => {
@@ -91,14 +91,14 @@ describe("silence mode defaults", () => {
     expect(cfg.silenceMs).toBe(SILENCE_MODE_MS.standard);
   });
 
-  test("ECHO_CONVERSE_SILENCE_MODE selects the VoiceLayer window", () => {
-    expect(resolveConverseConfig({ ECHO_CONVERSE_SILENCE_MODE: "quick" }, scratch).silenceMs).toBe(500);
-    expect(resolveConverseConfig({ ECHO_CONVERSE_SILENCE_MODE: "thoughtful" }, scratch).silenceMs).toBe(2_500);
+  test("ECKO_CONVERSE_SILENCE_MODE selects the VoiceLayer window", () => {
+    expect(resolveConverseConfig({ ECKO_CONVERSE_SILENCE_MODE: "quick" }, scratch).silenceMs).toBe(500);
+    expect(resolveConverseConfig({ ECKO_CONVERSE_SILENCE_MODE: "thoughtful" }, scratch).silenceMs).toBe(2_500);
   });
 
-  test("ECHO_CONVERSE_SILENCE_MS still overrides the named window", () => {
+  test("ECKO_CONVERSE_SILENCE_MS still overrides the named window", () => {
     const cfg = resolveConverseConfig(
-      { ECHO_CONVERSE_SILENCE_MODE: "quick", ECHO_CONVERSE_SILENCE_MS: "2000" },
+      { ECKO_CONVERSE_SILENCE_MODE: "quick", ECKO_CONVERSE_SILENCE_MS: "2000" },
       scratch,
     );
 
@@ -288,7 +288,7 @@ describe("transcription", () => {
     const cfg = config({ whisperModel: undefined });
 
     await expect(transcribeFile(cfg, join(scratch, "reply.wav"), "whisper")).rejects.toThrow(
-      /ECHO_CONVERSE_WHISPER_MODEL/,
+      /ECKO_CONVERSE_WHISPER_MODEL/,
     );
   });
 });
@@ -391,7 +391,7 @@ describe("capture and transcribe together", () => {
   });
 
   // A transcriber that never exits holds the capture state, and core skips every
-  // voice line while that state is non-idle: an unbounded hang mutes Echo for as
+  // voice line while that state is non-idle: an unbounded hang mutes Ecko for as
   // long as the calling host lives.
   test("a hung transcriber is stopped at the cap and named as a timeout", async () => {
     const cfg = config({

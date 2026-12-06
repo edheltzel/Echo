@@ -8,7 +8,7 @@
 //      resolution drop-off log still records the voice resolution tagged muted.
 //
 // PORT=0 binds an ephemeral port so importing the daemon never collides with a
-// running :3246 instance. ECHO_MUTE_STATE_PATH is resolved at read/write time
+// running :3246 instance. ECKO_MUTE_STATE_PATH is resolved at read/write time
 // (not frozen at module load), so each test points it at its own temp file.
 process.env.PORT = "0";
 
@@ -26,7 +26,7 @@ import { join } from "node:path";
 const realSpawn = realChildProcess.spawn;
 let spawnedCommands: string[] = [];
 // tests/preload.ts points the banner at a no-op; core spawns that, not osascript.
-const BANNER_BIN = process.env.ECHO_OSASCRIPT_BIN!;
+const BANNER_BIN = process.env.ECKO_OSASCRIPT_BIN!;
 let spawnImpl: (...args: any[]) => any = realSpawn;
 
 function stubSpawn(cmd: string): any {
@@ -51,9 +51,9 @@ mock.module("node:child_process", () => ({
 const TMP = mkdtempSync(join(tmpdir(), "mute-"));
 const MUTE_PATH = join(TMP, "mute.json");
 const HTTP_LOG = join(TMP, "resolution.jsonl");
-process.env.ECHO_MUTE_STATE_PATH = MUTE_PATH;
-process.env.ECHO_RESOLUTION_LOG = HTTP_LOG;
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_MUTE_STATE_PATH = MUTE_PATH;
+process.env.ECKO_RESOLUTION_LOG = HTTP_LOG;
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
 
 const { readMuteState, writeMuteState, setMuteState, toggleMuteState, resolveMuteStatePath, isTtsMuted, isMicMuted } =
   await import("../../core/mute.ts");
@@ -83,7 +83,7 @@ afterEach(() => {
 afterAll(() => {
   // Do NOT stop the shared singleton server (see the #47 flake note in
   // tests/core/resolution-log.test.ts). Removing TMP leaves
-  // ECHO_MUTE_STATE_PATH pointing at a missing file = unmuted for sibling files.
+  // ECKO_MUTE_STATE_PATH pointing at a missing file = unmuted for sibling files.
   rmSync(TMP, { recursive: true, force: true });
 });
 
@@ -175,7 +175,7 @@ describe("mute state - set / toggle / lazy expiry", () => {
     expect(leftovers).toEqual([]);
   });
 
-  test("ECHO_MUTE_STATE_PATH env override is honored", () => {
+  test("ECKO_MUTE_STATE_PATH env override is honored", () => {
     expect(resolveMuteStatePath()).toBe(MUTE_PATH);
   });
 });

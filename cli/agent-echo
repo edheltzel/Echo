@@ -1,11 +1,11 @@
 #!/bin/bash
-# agent-echo - the npm entry point for Echo (`npx agent-echo install`).
+# agent-echo - the npm entry point for Ecko (`npx agent-echo install`).
 #
 # npx runs this from a throwaway cache directory, but host adapters register hook
 # paths into the tree they were installed from. So install and update first copy
-# this package into a stable source directory and run that copy's cli/echo; every
-# other command runs the installed copy's cli/echo. Bash on purpose, like
-# cli/echo: `doctor` must still report a missing Bun.
+# this package into a stable source directory and run that copy's cli/ecko; every
+# other command runs the installed copy's cli/ecko. Bash on purpose, like
+# cli/ecko: `doctor` must still report a missing Bun.
 set -euo pipefail
 
 resolve_self() {
@@ -19,29 +19,29 @@ resolve_self() {
 }
 
 PACKAGE_ROOT="$(resolve_self "${BASH_SOURCE[0]}")"
-SOURCE_HOME="${ECHO_SOURCE_HOME:-$HOME/Library/Application Support/echo/source}"
+SOURCE_HOME="${ECKO_SOURCE_HOME:-$HOME/Library/Application Support/ecko/source}"
 VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$PACKAGE_ROOT/package.json" | head -1)"
 
 usage() {
   cat <<EOF
-agent-echo ${VERSION} - install and control the Echo voice daemon
+agent-echo ${VERSION} - install and control the Ecko voice daemon
 
 Usage: agent-echo <command> [args]
 First install: npx agent-echo install --adapter <id>
 
   install [--adapter <id>] [--check]
-                Copy Echo to ${SOURCE_HOME}
+                Copy Ecko to ${SOURCE_HOME}
                 and install the daemon from there. Requires Bun.
   update [--check]
                 Copy this version over the installed one and reload the daemon.
-  stage         Copy Echo to the source directory only, then print its path.
+  stage         Copy Ecko to the source directory only, then print its path.
   where         Print the installed source directory.
   doctor | status | mute | mode | replay | voice | uninstall
-                Run the installed copy's cli/echo command.
+                Run the installed copy's cli/ecko command.
   --version     Print the package version.
 
-Every cli/echo command and flag works the same way: agent-echo help-echo
-prints the full reference. ECHO_SOURCE_HOME overrides the source directory.
+Every cli/ecko command and flag works the same way: agent-echo help-ecko
+prints the full reference. ECKO_SOURCE_HOME overrides the source directory.
 EOF
 }
 
@@ -72,10 +72,10 @@ stage_source() {
 }
 
 installed_cli() {
-  if [ -x "$SOURCE_HOME/cli/echo" ]; then
-    printf '%s\n' "$SOURCE_HOME/cli/echo"
+  if [ -x "$SOURCE_HOME/cli/ecko" ]; then
+    printf '%s\n' "$SOURCE_HOME/cli/ecko"
   else
-    printf '%s\n' "$PACKAGE_ROOT/cli/echo"
+    printf '%s\n' "$PACKAGE_ROOT/cli/ecko"
   fi
 }
 
@@ -97,14 +97,14 @@ case "$command" in
   --version|-v|version)
     printf '%s\n' "$VERSION"
     ;;
-  help-echo)
+  help-ecko)
     exec "$(installed_cli)" help
     ;;
   where)
-    if [ -x "$SOURCE_HOME/cli/echo" ]; then
+    if [ -x "$SOURCE_HOME/cli/ecko" ]; then
       printf '%s\n' "$SOURCE_HOME"
     else
-      echo "Echo is not installed from npm yet. Run: npx agent-echo install" >&2
+      echo "Ecko is not installed from npm yet. Run: npx agent-echo install" >&2
       exit 1
     fi
     ;;
@@ -118,7 +118,7 @@ case "$command" in
       exec "$(installed_cli)" "$command" "$@"
     fi
     stage_source
-    exec "$SOURCE_HOME/cli/echo" "$command" "$@"
+    exec "$SOURCE_HOME/cli/ecko" "$command" "$@"
     ;;
   *)
     exec "$(installed_cli)" "$command" "$@"

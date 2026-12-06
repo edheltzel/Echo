@@ -1,29 +1,29 @@
 #!/bin/bash
 set -euo pipefail
 
-SERVICE_NAME="com.echo"
+SERVICE_NAME="com.ecko"
 # Former labels for this service. A reinstall unloads + quarantines each so a
-# running legacy service migrates cleanly onto com.echo. com.pai.voice-server is
+# running legacy service migrates cleanly onto com.ecko. com.pai.voice-server is
 # the original PAI-named service; com.atlas.voicesystem is the prior "Atlas" name.
 LEGACY_SERVICE_NAMES=("com.pai.voice-server" "com.atlas.voicesystem")
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 PLIST_PATH="$HOME/Library/LaunchAgents/${SERVICE_NAME}.plist"
-LOG_PATH="$HOME/Library/Logs/echo.log"
-# Sets ECHO_PORT (config.json, deprecated process PORT, then 3246) and its URLs.
-# shellcheck source=scripts/echo-port.sh
-. "$SCRIPT_DIR/echo-port.sh"
+LOG_PATH="$HOME/Library/Logs/ecko.log"
+# Sets ECKO_PORT (config.json, deprecated process PORT, then 3246) and its URLs.
+# shellcheck source=scripts/ecko-port.sh
+. "$SCRIPT_DIR/ecko-port.sh"
 # Versioned daemon payload — a self-contained copy of core/ + shared/ under a
 # user-owned application-support directory, NOT the git clone. The LaunchAgent
 # points at ${PAYLOAD_CURRENT}, so moving or deleting the checkout never breaks
 # the running service (Stage 1). `current` is a symlink to the active version,
-# so `echo update` just re-stages + repoints it.
+# so `ecko update` just re-stages + repoints it.
 #
-# It lives in its OWN `payload/` subdir under `.../Application Support/echo` (the
+# It lives in its OWN `payload/` subdir under `.../Application Support/ecko` (the
 # lowercase state dir that also holds mute.json). The case-insensitive default
-# volume means `Echo` and `echo` are the same directory, so isolating the payload
+# volume means `Ecko` and `ecko` are the same directory, so isolating the payload
 # in a subdir is what lets uninstall remove it without touching sibling state.
-PAYLOAD_HOME="$HOME/Library/Application Support/echo/payload"
+PAYLOAD_HOME="$HOME/Library/Application Support/ecko/payload"
 PAYLOAD_VERSIONS="$PAYLOAD_HOME/versions"
 PAYLOAD_CURRENT="$PAYLOAD_HOME/current"
 # Payload copy that was live before this run; `current` is restored to it when the
@@ -33,32 +33,32 @@ PAYLOAD_ROLLBACK=""
 MIGRATED_LEGACY=()
 MIGRATED_BACKUPS=()
 CLAUDE_SETTINGS="$HOME/.claude/settings.json"
-CLAUDE_COMMANDS_DIR="${ECHO_CLAUDE_COMMANDS_DIR:-$HOME/.claude/commands}"
+CLAUDE_COMMANDS_DIR="${ECKO_CLAUDE_COMMANDS_DIR:-$HOME/.claude/commands}"
 PI_SETTINGS="$HOME/.pi/agent/settings.json"
-CLAUDE_MCP_CONFIG="${ECHO_MCP_CONFIG_PATH:-$HOME/.claude.json}"
+CLAUDE_MCP_CONFIG="${ECKO_MCP_CONFIG_PATH:-$HOME/.claude.json}"
 JCODE_CONFIG="${JCODE_CONFIG_PATH:-${JCODE_HOME:-$HOME/.jcode}/config.toml}"
 # adapters/omp/reconcile.ts honors the same override, so detection and reconcile agree.
 OMP_EXTENSIONS="${OMP_EXTENSIONS_DIR:-$HOME/.omp/agent/extensions}"
-# adapters/grok/reconcile.ts honors GROK_HOME / ECHO_GROK_HOOKS_DIR the same way.
-GROK_HOOKS="${ECHO_GROK_HOOKS_DIR:-${GROK_HOME:-$HOME/.grok}/hooks}"
-OPENCODE_COMMANDS="${ECHO_OPENCODE_COMMANDS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode/commands}"
-OPENCODE_PLUGINS="${ECHO_OPENCODE_PLUGINS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins}"
+# adapters/grok/reconcile.ts honors GROK_HOME / ECKO_GROK_HOOKS_DIR the same way.
+GROK_HOOKS="${ECKO_GROK_HOOKS_DIR:-${GROK_HOME:-$HOME/.grok}/hooks}"
+OPENCODE_COMMANDS="${ECKO_OPENCODE_COMMANDS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode/commands}"
+OPENCODE_PLUGINS="${ECKO_OPENCODE_PLUGINS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins}"
 ADAPTER="none"
 CHECK_ONLY=0
 LIST_ONLY=0
 # Adapter ids are owned by shared/extension.ts (HARNESS_IDS). Adding a harness
-# starts there; tests/shared/extension.test.ts fails if this case list, cli/echo
+# starts there; tests/shared/extension.test.ts fails if this case list, cli/ecko
 # usage, or workspaces drift. Do not invent a second installer plugin loader.
 
 usage() {
   cat <<EOF
 Usage: scripts/install.sh [--adapter none|claudecode|jcode|grok|codex|mcp|pi|omp|opencode|empryo] [--check] [--list-installed]
 
-Installs the universal echo core as a macOS LaunchAgent.
+Installs the universal ecko core as a macOS LaunchAgent.
 Adapter registration is optional and runs only after adapter preflight passes.
 Installation also re-reconciles all already-installed adapter registrations, so a
 repo directory rename heals with one rerun (#77).
---check reports stale echo-related paths across the plist and host settings
+--check reports stale ecko-related paths across the plist and host settings
 without mutating anything. Exit 0 when everything is current, 3 when stale
 paths were detected. It checks that those paths still resolve — it does not
 compare the staged payload's contents against this checkout.
@@ -117,16 +117,16 @@ read_payload_version() {
   { sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -1; } || true
 }
 
-# True when Echo's daemon answers /health on the configured port.
+# True when Ecko's daemon answers /health on the configured port.
 health_ok() {
   command -v curl >/dev/null 2>&1 || return 1
   curl --connect-timeout 2 --max-time 5 -fsS "$HEALTH_URL" >/dev/null 2>&1
 }
 
 # Refuse to install onto a port that is occupied by something not answering
-# /health, whoever owns it. Echo's invariant forbids broad-killing the port
+# /health, whoever owns it. Ecko's invariant forbids broad-killing the port
 # owner, and it does not guess whether the owner is its own daemon — it reports
-# what lsof saw and both recoveries (scripts/echo-port.sh), which doctor prints
+# what lsof saw and both recoveries (scripts/ecko-port.sh), which doctor prints
 # verbatim too. A healthy daemon short-circuits at health_ok, so an ordinary
 # reinstall never reaches here; if lsof is unavailable we cannot see the port at
 # all, so we never block.
@@ -136,9 +136,9 @@ check_port_owner() {
   [ -n "$(port_listener_pids)" ] || return 0
 
   port_occupied_summary >&2
-  lsof -nP -iTCP:"${ECHO_PORT}" -sTCP:LISTEN >&2 || true
+  lsof -nP -iTCP:"${ECKO_PORT}" -sTCP:LISTEN >&2 || true
   port_occupied_advice >&2
-  echo "Refusing to install over it. Diagnose with: cli/echo doctor" >&2
+  echo "Refusing to install over it. Diagnose with: cli/ecko doctor" >&2
   exit 1
 }
 
@@ -157,7 +157,7 @@ stage_payload() {
   stage="$PAYLOAD_HOME/.stage.$$"
   keep="$PAYLOAD_VERSIONS/.rollback.$$"
 
-  echo "> Staging Echo payload v$version → $ver_dir"
+  echo "> Staging Ecko payload v$version → $ver_dir"
   mkdir -p "$PAYLOAD_VERSIONS"
   rm -rf "$stage"
   mkdir -p "$stage"
@@ -165,7 +165,7 @@ stage_payload() {
   cp -R "$REPO_ROOT/shared" "$stage/shared"
   cat > "$stage/manifest.json" <<EOF
 {
-  "name": "echo",
+  "name": "ecko",
   "version": "$version",
   "service": "$SERVICE_NAME",
   "staged_from": "$REPO_ROOT"
@@ -173,7 +173,7 @@ stage_payload() {
 EOF
   # Preserve whatever the daemon is running today as the rollback target. On a
   # version bump the live dir is a different version and survives untouched; a
-  # same-version re-stage (the `echo update` path) would otherwise delete the only
+  # same-version re-stage (the `ecko update` path) would otherwise delete the only
   # working copy, so it is renamed aside instead of removed.
   live=""
   if [ -L "$PAYLOAD_CURRENT" ]; then live="$(readlink "$PAYLOAD_CURRENT")"; fi
@@ -206,8 +206,8 @@ rollback_payload() {
   if health_ok; then
     echo "Restored the payload that was running before this install. Check logs: $LOG_PATH" >&2
   else
-    echo "ROLLBACK INCOMPLETE: the restored payload did not answer /health on :${ECHO_PORT} either." >&2
-    echo "Echo has no working daemon right now. Check logs: $LOG_PATH" >&2
+    echo "ROLLBACK INCOMPLETE: the restored payload did not answer /health on :${ECKO_PORT} either." >&2
+    echo "Ecko has no working daemon right now. Check logs: $LOG_PATH" >&2
   fi
 }
 
@@ -228,17 +228,17 @@ claudecode_installed() {
 
 claudecode_commands_installed() {
   local entry target
-  for entry in "$CLAUDE_COMMANDS_DIR/echo-voice.md" "$CLAUDE_COMMANDS_DIR/echo-mute.md"; do
+  for entry in "$CLAUDE_COMMANDS_DIR/ecko-voice.md" "$CLAUDE_COMMANDS_DIR/ecko-mute.md"; do
     [ -L "$entry" ] || continue
     target="$(readlink "$entry" 2>/dev/null || true)"
     case "$target" in
-      */adapters/claudecode/commands/echo-voice.md|*/adapters/claudecode/commands/echo-mute.md) return 0 ;;
+      */adapters/claudecode/commands/ecko-voice.md|*/adapters/claudecode/commands/ecko-mute.md) return 0 ;;
     esac
   done
   return 1
 }
 
-# Anchored to the server path echo owns: present even when the path is dead
+# Anchored to the server path ecko owns: present even when the path is dead
 # (a renamed clone), which is the state refresh-all has to heal.
 mcp_installed() {
   [ -f "$CLAUDE_MCP_CONFIG" ] && grep -qE '"[^"]*/adapters/mcp/server\.ts"' "$CLAUDE_MCP_CONFIG"
@@ -248,11 +248,11 @@ pi_installed() {
   [ -f "$PI_SETTINGS" ] && grep -qE '"([^":]*/)?adapters/pi/?"' "$PI_SETTINGS"
 }
 
-# Anchored to the one entry Echo owns (#18): the echo-voice symlink — present
+# Anchored to the one entry Ecko owns (#18): the ecko-voice symlink — present
 # even when its target is dead (a renamed clone), which is exactly the state
 # refresh-all must heal. Foreign entries never trigger detection.
 omp_installed() {
-  [ -L "$OMP_EXTENSIONS/echo-voice" ]
+  [ -L "$OMP_EXTENSIONS/ecko-voice" ]
 }
 
 jcode_installed() {
@@ -262,20 +262,20 @@ jcode_installed() {
   [ -f "$JCODE_CONFIG" ] && grep -qE '^[[:space:]]*((turn_end|session_start)|hooks\.(turn_end|session_start)|hooks[[:space:]]*=).*adapters/jcode/hook\.ts' "$JCODE_CONFIG"
 }
 
-# Anchored to the one Echo-owned file under global Grok hooks: present even when
+# Anchored to the one Ecko-owned file under global Grok hooks: present even when
 # its target path is dead (a renamed clone), which is the state refresh-all heals.
 # Sibling files (fm-turn-end.json, etc.) never trigger detection.
 grok_installed() {
-  if [ -L "$GROK_HOOKS/echo-voice.json" ] && [ ! -e "$GROK_HOOKS/echo-voice.json" ]; then
+  if [ -L "$GROK_HOOKS/ecko-voice.json" ] && [ ! -e "$GROK_HOOKS/ecko-voice.json" ]; then
     return 0
   fi
-  [ -f "$GROK_HOOKS/echo-voice.json" ] && grep -qE 'adapters/grok/hook\.ts' "$GROK_HOOKS/echo-voice.json"
+  [ -f "$GROK_HOOKS/ecko-voice.json" ] && grep -qE 'adapters/grok/hook\.ts' "$GROK_HOOKS/ecko-voice.json"
 }
 
 # Codex hooks live in a single hooks.json (project .codex/hooks.json or ~/.codex/hooks.json).
 codex_hooks_file() {
-  if [ -n "${ECHO_CODEX_HOOKS_FILE:-}" ]; then
-    printf '%s\n' "$ECHO_CODEX_HOOKS_FILE"
+  if [ -n "${ECKO_CODEX_HOOKS_FILE:-}" ]; then
+    printf '%s\n' "$ECKO_CODEX_HOOKS_FILE"
     return 0
   fi
   if [ -f "$REPO_ROOT/.codex/hooks.json" ]; then
@@ -292,12 +292,12 @@ codex_installed() {
 }
 
 opencode_installed() {
-  [ -L "$OPENCODE_PLUGINS/echo-voice.ts" ] || [ -L "$OPENCODE_COMMANDS/echo-mute.md" ]
+  [ -L "$OPENCODE_PLUGINS/ecko-voice.ts" ] || [ -L "$OPENCODE_COMMANDS/ecko-mute.md" ]
 }
 
-# Empryo hooks live in ~/.empryo/hooks.json (ECHO_EMPRYO_HOOKS_FILE overrides).
+# Empryo hooks live in ~/.empryo/hooks.json (ECKO_EMPRYO_HOOKS_FILE overrides).
 empryo_hooks_file() {
-  printf '%s\n' "${ECHO_EMPRYO_HOOKS_FILE:-$HOME/.empryo/hooks.json}"
+  printf '%s\n' "${ECKO_EMPRYO_HOOKS_FILE:-$HOME/.empryo/hooks.json}"
 }
 
 empryo_installed() {
@@ -307,24 +307,24 @@ empryo_installed() {
 }
 
 # Materialize the workspace links every adapter depends on. Each adapter package
-# declares `@echo/shared` as a dependency instead of reaching up the tree, so
+# declares `@ecko/shared` as a dependency instead of reaching up the tree, so
 # `bun install` must have run before a host can load one. Idempotent and offline —
 # every workspace member is local, so this makes no network request.
 #
-# ECHO_SKIP_WORKSPACE_LINK=1 opts a run out of managing the links entirely — it
+# ECKO_SKIP_WORKSPACE_LINK=1 opts a run out of managing the links entirely — it
 # neither creates them here nor verifies them in check_installation. It exists so
 # tests can drive install.sh without `bun install` mutating the checkout's
 # node_modules mid-`bun test`; it is not a supported way to install.
 skip_workspace_link() {
-  [ "${ECHO_SKIP_WORKSPACE_LINK:-0}" = "1" ]
+  [ "${ECKO_SKIP_WORKSPACE_LINK:-0}" = "1" ]
 }
 
 link_workspace() {
   if skip_workspace_link; then
-    echo "> Skipping workspace link (ECHO_SKIP_WORKSPACE_LINK=1)"
+    echo "> Skipping workspace link (ECKO_SKIP_WORKSPACE_LINK=1)"
     return 0
   fi
-  echo "> Linking workspace packages (@echo/shared)"
+  echo "> Linking workspace packages (@ecko/shared)"
   # The npm package ships without bun.lock (npm drops lockfiles from tarballs),
   # so a source tree installed by agent-echo resolves from package.json instead.
   if [ -f "$REPO_ROOT/bun.lock" ]; then
@@ -334,17 +334,17 @@ link_workspace() {
   fi
 }
 
-# Drain legacy dotenv Echo settings into ~/.config/echo/config.json before
+# Drain legacy dotenv Ecko settings into ~/.config/ecko/config.json before
 # anything resolves a port. A dotenv PORT is invisible to every bash surface (and
 # to the daemon, which no longer honors it there), so migrating first is what
 # keeps an upgrading user on the port they configured instead of failing the
 # health probe on :3246. Reporting, non-destructive scope, and the
-# ELEVENLABS_API_KEY carve-out live in the script; re-source echo-port.sh after
-# it so ECHO_PORT reflects a freshly migrated value.
+# ELEVENLABS_API_KEY carve-out live in the script; re-source ecko-port.sh after
+# it so ECKO_PORT reflects a freshly migrated value.
 migrate_legacy_config() {
   bun run "$REPO_ROOT/scripts/migrate-config.ts"
-  # shellcheck source=scripts/echo-port.sh
-  . "$SCRIPT_DIR/echo-port.sh"
+  # shellcheck source=scripts/ecko-port.sh
+  . "$SCRIPT_DIR/ecko-port.sh"
 }
 
 preflight() {
@@ -368,7 +368,7 @@ preflight() {
     mcp)
       echo "> Preflighting MCP server registration"
       # Exit 3 (changes pending) is normal before an install; exit 2 (FATAL, a
-      # foreign server occupying the echo-converse name) must abort BEFORE any
+      # foreign server occupying the ecko-converse name) must abort BEFORE any
       # host state is mutated.
       bun run "$REPO_ROOT/adapters/mcp/reconcile.ts" --check >/dev/null || [ $? -eq 3 ]
       ;;
@@ -385,7 +385,7 @@ preflight() {
       fi
       echo "> Preflighting oh-my-pi adapter registration"
       # Exit 3 (changes pending) is normal before an install; exit 2 (FATAL,
-      # e.g. a foreign entry occupying echo-voice) must abort BEFORE any host
+      # e.g. a foreign entry occupying ecko-voice) must abort BEFORE any host
       # state is mutated.
       bun run "$REPO_ROOT/adapters/omp/reconcile.ts" --check >/dev/null || [ $? -eq 3 ]
       ;;
@@ -431,17 +431,17 @@ preflight() {
       ;;
   esac
 
-  # echo-converse's capture tools are diagnosed here, never enforced. These
-  # adapters register the echo_ask tool, but voice-ask is optional and the
+  # ecko-converse's capture tools are diagnosed here, never enforced. These
+  # adapters register the ecko_ask tool, but voice-ask is optional and the
   # daemon they are installing alongside does not need sox at all - failing the
   # base install over it would break an operator who only wants notifications.
   # The hard, actionable error still fires at call time (converse/capture.ts
   # refuses before spawning, naming the binary and `brew install sox`).
   case "$ADAPTER" in
     mcp|pi|omp)
-      echo "> Checking echo-converse capture dependencies"
+      echo "> Checking ecko-converse capture dependencies"
       bash "$SCRIPT_DIR/converse-dependencies.sh" \
-        || echo "WARN: echo-converse voice-ask will fail until its capture tools are installed; the daemon is unaffected" >&2
+        || echo "WARN: ecko-converse voice-ask will fail until its capture tools are installed; the daemon is unaffected" >&2
       ;;
   esac
 
@@ -557,9 +557,9 @@ reload_core_service() {
   done
 
   if health_ok; then
-    echo "OK echo is healthy on :${ECHO_PORT}"
+    echo "OK ecko is healthy on :${ECKO_PORT}"
   else
-    echo "Voice server did not respond on :${ECHO_PORT}. Check logs: $LOG_PATH" >&2
+    echo "Ecko daemon did not respond on :${ECKO_PORT}. Check logs: $LOG_PATH" >&2
     return 1
   fi
 }
@@ -573,7 +573,7 @@ install_adapter() {
       bun run "$REPO_ROOT/adapters/claudecode/reconcile-commands.ts"
       ;;
     mcp)
-      echo "> Registering the echo-converse MCP server"
+      echo "> Registering the ecko-converse MCP server"
       bun run "$REPO_ROOT/adapters/mcp/reconcile.ts"
       ;;
     pi)
@@ -589,10 +589,10 @@ install_adapter() {
       # Captured, not piped: under pipefail an early-exiting grep -q would SIGPIPE the producer.
       pi_listed="$(pi list 2>/dev/null || true)"
       if ! grep -Fxq -- "$pi_entry" <<<"$(sed 's/^[[:space:]]*//' <<<"$pi_listed")"; then
-        echo "Pi does not list the Echo adapter ($pi_entry) after install. Check: pi list" >&2
+        echo "Pi does not list the Ecko adapter ($pi_entry) after install. Check: pi list" >&2
         exit 1
       fi
-      echo "✓ Pi lists the Echo adapter: $pi_entry"
+      echo "✓ Pi lists the Ecko adapter: $pi_entry"
       ;;
     omp)
       echo "> Reconciling oh-my-pi adapter registration"
@@ -708,7 +708,7 @@ indent_check_details() {
 
 workspace_link_ok() {
   skip_workspace_link && return 0
-  [ -e "$REPO_ROOT/adapters/$1/node_modules/@echo/shared" ]
+  [ -e "$REPO_ROOT/adapters/$1/node_modules/@ecko/shared" ]
 }
 
 report_workspace() {
@@ -720,7 +720,7 @@ report_workspace() {
     return 0
   fi
   print_checkbox 0 "Workspace link"
-  printf '      STALE %s: missing @echo/shared workspace link\n' "$REPO_ROOT/adapters/$1"
+  printf '      STALE %s: missing @ecko/shared workspace link\n' "$REPO_ROOT/adapters/$1"
   stale=1
 }
 
@@ -751,8 +751,8 @@ apply_adapter_check() {
   fi
 }
 
-# True when --check output shows an existing Echo-owned item plus pending work.
-# Foreign-file notes (Grok's "leaving N non-Echo … untouched") are not ours.
+# True when --check output shows an existing Ecko-owned item plus pending work.
+# Foreign-file notes (Grok's "leaving N non-Ecko … untouched") are not ours.
 adapter_check_partial() {
   printf '%s\n' "$1" | grep -qE '^~|^- |^pending: repoint|already has|[[:space:]]already current'
 }
@@ -762,7 +762,7 @@ check_installation() {
   local rc out
   CHECK_SECTION=0
 
-  begin_harness "Echo"
+  begin_harness "Ecko"
   if [ -f "$PLIST_PATH" ]; then
     local server_path workdir path plist_ok=1 stale_paths=""
     server_path="$(sed -n 's|.*<string>\(.*core/server\.ts\)</string>.*|\1|p' "$PLIST_PATH")"
@@ -949,7 +949,7 @@ warn_if_linked_worktree() {
 }
 
 # Closing summary after a legacy service was migrated (#12). Legacy services are
-# retired (AGENTS.md); the way out is uninstalling com.echo, never reloading them.
+# retired (AGENTS.md); the way out is uninstalling com.ecko, never reloading them.
 print_migration_summary() {
   [ "${#MIGRATED_LEGACY[@]}" -eq 0 ] && return 0
   echo "Migrated ${MIGRATED_LEGACY[*]} onto $SERVICE_NAME"
@@ -959,7 +959,7 @@ print_migration_summary() {
   for backup in ${MIGRATED_BACKUPS[@]+"${MIGRATED_BACKUPS[@]}"}; do
     echo "  kept:    $backup"
   done
-  echo "  kept for reference only; never reload a legacy service. To stop Echo: cli/echo uninstall"
+  echo "  kept for reference only; never reload a legacy service. To stop Ecko: cli/ecko uninstall"
 }
 
 list_installed() {

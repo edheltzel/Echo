@@ -1,4 +1,4 @@
-// Host-neutral notify client for Echo host adapters (Pi, omp, …). Adapters may
+// Host-neutral notify client for Ecko host adapters (Pi, omp, …). Adapters may
 // import shared/, never core/. The `source` field is a free-form host tag the
 // daemon records for context ("pi", "omp", "claudecode").
 
@@ -12,7 +12,7 @@ import {
   type NativeVisualResult,
   type TerminalNotificationContext,
 } from "./terminal-notify.ts";
-import { isAutomationSession } from "./echo-env.ts";
+import { isAutomationSession } from "./ecko-env.ts";
 
 export const DEFAULT_NOTIFY_TIMEOUT_MS = 10_000;
 
@@ -116,7 +116,7 @@ async function postNotification(
     return skippedNotification();
   }
   let nativeResult: NativeVisualResult | undefined;
-  const title = typeof payload.title === "string" ? payload.title : "Echo Notification";
+  const title = typeof payload.title === "string" ? payload.title : "Ecko Notification";
   try {
     nativeResult = await tryNativeVisual(
       { title, body: payload.message },
@@ -129,7 +129,7 @@ async function postNotification(
 
   const shaped = withDetectedSpeakMode(payload);
   // "shown" is Herdr's confirmed reply, or an opted-in terminal write
-  // (ECHO_TERMINAL_NOTIFICATIONS). Either replaces the daemon banner.
+  // (ECKO_TERMINAL_NOTIFICATIONS). Either replaces the daemon banner.
   const requestPayload = nativeResult?.status === "shown"
     ? { ...shaped, visual_delivery: "native" as const }
     : shaped;

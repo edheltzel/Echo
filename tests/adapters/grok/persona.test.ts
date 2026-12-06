@@ -22,7 +22,7 @@ describe("Grok project daidentity", () => {
       personaName: "Themis",
       voiceId: "en-GB-LibbyNeural",
     });
-    const base = loadGrokVoiceConfig({ ECHO_VOICE_PERSONA_NAME: "Grok" }, undefined);
+    const base = loadGrokVoiceConfig({ ECKO_VOICE_PERSONA_NAME: "Grok" }, undefined);
     const resolved = applyPersonaOverride(base, override);
     expect(resolved.personaName).toBe("Themis");
     expect(resolved.voiceId).toBe("en-GB-LibbyNeural");

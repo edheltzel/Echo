@@ -22,8 +22,8 @@ async function run(configPath: string, args: string[] = []) {
 }
 
 describe("Jcode hook registration reconcile", () => {
-  test("adds both Echo hooks while preserving unrelated TOML", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-reconcile-"));
+  test("adds both Ecko hooks while preserving unrelated TOML", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-reconcile-"));
     try {
       const path = join(root, "config.toml");
       writeFileSync(path, "[display]\ncentered = true\n");
@@ -39,8 +39,8 @@ describe("Jcode hook registration reconcile", () => {
     }
   });
 
-  test("replaces stale Echo paths but refuses another owner", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-stale-"));
+  test("replaces stale Ecko paths but refuses another owner", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-stale-"));
     try {
       const path = join(root, "config.toml");
       const staleLink = join(root, "old Echo checkout", "adapters", "jcode", "hook.ts");
@@ -61,7 +61,7 @@ describe("Jcode hook registration reconcile", () => {
   });
 
   test("handles quoted hooks tables and hashes inside strings", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-quoted-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-quoted-"));
     try {
       const path = join(root, "config.toml");
       writeFileSync(path, '["hooks"] # quoted table\nturn_end = "" # install me\nsession_start = ""\n[ui]\ntheme = "dark#not-comment"\n');
@@ -76,7 +76,7 @@ describe("Jcode hook registration reconcile", () => {
   });
 
   test("inserts missing hooks before a following array table", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-array-boundary-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-array-boundary-"));
     try {
       const path = join(root, "config.toml");
       writeFileSync(path, '[hooks]\nturn_end = ""\n[[providers]]\nname = "one"\n');
@@ -91,7 +91,7 @@ describe("Jcode hook registration reconcile", () => {
   });
 
   test("reconciles dotted hook keys without inventing an invalid duplicate table", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-dotted-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-dotted-"));
     try {
       const path = join(root, "config.toml");
       writeFileSync(path, 'hooks.turn_end = ""\nfeatures.memory = true\n');
@@ -107,7 +107,7 @@ describe("Jcode hook registration reconcile", () => {
   });
 
   test("fails closed for inline hooks tables and hooks array tables", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-closed-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-closed-"));
     try {
       const inline = join(root, "inline.toml");
       writeFileSync(inline, 'hooks = { turn_end = "", session_start = "" }\n');
@@ -126,7 +126,7 @@ describe("Jcode hook registration reconcile", () => {
   });
 
   test("refuses foreign paths that merely end with adapters/jcode/hook.ts", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-foreign-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-foreign-"));
     try {
       const foreign = join(root, "foreign", "adapters", "jcode", "hook.ts");
       const path = join(root, "config.toml");
@@ -142,12 +142,12 @@ describe("Jcode hook registration reconcile", () => {
     }
   });
 
-  test("rewrites a live Echo clone hook onto this install tree", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-other-clone-"));
+  test("rewrites a live Ecko clone hook onto this install tree", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-other-clone-"));
     try {
-      const otherHook = join(root, "Atlas", "Echo", "adapters", "jcode", "hook.ts");
+      const otherHook = join(root, "Atlas", "Ecko", "adapters", "jcode", "hook.ts");
       mkdirSync(dirname(otherHook), { recursive: true });
-      writeFileSync(join(dirname(otherHook), "package.json"), JSON.stringify({ name: "@echo/jcode-adapter" }));
+      writeFileSync(join(dirname(otherHook), "package.json"), JSON.stringify({ name: "@ecko/jcode-adapter" }));
       writeFileSync(otherHook, "#!/usr/bin/env bun\n");
       const path = join(root, "config.toml");
       writeFileSync(path, `[hooks]\nturn_end = ${JSON.stringify(otherHook)}\nsession_start = ${JSON.stringify(otherHook)}\n`);
@@ -167,10 +167,10 @@ describe("Jcode hook registration reconcile", () => {
     }
   });
 
-  test("rewrites a dead Echo-spelled hook left by a renamed clone", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-dead-clone-"));
+  test("rewrites a dead Ecko-spelled hook left by a renamed clone", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-dead-clone-"));
     try {
-      const dead = join(root, "tmp-fm337-echo", "adapters", "jcode", "hook.ts");
+      const dead = join(root, "tmp-fm337-ecko", "adapters", "jcode", "hook.ts");
       const path = join(root, "config.toml");
       writeFileSync(path, `[hooks]\nturn_end = ${JSON.stringify(dead)}\nsession_start = ""\n`);
       expect((await run(path)).exitCode).toBe(0);
@@ -181,7 +181,7 @@ describe("Jcode hook registration reconcile", () => {
   });
 
   test("check mode is read-only and reports pending changes", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-check-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-check-"));
     try {
       const path = join(root, "config.toml");
       const original = "[features]\nmemory = true\n";
@@ -195,7 +195,7 @@ describe("Jcode hook registration reconcile", () => {
   });
 
   test("edits through a symlink without replacing it", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-symlink-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-symlink-"));
     try {
       const nominal = join(root, ".jcode", "config.toml");
       const real = join(root, "dotfiles", "jcode.toml");
@@ -213,38 +213,38 @@ describe("Jcode hook registration reconcile", () => {
     }
   });
 
-  test("links /echo-mute and /echo-mode into the skills folder beside config.toml", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-skills-"));
+  test("links /ecko-mute and /ecko-mode into the skills folder beside config.toml", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-skills-"));
     try {
       const path = join(root, "config.toml");
       writeFileSync(path, "");
       expect((await run(path)).exitCode).toBe(0);
-      for (const name of ["echo-mute", "echo-mode"]) {
+      for (const name of ["ecko-mute", "ecko-mode"]) {
         const link = join(root, "skills", name);
         expect(lstatSync(link).isSymbolicLink()).toBe(true);
         expect(realpathSync(link)).toBe(realpathSync(resolve("adapters/jcode/skills", name)));
       }
       expect((await run(path, ["--check"])).exitCode).toBe(0);
 
-      rmSync(join(root, "skills", "echo-mode"));
+      rmSync(join(root, "skills", "ecko-mode"));
       const pending = await run(path, ["--check"]);
       expect(pending.exitCode).toBe(3);
-      expect(lstatSync(join(root, "skills", "echo-mute")).isSymbolicLink()).toBe(true);
+      expect(lstatSync(join(root, "skills", "ecko-mute")).isSymbolicLink()).toBe(true);
 
-      rmSync(join(root, "skills", "echo-mute"));
-      mkdirSync(join(root, "skills", "echo-mute"));
-      writeFileSync(join(root, "skills", "echo-mute", "SKILL.md"), "---\nname: echo-mute\n---\nmine\n");
+      rmSync(join(root, "skills", "ecko-mute"));
+      mkdirSync(join(root, "skills", "ecko-mute"));
+      writeFileSync(join(root, "skills", "ecko-mute", "SKILL.md"), "---\nname: ecko-mute\n---\nmine\n");
       const foreign = await run(path);
       expect(foreign.exitCode).toBe(2);
-      expect(foreign.stderr).toContain("not an Echo-owned symlink");
-      expect(readFileSync(join(root, "skills", "echo-mute", "SKILL.md"), "utf8")).toContain("mine");
+      expect(foreign.stderr).toContain("not an Ecko-owned symlink");
+      expect(readFileSync(join(root, "skills", "ecko-mute", "SKILL.md"), "utf8")).toContain("mine");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
   test("refuses a dead config symlink without replacing it", async () => {
-    const root = mkdtempSync(join(tmpdir(), "echo-jcode-dead-symlink-"));
+    const root = mkdtempSync(join(tmpdir(), "ecko-jcode-dead-symlink-"));
     try {
       const path = join(root, "config.toml");
       symlinkSync("missing.toml", path);

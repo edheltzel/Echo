@@ -1,10 +1,10 @@
 {
-  "name": "@echo/opencode-adapter",
+  "name": "@ecko/opencode-adapter",
   "version": "0.1.0",
-  "description": "OpenCode plugin adapter for Echo (session.idle completions, session greeting, /echo-mute)",
+  "description": "OpenCode plugin adapter for Ecko (session.idle completions, session greeting, /ecko-mute)",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@echo/shared": "workspace:*"
+    "@ecko/shared": "workspace:*"
   }
 }

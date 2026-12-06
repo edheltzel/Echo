@@ -1,18 +1,18 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { resolveNotifyUrl } from "@echo/shared/daemon-endpoints.ts";
-import { loadEchoConfiguration } from "@echo/shared/echo-env.ts";
+import { resolveNotifyUrl } from "@ecko/shared/daemon-endpoints.ts";
+import { loadEckoConfiguration } from "@ecko/shared/ecko-env.ts";
 import {
   applyPersonaOverride,
   booleanEnv,
   shouldSuppressVoice,
   type BaseVoiceConfig,
-  type EchoPersonaOverride,
+  type EckoPersonaOverride,
   type RunContext,
-} from "@echo/shared/persona.ts";
+} from "@ecko/shared/persona.ts";
 
-export type { EchoPersonaOverride, RunContext };
+export type { EckoPersonaOverride, RunContext };
 export { applyPersonaOverride, shouldSuppressVoice };
 
 export interface PiVoiceConfig extends BaseVoiceConfig {
@@ -24,19 +24,19 @@ export interface PiVoiceConfig extends BaseVoiceConfig {
   suppressInSubagents: boolean;
 }
 
-export function loadPiVoiceConfig(env: Record<string, string | undefined> = loadEchoConfiguration()): PiVoiceConfig {
+export function loadPiVoiceConfig(env: Record<string, string | undefined> = loadEckoConfiguration()): PiVoiceConfig {
   // Canonical config.json values are read first; legacy ATLAS_VOICE_* process
   // values remain deprecated fallbacks (see docs/configuration.md). The notify
-  // endpoint is resolved by @echo/shared, so ECHO_DAEMON_URL retargets it.
+  // endpoint is resolved by @ecko/shared, so ECKO_DAEMON_URL retargets it.
   return {
     endpoint: resolveNotifyUrl(env),
-    title: env.ECHO_VOICE_TITLE ?? env.ATLAS_VOICE_TITLE ?? "Pi Notification",
-    personaName: env.ECHO_VOICE_PERSONA_NAME ?? env.ATLAS_VOICE_PERSONA_NAME ?? "Pi",
-    voiceId: env.ECHO_VOICE_ID ?? env.ATLAS_VOICE_ID ?? "pi",
-    voiceEnabled: booleanEnv(env.ECHO_VOICE_ENABLED ?? env.ATLAS_VOICE_ENABLED, true),
-    greetOnSessionStart: booleanEnv(env.ECHO_VOICE_GREET_ON_START ?? env.ATLAS_VOICE_GREET_ON_START, true),
-    speakCompletions: booleanEnv(env.ECHO_VOICE_SPEAK_COMPLETIONS ?? env.ATLAS_VOICE_SPEAK_COMPLETIONS, true),
-    suppressInSubagents: booleanEnv(env.ECHO_VOICE_SUPPRESS_SUBAGENTS ?? env.ATLAS_VOICE_SUPPRESS_SUBAGENTS, true),
+    title: env.ECKO_VOICE_TITLE ?? env.ATLAS_VOICE_TITLE ?? "Pi Notification",
+    personaName: env.ECKO_VOICE_PERSONA_NAME ?? env.ATLAS_VOICE_PERSONA_NAME ?? "Pi",
+    voiceId: env.ECKO_VOICE_ID ?? env.ATLAS_VOICE_ID ?? "pi",
+    voiceEnabled: booleanEnv(env.ECKO_VOICE_ENABLED ?? env.ATLAS_VOICE_ENABLED, true),
+    greetOnSessionStart: booleanEnv(env.ECKO_VOICE_GREET_ON_START ?? env.ATLAS_VOICE_GREET_ON_START, true),
+    speakCompletions: booleanEnv(env.ECKO_VOICE_SPEAK_COMPLETIONS ?? env.ATLAS_VOICE_SPEAK_COMPLETIONS, true),
+    suppressInSubagents: booleanEnv(env.ECKO_VOICE_SUPPRESS_SUBAGENTS ?? env.ATLAS_VOICE_SUPPRESS_SUBAGENTS, true),
   };
 }
 
@@ -77,7 +77,7 @@ export function loadProjectPersona(
   cwd: string | undefined,
   readFile: (path: string) => string | null = defaultReadFile,
   home: string = process.env.HOME || homedir(),
-): EchoPersonaOverride | null {
+): EckoPersonaOverride | null {
   const global = readDaidentity(join(home, ".pi", "agent", "settings.json"), readFile);
   const project = cwd ? readDaidentity(join(cwd, ".pi", "settings.json"), readFile) : null;
   if (!global && !project) return null;
@@ -89,7 +89,7 @@ export function loadProjectPersona(
   const name = project?.name ?? global?.name;
   const voiceId = voiceOf(project) ?? voiceOf(global);
 
-  const override: EchoPersonaOverride = {};
+  const override: EckoPersonaOverride = {};
   if (typeof name === "string" && name.trim()) override.personaName = name.trim();
   if (typeof voiceId === "string" && voiceId.trim()) override.voiceId = voiceId.trim();
 

@@ -6,13 +6,13 @@ import { join, resolve } from "node:path";
 // Runtime companion to the static scan in architecture-invariants.test.ts
 // ("core/ never writes to process.env"). A source regex can only see the
 // decidable write forms - the regression this file exists to catch was
-// `loadEchoEnvironment(process.env)`, a plain function call that mutates its
+// `loadEckoEnvironment(process.env)`, a plain function call that mutates its
 // argument. Only actually importing the daemon proves the module graph leaves
 // the environment alone.
 //
 // Non-vacuity matters here: on a machine with no env files there is nothing to
 // leak, so the probe file below GIVES the daemon something to leak. The child
-// asserts the probe is visible through resolveEchoEnv (the file layer really
+// asserts the probe is visible through resolveEckoEnv (the file layer really
 // was loaded) while absent from process.env (it was never hydrated). Re-adding
 // import-time hydration turns this red.
 //
@@ -21,7 +21,7 @@ import { join, resolve } from "node:path";
 // capture state, caches, logs, or voice config.
 
 const ROOT = process.cwd();
-const scratch = mkdtempSync(join(tmpdir(), "echo-import-purity-"));
+const scratch = mkdtempSync(join(tmpdir(), "ecko-import-purity-"));
 
 // Importing the daemon runs its top-level `await getProviderStatus()`, which
 // spawns the edge-tts health probe. Bun.spawnSync blocks this thread, so the
@@ -40,14 +40,14 @@ const [target, envModule, out] = process.argv.slice(2);
 const before = { ...process.env };
 await import(target);
 const after = { ...process.env };
-const { resolveEchoEnv } = await import(envModule);
+const { resolveEckoEnv } = await import(envModule);
 
 writeFileSync(
   out,
   JSON.stringify({
     added: Object.keys(after).filter((key) => !(key in before)),
     changed: Object.keys(before).filter((key) => before[key] !== after[key]),
-    fileLayerProbe: resolveEchoEnv("ECHO_IMPORT_PURITY_PROBE") ?? null,
+    fileLayerProbe: resolveEckoEnv("ECKO_IMPORT_PURITY_PROBE") ?? null,
   }),
 );
 // core/server.ts binds Bun.serve, which holds the event loop open.
@@ -61,7 +61,7 @@ function importCoreServer(): { added: string[]; changed: string[]; fileLayerProb
   const voices = join(scratch, "voices.json");
 
   writeFileSync(child, CHILD);
-  writeFileSync(probeEnv, 'ECHO_IMPORT_PURITY_PROBE=leaked\nECHO_DEFAULT_TITLE="Probe Title"\n');
+  writeFileSync(probeEnv, 'ECKO_IMPORT_PURITY_PROBE=leaked\nECKO_DEFAULT_TITLE="Probe Title"\n');
   copyFileSync(join(ROOT, "core", "voices.json"), voices);
 
   const proc = Bun.spawnSync(
@@ -71,15 +71,15 @@ function importCoreServer(): { added: string[]; changed: string[]; fileLayerProb
       env: {
         ...process.env,
         PORT: "0",
-        ECHO_ENV_PATHS: probeEnv,
+        ECKO_ENV_PATHS: probeEnv,
         VOICES_PATH: voices,
-        ECHO_MUTE_STATE_PATH: join(scratch, "mute.json"),
-        ECHO_CAPTURE_STATE_PATH: join(scratch, "recording-state.json"),
-        ECHO_AUDIO_CACHE_DIR: join(scratch, "audio-cache"),
-        ECHO_AUDIO_LIFECYCLE_LOG: join(scratch, "audio-lifecycle.jsonl"),
-        ECHO_VOICE_EVENTS_LOG: join(scratch, "voice-events.jsonl"),
-        ECHO_TTS_CACHE_DIR: join(scratch, "tts-cache"),
-        ECHO_RESOLUTION_LOG: join(scratch, "voice-resolution.jsonl"),
+        ECKO_MUTE_STATE_PATH: join(scratch, "mute.json"),
+        ECKO_CAPTURE_STATE_PATH: join(scratch, "recording-state.json"),
+        ECKO_AUDIO_CACHE_DIR: join(scratch, "audio-cache"),
+        ECKO_AUDIO_LIFECYCLE_LOG: join(scratch, "audio-lifecycle.jsonl"),
+        ECKO_VOICE_EVENTS_LOG: join(scratch, "voice-events.jsonl"),
+        ECKO_TTS_CACHE_DIR: join(scratch, "tts-cache"),
+        ECKO_RESOLUTION_LOG: join(scratch, "voice-resolution.jsonl"),
       },
       stdout: "pipe",
       stderr: "pipe",

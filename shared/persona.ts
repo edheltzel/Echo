@@ -1,10 +1,10 @@
 // Host-neutral persona overlay + subagent suppression, shared by Pi and omp.
 // Host config paths and file formats stay in each adapter.
 
-import { loadEchoConfiguration } from "./echo-env.ts";
+import { loadEckoConfiguration } from "./ecko-env.ts";
 
 /** Project/global daidentity fields that can overlay env-based adapter config. */
-export interface EchoPersonaOverride {
+export interface EckoPersonaOverride {
   personaName?: string;
   voiceId?: string;
 }
@@ -16,7 +16,7 @@ export interface BaseVoiceConfig {
 }
 
 /**
- * Adapter env-string boolean grammar. Narrower than `parseEchoBoolean`
+ * Adapter env-string boolean grammar. Narrower than `parseEckoBoolean`
  * (string | undefined only; no y/n/empty/boolean), kept distinct so the
  * move is not a behavior change.
  */
@@ -31,7 +31,7 @@ export function booleanEnv(value: string | undefined, fallback: boolean): boolea
 /** Overlay a daidentity onto env-based adapter config. Set override keys win. */
 export function applyPersonaOverride<T extends BaseVoiceConfig>(
   base: T,
-  override: EchoPersonaOverride | null,
+  override: EckoPersonaOverride | null,
 ): T {
   if (!override) return base;
   return {
@@ -53,9 +53,9 @@ export interface RunContext {
  */
 export function shouldSuppressVoice(
   ctx: RunContext = {},
-  env: Record<string, string | undefined> = loadEchoConfiguration(),
+  env: Record<string, string | undefined> = loadEckoConfiguration(),
 ): boolean {
-  if (booleanEnv(env.ECHO_VOICE_SUPPRESS ?? env.ATLAS_VOICE_SUPPRESS, false)) return true;
+  if (booleanEnv(env.ECKO_VOICE_SUPPRESS ?? env.ATLAS_VOICE_SUPPRESS, false)) return true;
   if (ctx.hasUI === false) return true;
   if (ctx.mode === "json" || ctx.mode === "print") return true;
   return false;

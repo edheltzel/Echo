@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// scripts/migrate-config.ts drains legacy dotenv Echo settings into config.json
+// scripts/migrate-config.ts drains legacy dotenv Ecko settings into config.json
 // so an upgrading user keeps their configuration - and, for PORT, so the daemon
 // and every bash surface read it from the same place. Each run uses a temp HOME;
 // nothing here touches the operator's real config.
@@ -25,7 +25,7 @@ async function runMigration(home: string) {
 function withHome(prefix: string, fn: (home: string, configDir: string) => Promise<void>) {
   return async () => {
     const home = mkdtempSync(join(tmpdir(), prefix));
-    const configDir = join(home, ".config", "echo");
+    const configDir = join(home, ".config", "ecko");
     mkdirSync(configDir, { recursive: true });
     try {
       await fn(home, configDir);
@@ -38,12 +38,12 @@ function withHome(prefix: string, fn: (home: string, configDir: string) => Promi
 describe("scripts/migrate-config.ts", () => {
   test(
     "moves canonical dotenv settings into config.json and reports them",
-    withHome("echo-migrate-", async (home, configDir) => {
+    withHome("ecko-migrate-", async (home, configDir) => {
       writeFileSync(
         join(configDir, ".env"),
         [
           "PORT=8888",
-          'ECHO_VOICE_PERSONA_NAME="Atlas"',
+          'ECKO_VOICE_PERSONA_NAME="Atlas"',
           "ELEVENLABS_API_KEY=sk_secret",
           "VOICESYSTEM_DEFAULT_TITLE=Retired",
           "PAI_DIR=/somewhere",
@@ -55,7 +55,7 @@ describe("scripts/migrate-config.ts", () => {
 
       const written = JSON.parse(readFileSync(join(configDir, "config.json"), "utf8"));
       expect(written.PORT).toBe("8888");
-      expect(written.ECHO_VOICE_PERSONA_NAME).toBe("Atlas");
+      expect(written.ECKO_VOICE_PERSONA_NAME).toBe("Atlas");
       // The secret, the retired alias, and host-owned context never move: each
       // would make config.json fail the daemon's own validation.
       expect(written.ELEVENLABS_API_KEY).toBeUndefined();
@@ -72,14 +72,14 @@ describe("scripts/migrate-config.ts", () => {
 
   test(
     "never overwrites an existing config.json value and is idempotent",
-    withHome("echo-migrate-existing-", async (home, configDir) => {
-      writeFileSync(join(configDir, ".env"), "PORT=8888\nECHO_DEFAULT_TITLE=From dotenv\n");
+    withHome("ecko-migrate-existing-", async (home, configDir) => {
+      writeFileSync(join(configDir, ".env"), "PORT=8888\nECKO_DEFAULT_TITLE=From dotenv\n");
       writeFileSync(join(configDir, "config.json"), JSON.stringify({ PORT: 3246 }));
 
       expect((await runMigration(home)).exitCode).toBe(0);
       const first = JSON.parse(readFileSync(join(configDir, "config.json"), "utf8"));
       expect(first.PORT).toBe(3246);
-      expect(first.ECHO_DEFAULT_TITLE).toBe("From dotenv");
+      expect(first.ECKO_DEFAULT_TITLE).toBe("From dotenv");
 
       // An already-migrated install stays silent on every later reinstall.
       const second = await runMigration(home);
@@ -91,8 +91,8 @@ describe("scripts/migrate-config.ts", () => {
 
   test(
     "leaves an unusable config.json alone instead of failing the install",
-    withHome("echo-migrate-broken-", async (home, configDir) => {
-      writeFileSync(join(configDir, ".env"), "ECHO_DEFAULT_TITLE=From dotenv\n");
+    withHome("ecko-migrate-broken-", async (home, configDir) => {
+      writeFileSync(join(configDir, ".env"), "ECKO_DEFAULT_TITLE=From dotenv\n");
       writeFileSync(join(configDir, "config.json"), "{ not json");
 
       const r = await runMigration(home);
@@ -106,8 +106,8 @@ describe("scripts/migrate-config.ts", () => {
   // config.json has to report and step aside - a throw here fails the install.
   test(
     "reports and skips when config.json cannot be read",
-    withHome("echo-migrate-unreadable-", async (home, configDir) => {
-      writeFileSync(join(configDir, ".env"), "ECHO_DEFAULT_TITLE=From dotenv\n");
+    withHome("ecko-migrate-unreadable-", async (home, configDir) => {
+      writeFileSync(join(configDir, ".env"), "ECKO_DEFAULT_TITLE=From dotenv\n");
       const configFile = join(configDir, "config.json");
       writeFileSync(configFile, JSON.stringify({ PORT: 3246 }));
       chmodSync(configFile, 0o000);
@@ -127,8 +127,8 @@ describe("scripts/migrate-config.ts", () => {
   // accepts none - migrating verbatim would drop the port the user had.
   test(
     "migrates a padded dotenv PORT into a canonical config value",
-    withHome("echo-migrate-padded-port-", async (home, configDir) => {
-      writeFileSync(join(configDir, ".env"), 'PORT=" 8888 "\nECHO_VOICE_TITLE=" spaced "\n');
+    withHome("ecko-migrate-padded-port-", async (home, configDir) => {
+      writeFileSync(join(configDir, ".env"), 'PORT=" 8888 "\nECKO_VOICE_TITLE=" spaced "\n');
 
       const r = await runMigration(home);
       expect(r.exitCode).toBe(0);
@@ -136,7 +136,7 @@ describe("scripts/migrate-config.ts", () => {
       const written = JSON.parse(readFileSync(join(configDir, "config.json"), "utf8"));
       expect(written.PORT).toBe("8888");
       // Only PORT is normalized; every other value migrates byte for byte.
-      expect(written.ECHO_VOICE_TITLE).toBe(" spaced ");
+      expect(written.ECKO_VOICE_TITLE).toBe(" spaced ");
     }),
   );
 
@@ -145,12 +145,12 @@ describe("scripts/migrate-config.ts", () => {
   // is the everyday way to reach it - dotenv keeps it in the value.
   test(
     "names a dotenv value the daemon would reject instead of reporting it migrated",
-    withHome("echo-migrate-invalid-port-", async (home, configDir) => {
-      writeFileSync(join(configDir, ".env"), "PORT=8888 # dev\nECHO_DEFAULT_TITLE=Valid\n");
+    withHome("ecko-migrate-invalid-port-", async (home, configDir) => {
+      writeFileSync(join(configDir, ".env"), "PORT=8888 # dev\nECKO_DEFAULT_TITLE=Valid\n");
 
       const r = await runMigration(home);
       expect(r.exitCode).toBe(0);
-      expect(r.stdout).toContain("is not a valid Echo setting");
+      expect(r.stdout).toContain("is not a valid Ecko setting");
       expect(r.stdout).toContain("NOT migrated");
       expect(r.stdout).toContain(join(configDir, ".env"));
       // The valid sibling still moves; only the offending key is held back.
@@ -158,10 +158,10 @@ describe("scripts/migrate-config.ts", () => {
 
       const written = JSON.parse(readFileSync(join(configDir, "config.json"), "utf8"));
       expect(written.PORT).toBeUndefined();
-      expect(written.ECHO_DEFAULT_TITLE).toBe("Valid");
+      expect(written.ECKO_DEFAULT_TITLE).toBe("Valid");
 
       // Still in the dotenv, still not in effect: say so again next install.
-      expect((await runMigration(home)).stdout).toContain("is not a valid Echo setting");
+      expect((await runMigration(home)).stdout).toContain("is not a valid Ecko setting");
     }),
   );
 
@@ -169,10 +169,10 @@ describe("scripts/migrate-config.ts", () => {
   // key from - the exact outcome this notice exists to prevent.
   test(
     "names the file the secret actually lives in",
-    withHome("echo-migrate-secret-source-", async (home, configDir) => {
+    withHome("ecko-migrate-secret-source-", async (home, configDir) => {
       const voicesystemDir = join(home, ".config", "voicesystem");
       mkdirSync(voicesystemDir, { recursive: true });
-      writeFileSync(join(configDir, ".env"), "ECHO_DEFAULT_TITLE=From echo\n");
+      writeFileSync(join(configDir, ".env"), "ECKO_DEFAULT_TITLE=From ecko\n");
       writeFileSync(join(voicesystemDir, ".env"), "ELEVENLABS_API_KEY=sk_secret\n");
 
       const r = await runMigration(home);
@@ -184,7 +184,7 @@ describe("scripts/migrate-config.ts", () => {
 
   test(
     "does nothing when there is no legacy dotenv file",
-    withHome("echo-migrate-none-", async (home, configDir) => {
+    withHome("ecko-migrate-none-", async (home, configDir) => {
       const r = await runMigration(home);
       expect(r.exitCode).toBe(0);
       expect(r.stdout).toBe("");
@@ -197,7 +197,7 @@ describe("scripts/migrate-config.ts", () => {
   // behavior change an upgrade must not make.
   test(
     "names a PORT in ~/.env instead of moving the daemon silently",
-    withHome("echo-migrate-home-env-", async (home, configDir) => {
+    withHome("ecko-migrate-home-env-", async (home, configDir) => {
       writeFileSync(join(home, ".env"), "PORT=8888\n");
 
       const r = await runMigration(home);

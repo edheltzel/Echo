@@ -1,4 +1,4 @@
-// The echo-converse coordinator: a microphone-free booking and sequencing surface.
+// The ecko-converse coordinator: a microphone-free booking and sequencing surface.
 //
 // What it owns: the single-microphone booking, speaking the question through
 // core, and observing exact per-request playback completion. What it deliberately does NOT own: the
@@ -434,7 +434,7 @@ export function createConverseServer(options: ConverseServerOptions): ConverseSe
     const booking = readBooking(config.bookingLockPath);
     return json({
       status: "healthy",
-      capability: "echo-converse",
+      capability: "ecko-converse",
       port: handle.port,
       // Not probed: core GET /health runs provider health checks. Coordinator
       // status must not wait on that.

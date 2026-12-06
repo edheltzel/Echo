@@ -9,8 +9,8 @@ import { join } from "node:path";
 import { clearSpeakHistory, REPLAY_DEFAULT_N, REPLAY_MAX_N, SPEAK_HISTORY_CAPACITY } from "../../core/speak-history";
 
 const TMP = mkdtempSync(join(tmpdir(), "replay-ep-"));
-process.env.ECHO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
-process.env.ECHO_MUTE_STATE_PATH ??= join(TMP, "mute.json");
+process.env.ECKO_AUDIO_CACHE_DIR ??= join(TMP, "audio-cache");
+process.env.ECKO_MUTE_STATE_PATH ??= join(TMP, "mute.json");
 
 const { server } = await import("../../core/server.ts");
 const PORT = (server as any).port;

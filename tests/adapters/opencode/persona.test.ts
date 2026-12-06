@@ -4,7 +4,7 @@ import { loadOpenCodeVoiceConfig, loadProjectPersona } from "../../../adapters/o
 
 describe("OpenCode project daidentity", () => {
   test("defaults to the OpenCode persona when no daidentity is present", () => {
-    const resolved = loadOpenCodeVoiceConfig({}, undefined, "/tmp/echo-absent-home");
+    const resolved = loadOpenCodeVoiceConfig({}, undefined, "/tmp/ecko-absent-home");
     expect(resolved.personaName).toBe("OpenCode");
     expect(resolved.voiceId).toBe("opencode");
     expect(resolved.greetOnSessionStart).toBe(true);
@@ -25,7 +25,7 @@ describe("OpenCode project daidentity", () => {
       personaName: "Themis",
       voiceId: "en-GB-LibbyNeural",
     });
-    const base = loadOpenCodeVoiceConfig({ ECHO_VOICE_PERSONA_NAME: "OpenCode" }, undefined, "/tmp/echo-absent-home");
+    const base = loadOpenCodeVoiceConfig({ ECKO_VOICE_PERSONA_NAME: "OpenCode" }, undefined, "/tmp/ecko-absent-home");
     const resolved = applyPersonaOverride(base, override);
     expect(resolved.personaName).toBe("Themis");
     expect(resolved.voiceId).toBe("en-GB-LibbyNeural");

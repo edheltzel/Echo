@@ -22,7 +22,7 @@ afterEach(() => {
 describe("Jcode lifecycle hook adapter", () => {
   test("startup greeting defaults on and explicit false stays off", () => {
     expect(loadJcodeVoiceConfig({}).greetOnSessionStart).toBe(true);
-    expect(loadJcodeVoiceConfig({ ECHO_VOICE_GREET_ON_START: "false" }).greetOnSessionStart).toBe(false);
+    expect(loadJcodeVoiceConfig({ ECKO_VOICE_GREET_ON_START: "false" }).greetOnSessionStart).toBe(false);
   });
   test("speaks an explicit final voice line on a successful turn", async () => {
     const payloads: unknown[] = [];
@@ -35,13 +35,13 @@ describe("Jcode lifecycle hook adapter", () => {
       JCODE_HOOK_EVENT: "turn_end",
       JCODE_HOOK_STATUS: "ok",
       JCODE_HOOK_SESSION_ID: "ses-1",
-      JCODE_HOOK_LAST_ASSISTANT_TEXT: "Finished the integration.\n🗣️ Jcode: Added and verified the new Echo adapter.",
+      JCODE_HOOK_LAST_ASSISTANT_TEXT: "Finished the integration.\n🗣️ Jcode: Added and verified the new Ecko adapter.",
     }, config);
 
     expect(spoken).toBe(true);
     expect(payloads).toHaveLength(1);
     expect(payloads[0]).toEqual(expect.objectContaining({
-      message: "Added and verified the new Echo adapter.",
+      message: "Added and verified the new Ecko adapter.",
       title: "Jcode Notification",
       voice_enabled: true,
       voice_id: "jcode",
@@ -166,8 +166,8 @@ describe("Jcode lifecycle hook adapter", () => {
     const hookPath = new URL("../../../adapters/jcode/hook.ts", import.meta.url).pathname;
     const baseEnv = {
       ...process.env,
-      ECHO_NOTIFY_URL: "http://127.0.0.1:9/notify",
-      ECHO_VOICE_SPEAK_COMPLETIONS: "true",
+      ECKO_NOTIFY_URL: "http://127.0.0.1:9/notify",
+      ECKO_VOICE_SPEAK_COMPLETIONS: "true",
     };
 
     const skipped = Bun.spawnSync({

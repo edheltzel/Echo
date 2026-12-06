@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
-const SCRATCH = mkdtempSync(join(tmpdir(), "echo-sound-e2e-"));
+const SCRATCH = mkdtempSync(join(tmpdir(), "ecko-sound-e2e-"));
 const PLAYED = join(SCRATCH, "played.log");
 let daemon: ReturnType<typeof Bun.spawn> | null = null;
 let base = "";
@@ -42,7 +42,7 @@ async function post(path: string, body: unknown): Promise<Response> {
 
 async function notify(slot: string): Promise<void> {
   writeFileSync(PLAYED, "");
-  const res = await post("/notify", { message: "Echo Test engaged. Beep, boop, bop.", slot, session_id: `s${session++}` });
+  const res = await post("/notify", { message: "Ecko Test engaged. Beep, boop, bop.", slot, session_id: `s${session++}` });
   expect(res.status).toBe(202);
   const before = Date.now();
   await until(async () => {
@@ -62,19 +62,19 @@ beforeAll(async () => {
   voices.fallbackOrder = ["say"];
   writeFileSync(join(SCRATCH, "voices.json"), JSON.stringify(voices));
   copyFileSync(join(ROOT, "core", "pronunciations.json"), join(SCRATCH, "pronunciations.json"));
-  const config: Record<string, unknown> = { PORT: port, ECHO_AUTOMATION_ENV: "", VOICES_PATH: join(SCRATCH, "voices.json") };
+  const config: Record<string, unknown> = { PORT: port, ECKO_AUTOMATION_ENV: "", VOICES_PATH: join(SCRATCH, "voices.json") };
   for (const [key, file] of Object.entries({
-    ECHO_MUTE_STATE_PATH: "mute.json", ECHO_MODE_STATE_PATH: "mode.json", ECHO_BANNER_STATE_PATH: "banner.json",
-    ECHO_FEEDBACK_STATE_PATH: "feedback.json", ECHO_CAPTURE_STATE_PATH: "rec.json", ECHO_PLAYBACK_STATE_PATH: "playback.json",
-    ECHO_AUDIO_CACHE_DIR: "audio-cache", ECHO_AUDIO_LIFECYCLE_LOG: "lifecycle.jsonl", ECHO_RESOLUTION_LOG: "resolution.jsonl",
-    ECHO_VOICE_EVENTS_LOG: "voice-events.jsonl", ECHO_TTS_CACHE_DIR: "tts-cache",
+    ECKO_MUTE_STATE_PATH: "mute.json", ECKO_MODE_STATE_PATH: "mode.json", ECKO_BANNER_STATE_PATH: "banner.json",
+    ECKO_FEEDBACK_STATE_PATH: "feedback.json", ECKO_CAPTURE_STATE_PATH: "rec.json", ECKO_PLAYBACK_STATE_PATH: "playback.json",
+    ECKO_AUDIO_CACHE_DIR: "audio-cache", ECKO_AUDIO_LIFECYCLE_LOG: "lifecycle.jsonl", ECKO_RESOLUTION_LOG: "resolution.jsonl",
+    ECKO_VOICE_EVENTS_LOG: "voice-events.jsonl", ECKO_TTS_CACHE_DIR: "tts-cache",
   })) config[key] = join(SCRATCH, file);
-  config.ECHO_SAY_BIN = recorder("say");
-  config.ECHO_AFPLAY_BIN = recorder("afplay");
-  config.ECHO_OSASCRIPT_BIN = "/usr/bin/true";
+  config.ECKO_SAY_BIN = recorder("say");
+  config.ECKO_AFPLAY_BIN = recorder("afplay");
+  config.ECKO_OSASCRIPT_BIN = "/usr/bin/true";
   writeFileSync(join(SCRATCH, "config.json"), JSON.stringify(config));
   daemon = Bun.spawn(["bun", join(ROOT, "core", "server.ts")], {
-    env: { ...process.env, ECHO_CONFIG_FILE: join(SCRATCH, "config.json"), PORT: undefined },
+    env: { ...process.env, ECKO_CONFIG_FILE: join(SCRATCH, "config.json"), PORT: undefined },
     stdout: "ignore",
     stderr: "ignore",
   });
@@ -107,7 +107,7 @@ describe("sounds mode and audio feedback, end to end", () => {
     await notify("generic");
     expect(played()).toHaveLength(2);
     expect(played()[0]).toMatch(/^afplay .*sounds\/generic\.wav$/);
-    expect(played()[1]).toMatch(/^say .*Echo Test engaged/);
+    expect(played()[1]).toMatch(/^say .*Ecko Test engaged/);
   });
 
   test("a speaker mute plays the sound instead of speaking", async () => {
@@ -137,6 +137,6 @@ describe("sounds mode and audio feedback, end to end", () => {
     await until(() => played().length > 0, 10_000, "replay spoken");
     await Bun.sleep(300);
     expect(played()).toHaveLength(1);
-    expect(played()[0]).toMatch(/^say .*Echo Test engaged/);
+    expect(played()[0]).toMatch(/^say .*Ecko Test engaged/);
   });
 });

@@ -24,9 +24,9 @@ function askTranscript(question: string): string {
 
 describe("TranscriptParser AskUserQuestion", () => {
   test("extracts the pending question and labels awaitingInput", () => {
-    const raw = askTranscript("What is the first Echo problem or improvement you want tracked?");
+    const raw = askTranscript("What is the first Ecko problem or improvement you want tracked?");
     expect(extractPendingAskUserQuestion(raw)).toEqual({
-      question: "What is the first Echo problem or improvement you want tracked?",
+      question: "What is the first Ecko problem or improvement you want tracked?",
       header: "First problem",
     });
     expect(detectResponseState("ignored", raw)).toBe("awaitingInput");
@@ -39,12 +39,12 @@ describe("classifyClaudeHil", () => {
       hook_event_name: "PermissionRequest",
       tool_name: "AskUserQuestion",
       tool_input: {
-        questions: [{ question: "What is the first Echo problem or improvement you want tracked?" }],
+        questions: [{ question: "What is the first Ecko problem or improvement you want tracked?" }],
       },
     });
     expect(candidate).toMatchObject({
       kind: "question",
-      prompt: "What is the first Echo problem or improvement you want tracked?",
+      prompt: "What is the first Ecko problem or improvement you want tracked?",
     });
   });
 
@@ -81,22 +81,22 @@ describe("classifyClaudeHil", () => {
       message: "Claude needs your permission",
     }, {
       awaitingInput: true,
-      question: "What is the first Echo problem or improvement you want tracked?",
+      question: "What is the first Ecko problem or improvement you want tracked?",
     })).toMatchObject({
       kind: "question",
-      prompt: "What is the first Echo problem or improvement you want tracked?",
+      prompt: "What is the first Ecko problem or improvement you want tracked?",
     });
   });
 });
 
 describe("handleHil notify payloads", () => {
   test("speaks a question once and dedupes PermissionRequest plus permission_prompt", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "echo-cc-hil-"));
+    const dir = mkdtempSync(join(tmpdir(), "ecko-cc-hil-"));
     const transcript = join(dir, "t.jsonl");
-    writeFileSync(transcript, askTranscript("What is the first Echo problem or improvement you want tracked?"));
+    writeFileSync(transcript, askTranscript("What is the first Ecko problem or improvement you want tracked?"));
     const payloads: Array<Record<string, unknown>> = [];
     const dedupe = new HilDedupe({ persistDir: dir });
-    const env = { ECHO_AUTOMATION_ENV: "", ECHO_PREFERRED_NAME: "Ed" };
+    const env = { ECKO_AUTOMATION_ENV: "", ECKO_PREFERRED_NAME: "Ed" };
     const send = async (payload: Record<string, unknown>) => {
       payloads.push(payload);
       return { ok: true };
@@ -108,7 +108,7 @@ describe("handleHil notify payloads", () => {
       transcript_path: transcript,
       tool_name: "AskUserQuestion",
       tool_input: {
-        questions: [{ question: "What is the first Echo problem or improvement you want tracked?" }],
+        questions: [{ question: "What is the first Ecko problem or improvement you want tracked?" }],
       },
     };
 
@@ -124,7 +124,7 @@ describe("handleHil notify payloads", () => {
 
     expect(payloads).toHaveLength(1);
     expect(payloads[0]).toMatchObject({
-      message: "Ed, What is the first Echo problem or improvement you want tracked?",
+      message: "Ed, What is the first Ecko problem or improvement you want tracked?",
       source: "claudecode",
       session_id: "sess-1",
       voice_enabled: true,
@@ -139,7 +139,7 @@ describe("handleHil notify payloads", () => {
       payloads.push(payload);
       return { ok: true };
     };
-    const env = { ECHO_AUTOMATION_ENV: "", ECHO_PREFERRED_NAME: "Ed" };
+    const env = { ECKO_AUTOMATION_ENV: "", ECKO_PREFERRED_NAME: "Ed" };
 
     await handleHil({
       hook_event_name: "PermissionRequest",
@@ -166,15 +166,15 @@ describe("handleHil notify payloads", () => {
       hook_event_name: "PermissionRequest",
       session_id: "sess-3",
       tool_name: "AskUserQuestion",
-      tool_input: { questions: [{ question: "What is the first Echo problem?" }] },
+      tool_input: { questions: [{ question: "What is the first Ecko problem?" }] },
     }, {
-      env: { ECHO_AUTOMATION_ENV: "" },
+      env: { ECKO_AUTOMATION_ENV: "" },
       dedupe: new HilDedupe(),
       send: async (payload) => {
         payloads.push(payload);
         return { ok: true };
       },
     });
-    expect(payloads[0]?.message).toBe("What is the first Echo problem?");
+    expect(payloads[0]?.message).toBe("What is the first Ecko problem?");
   });
 });
