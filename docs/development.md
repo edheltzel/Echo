@@ -80,11 +80,11 @@ Choose per-agent edge-tts voices by ear with `bun scripts/preview-voices.ts` bef
 ## Worktrees
 
 Use local worktrees for isolated feature or release work when you do not want to disturb the
-main `dev` checkout:
+main checkout:
 
 ```bash
 mkdir -p .worktrees
-git worktree add -b fix/example .worktrees/fix-example origin/dev
+git worktree add -b fix/example .worktrees/fix-example origin/HEAD
 ```
 
 `.worktrees/` is intentionally gitignored. Remove finished worktrees with

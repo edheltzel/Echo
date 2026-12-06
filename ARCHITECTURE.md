@@ -260,7 +260,7 @@ are contract.
 - **Runtime and script-runner policy:** see [`AGENTS.md`](AGENTS.md#development-workflow).
   Python only as the out-of-process `edge_tts` dependency.
 - **Do not commit secrets or `.env` files.**
-- **Do not push directly to `master`.** Work on `dev`, PR `dev` → `master`; Ed owns merges.
+- **Do not push directly to `master`.** Open a PR; Ed owns merges.
 - **Adapters are out-of-process `/notify` clients** that suppress child/subagent contexts
   and treat notify failures as non-fatal.
 - **The daemon runs from a staged payload, not the checkout** - so editing `core/`/`shared/`

@@ -87,14 +87,13 @@ The installer unloads and quarantines the legacy `com.pai.voice-server` and
 `com.ecko`). Do not resurrect the old services.
 
 ## Development workflow
-This checkout is a GitButler workspace (`but`). Fetch target is `origin/dev` (`but pull`), so feature branches stack on `dev` and their PRs go into `dev`; `dev` → `master` is the promotion PR. Never push `master`. Use `but` for git writes.
+This checkout is a GitButler workspace (`but`). Use `but` for git writes. Never push `master`.
 
 - Validate changes autonomously with `no-mistakes axi run --yes --intent "<full user intent and decisions>"`. If the 8m wait times out, rerun `no-mistakes axi run` to reattach, not as a failure. Follow `branch_sync.next_action`.
 - Stop only for protected-path or test-unvalidated-work refusals or a real ask-user product decision.
-- Run from a plain clone with the feature branch checked out because GitButler's workspace branch hides feature branches from the gate. Do not use it for dev-to-master promotion PRs: the pipeline rebases onto its base and breaks the required merge commit.
+- Run from a plain clone with the feature branch checked out because GitButler's workspace branch hides feature branches from the gate. Do not use it for a promotion PR into `master`: the pipeline rebases onto its base and breaks the required merge commit.
 
 ```bash
-git checkout dev
 bun install                 # links @ecko/shared into each adapter package (required)
 bun test
 PORT=8889 tests/smoke-core.sh
@@ -143,18 +142,18 @@ no bun) to name the versioned daemon payload dir; nothing at daemon runtime read
 `CHANGELOG.md` is generated from tags and merged-PR history at release time, following the
 [Keep a Changelog](https://keepachangelog.com/) + [SemVer](https://semver.org/) format; do not
 hand-write it. Contributors and agents must not add or edit entries on a feature branch.
-**Flow:** work on `dev` → PR into `dev` → reviewer sign-off
-→ **Ed merges** → `dev`→`master` promotion PR → tag `vX.Y.Z` + GitHub release. **Ed owns all
-merges; never push directly to `master`** (see Invariants). One standing exception: an agent may
-squash-merge its own **low-risk** PR into `dev` once CI is green and the branch is current. Low
-risk means the diff touches only docs and tests (no `core/`, `shared/`, `adapters/`, `scripts/`,
-`cli/`, `converse/`, or CI). Everything else, and every `dev`→`master` promotion, waits for Ed.
+**Flow:** feature branch → PR → reviewer sign-off → **Ed merges** → tag `vX.Y.Z` +
+GitHub release. **Ed owns all merges; never push directly to `master`** (see Invariants).
+One standing exception: an agent may squash-merge its own **low-risk** PR once CI is green
+and the branch is current. Low risk means the diff touches only docs and tests (no `core/`,
+`shared/`, `adapters/`, `scripts/`, `cli/`, `converse/`, or CI). Everything else, and every
+promotion into `master`, waits for Ed.
 
-**Promotion PRs must be merge-committed, never squashed.** Squashing a `dev`→`master`
-promotion collapses the merge and drops `dev` from `master`'s ancestry, recreating the
-divergence that makes the *next* promotion phantom-conflict (bit us on #74). If a promotion is
-squashed anyway, immediately resync with a real merge commit: `git merge origin/master` into
-`dev` (favor master's version/CHANGELOG) and push `dev`, restoring `master` as an ancestor.
+**Promotion PRs into `master` must be merge-committed, never squashed.** Squashing one
+collapses the merge and drops the source branch from `master`'s ancestry, recreating the
+divergence that makes the *next* promotion phantom-conflict (bit us on #74). If a promotion
+is squashed anyway, immediately restore the source branch as an ancestor of `master` with a
+real merge commit (favor master's version/CHANGELOG).
 
 **npm.** The root package publishes as `agent-echo` (`bin: agent-echo` → `cli/agent-echo`). The
 `v*` tag push runs `.github/workflows/publish.yml`, which checks that the tag matches
@@ -240,7 +239,7 @@ Essentials below; full layout in [ARCHITECTURE.md](ARCHITECTURE.md).
 - Do not let `ecko_ask` reach capture without a live host-session consent grant. Pi and omp keep the grant only in their active extension instance; MCP keeps it only for its stdio process because the protocol publishes no narrower conversation lifecycle. Denials are sticky for that session, missing UI fails closed, and no consent state is persisted. Exact surfaces and expiry: `docs/converse.md`.
 - Do not speak a converse question while capture state is non-idle, and do not open the microphone before this request's playback completes and core grants its reservation. The coordinator generates the reservation id before `/notify`, releases it on every pre-grant exit, and rebases both core and booking leases at the capture grant. Core's guard would otherwise hold back the question, or a lost response could strand playback. The capture owner writes its OWN pid because core honors a non-idle state only while that pid is alive.
 - Do not deliver adapter notifications for agent processes matching the [automation policy](docs/configuration.md#schema-reference). The check is `isAutomationSession` in `shared/ecko-env.ts`; `shared/notify-client.ts` and the Claude Code hooks call it.
-- Do not push directly to `master`; work on `dev` and open PRs from `dev` to `master`.
+- Do not push directly to `master`. Open a PR; Ed owns merges.
 
 ## Agent skills
 

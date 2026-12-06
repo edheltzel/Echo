@@ -13,7 +13,7 @@ your change, say so in the PR rather than silently widening scope.
   [site workflow](docs/development.md#public-website).
 - You have read [`AGENTS.md`](AGENTS.md). It is the binding work contract; this file
   is the human/PR surface of the same rules.
-- PRs target `dev`. `master` moves only through a promotion PR that Ed merges.
+- `master` moves only through a PR that Ed merges. Never push it directly.
 - The [pull request checks](#pull-requests) must pass before a PR is ready.
 - Tests never touch the installed daemon on `:3246`. Isolated ports only.
 - One concern per PR. Release metadata (`package.json` version, generated
@@ -24,7 +24,6 @@ your change, say so in the PR rather than silently widening scope.
 ## Before you start
 
 ```bash
-git checkout dev
 bun install                 # required: adapters resolve @ecko/shared through workspace links
 cli/ecko doctor             # or: bash scripts/install.sh --check
 ```
@@ -53,7 +52,7 @@ subject. One concern per commit when the history will be reviewed as-is.
 
 ## Pull requests
 
-1. Branch from current `dev`.
+1. Branch from the current integration branch.
 2. One concern. Link the issue.
 3. Add or update tests when behavior changes. A new observable contract needs a test
    that would fail if the contract were broken.
@@ -72,12 +71,12 @@ check. Direct pushes are still possible; do not use them.
 
 ## Branching and releases
 
-Work on `dev`. Open PRs into `dev`. Never push directly to `master`. Ed owns merges.
+Never push directly to `master`. Open a PR. Ed owns merges.
 
-Release flow - version bump, generated changelog, `dev` to `master` promotion
+Release flow - version bump, generated changelog, promotion into `master`
 (merge commit, never squash), tag `vX.Y.Z`, GitHub release - lives in
 [`AGENTS.md`](AGENTS.md) under *Release & versioning*. Read it before preparing a
-release. After a squash promotion, restore `master` as an ancestor of `dev` immediately.
+release. After a squash promotion, restore the source branch as an ancestor of `master` immediately.
 
 ## Issue filing
 
