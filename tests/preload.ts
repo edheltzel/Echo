@@ -10,6 +10,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const scratch = mkdtempSync(join(tmpdir(), "ecko-test-config-"));
+// ECHO_* names are one-release aliases for ECKO_* settings, so one exported in
+// the operator's shell would reach core exactly like the canonical key. Tests
+// that model the aliases set them themselves.
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith("ECHO_")) delete process.env[name];
+}
 process.env.ECKO_CONFIG_FILE = join(scratch, "config.json");
 process.env.ECKO_AUTOMATION_ENV = "";
 // The output mode is read on every dequeue; never let the operator's real
@@ -25,6 +31,15 @@ process.env.ECKO_OSASCRIPT_BIN = "/usr/bin/true";
 // homedir(), which Bun reads once at startup, so the HOME pin below cannot
 // redirect it; pin the file itself.
 process.env.ECKO_PLAYBACK_STATE_PATH = join(scratch, "playback-state.json");
+// The same holds for every other state, cache and log default core resolves from
+// homedir(): pin each one so no test that forgets its own override can read or
+// write the operator's live mute, capture, cache or log files.
+process.env.ECKO_MUTE_STATE_PATH = join(scratch, "mute.json");
+process.env.ECKO_CAPTURE_STATE_PATH = join(scratch, "capture-state.json");
+process.env.ECKO_AUDIO_CACHE_DIR = join(scratch, "audio-cache");
+process.env.ECKO_AUDIO_LIFECYCLE_LOG = join(scratch, "audio-lifecycle.jsonl");
+process.env.ECKO_RESOLUTION_LOG = join(scratch, "voice-resolution.jsonl");
+process.env.ECKO_TTS_CACHE_DIR = join(scratch, "tts-cache");
 // Every host config a reconciler or persona reader can touch (~/.claude, ~/.pi,
 // ~/.omp, ~/.codex, ~/.grok, ~/.jcode, ~/.config/opencode) resolves from HOME or
 // XDG_CONFIG_HOME unless one of the overrides below is set. A spawned reconciler
