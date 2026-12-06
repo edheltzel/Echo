@@ -11,7 +11,8 @@
   "bugs": "https://github.com/edheltzel/Ecko/issues",
   "keywords": ["voice", "tts", "notifications", "coding-agent", "claude-code", "codex", "empryo"],
   "bin": {
-    "agent-echo": "cli/agent-echo"
+    "agent-echo": "cli/agent-echo",
+    "ecko": "cli/agent-echo"
   },
   "files": [
     "cli/",
@@ -20,6 +21,9 @@
     "converse/",
     "adapters/",
     "scripts/",
+    "menubar/",
+    "!menubar/.build/",
+    "!menubar/.swiftpm/",
     "!**/node_modules/",
     "!**/.empryo/",
     "!**/.DS_Store"
@@ -37,6 +41,7 @@
     "mute": "cli/ecko mute",
     "mode": "cli/ecko mode",
     "replay": "cli/ecko replay",
+    "menubar": "cli/ecko menubar",
     "voice": "cli/ecko voice",
     "uninstall": "cli/ecko uninstall",
     "start": "bash scripts/start.sh",
