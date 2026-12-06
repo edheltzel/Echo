@@ -1,6 +1,6 @@
 import Foundation
 
-public enum OutputMode: String, Sendable {
+public enum OutputMode: String, CaseIterable, Sendable {
     case speech
     case sounds
     case silent
@@ -26,7 +26,42 @@ public struct DaemonRequest: Equatable, Sendable {
     }
 }
 
+public enum SnoozePreset: CaseIterable, Sendable {
+    case halfHour
+    case hour
+    case twoHours
+    case tomorrowMorning
+
+    public var title: String {
+        switch self {
+        case .halfHour: "30 min"
+        case .hour: "1 hour"
+        case .twoHours: "2 hours"
+        case .tomorrowMorning: "9 AM"
+        }
+    }
+
+    public var help: String {
+        switch self {
+        case .halfHour: "Snooze for 30 minutes"
+        case .hour: "Snooze for 1 hour"
+        case .twoHours: "Snooze for 2 hours"
+        case .tomorrowMorning: "Snooze until 9 AM tomorrow"
+        }
+    }
+
+    var minutes: Int? {
+        switch self {
+        case .halfHour: 30
+        case .hour: 60
+        case .twoHours: 120
+        case .tomorrowMorning: nil
+        }
+    }
+}
+
 public struct MenuState: Equatable, Sendable {
+    public var mode: OutputMode
     public var notifications: Bool
     public var audio: Bool
     public var textToSpeech: Bool
@@ -38,7 +73,12 @@ public struct MenuState: Equatable, Sendable {
     public var snoozed: Bool
     public var snoozeLabel: String?
     public var preferences: AudioPreferences
-    private var mute: Health.Mute
+    public var lastBanner: Health.Visual?
+    public var replayAvailable: Int
+    public var replayMax: Int
+    public var version: String?
+    public var configPath: String?
+    var mute: Health.Mute
 
     public init(health: Health, preferences: AudioPreferences) {
         let mode = OutputMode(rawValue: health.mode) ?? .speech
@@ -51,8 +91,14 @@ public struct MenuState: Equatable, Sendable {
         case .silent:
             if !prefs.textToSpeech && !prefs.feedback { prefs.textToSpeech = true }
         }
+        self.mode = mode
         self.preferences = prefs
         mute = health.mute
+        lastBanner = health.visual
+        replayAvailable = health.replay?.available ?? 0
+        replayMax = max(1, health.replay?.maxN ?? 10)
+        version = health.version
+        configPath = health.config?.path
         notifications = health.banner?.enabled ?? true
         audio = mode != .silent
         textToSpeech = prefs.textToSpeech
@@ -66,12 +112,37 @@ public struct MenuState: Equatable, Sendable {
         snoozeLabel = snoozed ? health.muteUntilLocal.map { "Snoozed until \($0)" } ?? "Snoozed" : nil
     }
 
+    public func select(_ next: OutputMode) -> [DaemonRequest] {
+        next == mode ? [] : [modeRequest(next)]
+    }
+
+    public func snooze(_ preset: SnoozePreset, now: Date, calendar: Calendar) -> [DaemonRequest] {
+        if let minutes = preset.minutes {
+            return [DaemonRequest(path: "/mute", body: "{\"muted\":true,\"scope\":\"all\",\"duration_minutes\":\(minutes)}")]
+        }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
+        let morning = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow) ?? tomorrow
+        let until = ISO8601DateFormatter().string(from: morning)
+        return [DaemonRequest(path: "/mute", body: "{\"muted\":true,\"scope\":\"all\",\"until\":\"\(until)\"}")]
+    }
+
+    public func replay(_ count: Int) -> [DaemonRequest] {
+        [DaemonRequest(path: "/replay", body: "{\"n\":\(min(max(count, 1), replayMax))}")]
+    }
+
+    public func toggleMuteAll() -> [DaemonRequest] {
+        if mute.muted || snoozed {
+            return [DaemonRequest(path: "/mute", body: "{\"muted\":false}")]
+        }
+        return [DaemonRequest(path: "/mute", body: "{\"muted\":true,\"scope\":\"all\"}")]
+    }
+
     public func toggleNotifications() -> [DaemonRequest] {
         [DaemonRequest(path: "/banner", body: "{\"enabled\":\(!notifications)}")]
     }
 
     public func toggleAudio() -> ([DaemonRequest], AudioPreferences) {
-        if audio { return ([mode(.silent)], preferences) }
+        if audio { return ([modeRequest(.silent)], preferences) }
         return (apply(preferences), preferences)
     }
 
@@ -124,13 +195,13 @@ public struct MenuState: Equatable, Sendable {
         if prefs.textToSpeech {
             return [
                 DaemonRequest(path: "/feedback", body: "{\"enabled\":\(prefs.feedback)}"),
-                mode(.speech),
+                modeRequest(.speech),
             ]
         }
-        return [mode(prefs.feedback ? .sounds : .silent)]
+        return [modeRequest(prefs.feedback ? .sounds : .silent)]
     }
 
-    private func mode(_ mode: OutputMode) -> DaemonRequest {
+    private func modeRequest(_ mode: OutputMode) -> DaemonRequest {
         DaemonRequest(path: "/mode", body: "{\"mode\":\"\(mode.rawValue)\"}")
     }
 }

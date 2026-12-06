@@ -151,6 +151,35 @@ describe("menu requests against the daemon", () => {
     });
   }
 
+  test("panel-only requests are accepted and read back", async () => {
+    for (const mode of ["speech", "sounds", "silent"]) {
+      await reset();
+      expect((await post("/mode", JSON.stringify({ mode }))).status).toBe(200);
+      expect((await health()).mode).toBe(mode);
+    }
+
+    await reset();
+    const morning = new Date();
+    morning.setDate(morning.getDate() + 1);
+    morning.setHours(9, 0, 0, 0);
+    const until = morning.toISOString().replace(/\.\d{3}Z$/, "Z");
+    expect((await post("/mute", JSON.stringify({ muted: true, scope: "all", until }))).status).toBe(200);
+    const snoozed = await health();
+    expect(snoozed.mute).toMatchObject({ muted: true, scope: "all" });
+    expect(Date.parse(snoozed.mute.muted_until ?? "")).toBe(morning.getTime());
+
+    await reset();
+    expect((await post("/mute", JSON.stringify({ muted: true, scope: "all" }))).status).toBe(200);
+    expect((await health()).mute).toMatchObject({ muted: true, scope: "all", muted_until: null });
+    expect((await post("/mute", JSON.stringify({ muted: false }))).status).toBe(200);
+    expect((await health()).mute.muted).toBe(false);
+
+    await reset();
+    const replay = await post("/replay", JSON.stringify({ n: 3 }));
+    expect([200, 202]).toContain(replay.status);
+    expect((await replay.json()).n).toBe(3);
+  });
+
   test("a 500 never happens for a menu body, and a bad body is a 400 that changes nothing", async () => {
     await reset();
     const before = await health();

@@ -24,6 +24,11 @@ struct URLSessionTransport: DaemonTransport {
     }()
 }
 
+enum StreamEvent: Sendable {
+    case opened
+    case state(Health)
+}
+
 struct DaemonClient: Sendable {
     let port: Int
     var transport: any DaemonTransport = URLSessionTransport()
@@ -42,18 +47,25 @@ struct DaemonClient: Sendable {
         }
     }
 
-    func states() -> AsyncStream<Health> {
+    func voices() async -> VoiceList? {
+        let request = URLRequest(url: baseURL.appending(path: "voices"))
+        guard case let .success(data) = await transport.exchange(request) else { return nil }
+        return try? VoiceList.decode(data)
+    }
+
+    func events() -> AsyncStream<StreamEvent> {
         let request = DaemonSession.eventsRequest(port: port)
         return AsyncStream { continuation in
             let task = Task {
                 defer { continuation.finish() }
                 guard let (bytes, response) = try? await DaemonClient.streamSession.bytes(for: request),
                       (response as? HTTPURLResponse)?.statusCode == 200 else { return }
+                continuation.yield(.opened)
                 var parser = ServerEventParser()
                 do {
                     for try await byte in bytes {
                         if let event = parser.feed(byte), let health = DaemonSession.state(from: event) {
-                            continuation.yield(health)
+                            continuation.yield(.state(health))
                         }
                     }
                 } catch {}

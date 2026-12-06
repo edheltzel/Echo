@@ -97,14 +97,14 @@ Every switch is global: it changes Ecko for every agent, script, and terminal at
 
 | Menu bar | Dashboard |
 | --- | --- |
-| ![The Ecko menu bar menu: the Ecko switch with the status On, then switches for Notifications, Audio, Text-to-speech, Audio feedback, Voice-ask microphone, and Snooze 30 minutes](docs/assets/screenshots/menubar.png) | ![The Ecko dashboard in light mode: a Right now card, Sound and alerts switches, Quiet time, Replay, and Voices](docs/assets/screenshots/dashboard-light.png) |
+| ![The Ecko menu bar panel: a status card reading Speaking with a Snooze 30 min button, then Sound, Alerts, Quiet time and Replay cards](docs/assets/screenshots/menubar.png) | ![The Ecko dashboard in light mode: a Right now card, Sound and alerts switches, Quiet time, Replay, and Voices](docs/assets/screenshots/dashboard-light.png) |
 
 - **Notifications.** Show a macOS banner for each message, or not: `cli/ecko banner on|off`.
 - **How Ecko sounds.** Speak each message, play a short sound instead, or stay silent and show banners only: `cli/ecko mode speech|sounds|silent`.
 - **Audio feedback.** Play the notification sound just before Ecko speaks: `cli/ecko feedback on`.
 - **Voice-ask microphone.** Let an agent ask you a question out loud and hear your answer. `cli/ecko mute on mic` turns it off.
 - **Mute and snooze.** Mute until you turn it back on, or snooze for a while or until a time: `cli/ecko mute on`, `cli/ecko mute 30m`, `cli/ecko mute until 15:30`. When a snooze ends, Ecko goes back to any mute you already had on.
-- **Ecko down.** If the daemon stops answering, the menu bar status line says so and tells you to run `cli/ecko doctor`.
+- **Ecko down.** If the daemon stops answering, the menu bar status card says so and offers to run `cli/ecko doctor`.
 
 Install the menu bar app with `cli/ecko menubar install` (needs the Swift toolchain). Open the dashboard with `cli/ecko dashboard`. Details, the dark theme, and every menu state: [Mute, snooze, and the dashboard](docs/mute-dashboard.md).
 

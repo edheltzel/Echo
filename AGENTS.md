@@ -209,7 +209,7 @@ Essentials below; full layout in [ARCHITECTURE.md](ARCHITECTURE.md).
 | Neutral install/lifecycle · clone-independent payload staging · rollback on an unhealthy reload · harness catalog CLI | `scripts/` (`install.sh` `stage_payload`, `rollback_payload`, `harness-catalog.ts`) |
 | Port every lifecycle script + `cli/ecko` talks to (config.json, deprecated process PORT, then 3246; never parses dotenv files) | `scripts/ecko-port.sh` |
 | npm entry point `agent-echo` (stages a stable source copy, then delegates to `cli/ecko`) · stable `ecko` control/diagnostic CLI · default-persona writer · dotenv→JSON config migration | `cli/agent-echo`, `cli/ecko`, `scripts/set-default-voice.ts`, `scripts/migrate-config.ts` |
-| Menu bar app: Swift package, a daemon client only (`EckoMenuCore` model + `EckoMenu` AppKit) · build/install script · command line tool link (bundled into the app as Contents/Resources/cli-shim.sh + bin/agent-echo) | `menubar/`, `scripts/menubar.sh`, `scripts/cli-shim.sh` |
+| Menu bar app: Swift package, a daemon client only (`EckoMenuCore` model + `EckoMenu` AppKit panel with SwiftUI content) · build/install script · command line tool link (bundled into the app as Contents/Resources/cli-shim.sh + bin/agent-echo) | `menubar/`, `scripts/menubar.sh`, `scripts/cli-shim.sh` |
 | Isolated adapter e2e (never touches the running daemon) | `tests/e2e-adapters.sh` |
 | Isolated voice-ask e2e (own core + own coordinator, stand-in recorder) | `tests/e2e-converse.sh` |
 | Public website at ecko.edheltzel.codes: Nimbus/Astro landing + docs read from the repo's Markdown at build time (npm, isolated from Bun) | `site/` (contract: `site/AGENTS.md`) |

@@ -91,7 +91,7 @@ private func bodies(_ requests: [DaemonRequest]) -> [String] {
     @Test(arguments: [
         "baseline", "mute-mic", "mute-tts", "mute-all", "unmuted",
         "snooze", "resumed", "snooze-over-mic", "mode-sounds", "mode-speech",
-        "banner-off", "feedback-on",
+        "banner-off", "feedback-on", "banner-posted",
     ])
     func everyToggleIsARequestTheDaemonUnderstands(fixture: String) throws {
         let state = MenuState(health: try Fixtures.health(fixture), preferences: .init())
@@ -101,9 +101,14 @@ private func bodies(_ requests: [DaemonRequest]) -> [String] {
             + state.toggleFeedback().0
             + state.toggleMicrophone()
             + state.toggleSnooze()
+            + OutputMode.allCases.flatMap { state.select($0) }
+            + SnoozePreset.allCases.flatMap { state.snooze($0, now: Date(), calendar: .current) }
+            + state.replay(3)
+            + state.toggleMuteAll()
+            + MenuPresentation.StatusAction.allCases.flatMap { MenuPresentation.requests(for: $0, in: state) }
         #expect(!requests.isEmpty)
         for request in requests {
-            #expect(["/banner", "/mode", "/feedback", "/mute"].contains(request.path))
+            #expect(["/banner", "/mode", "/feedback", "/mute", "/replay"].contains(request.path))
             let body = try JSONSerialization.jsonObject(with: Data(request.body.utf8)) as? [String: Any]
             #expect(body != nil)
             try assertBody(request.path, body ?? [:])
@@ -115,6 +120,12 @@ private func bodies(_ requests: [DaemonRequest]) -> [String] {
         let requests = state.toggleAudio().0 + state.toggleSnooze()
         #expect(bodies(requests) == [#"/mode {"mode":"sounds"}"#, #"/mute {"muted":true,"scope":"all","duration_minutes":30}"#])
     }
+}
+
+private func isoDate(_ text: String) -> Date? {
+    let fractional = ISO8601DateFormatter()
+    fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return fractional.date(from: text) ?? ISO8601DateFormatter().date(from: text)
 }
 
 private func assertBody(_ path: String, _ body: [String: Any]) throws {
@@ -130,7 +141,12 @@ private func assertBody(_ path: String, _ body: [String: Any]) throws {
         #expect(body["muted"] is Bool)
         if let scope = body["scope"] { #expect(["tts", "mic", "all"].contains(scope as? String ?? "")) }
         if body["duration_minutes"] != nil { #expect(body["duration_minutes"] is Int) }
-        if body["until"] != nil { #expect(body["until"] is String) }
+        if let until = body["until"] { #expect(isoDate(until as? String ?? "") != nil) }
+        #expect(!(body["until"] != nil && body["duration_minutes"] != nil))
+    case "/replay":
+        let n = try #require(body["n"] as? Int)
+        #expect((1...10).contains(n))
+        #expect(body.count == 1)
     default:
         Issue.record("unexpected path \(path)")
     }
