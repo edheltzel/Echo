@@ -1,7 +1,7 @@
 ---
 name: echo-mode
-description: Switch Echo between speech and sounds for every session on this machine (speech/sounds/status).
-argument-hint: [speech|sounds|status]
+description: Switch Echo between speech, sounds, and silent for every session on this machine (speech/sounds/silent/status).
+argument-hint: [speech|sounds|silent|status]
 user-invocable: true
 disable-model-invocation: true
 allowed-tools: Bash
@@ -9,7 +9,7 @@ allowed-tools: Bash
 
 Switch Echo's output mode through the existing CLI. Do not POST `/mode` yourself, do not use Bun, and do not invent a second mode path. The Grok lifecycle hook is not the mode path.
 
-Arguments: `$ARGUMENTS` (`speech`, `sounds`, or `status`). Empty prints usage.
+Arguments: `$ARGUMENTS` (`speech`, `sounds`, `silent`, or `status`). Empty prints usage.
 
 Resolve `cli/echo` from this skill's location, then run it:
 

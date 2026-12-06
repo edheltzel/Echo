@@ -332,8 +332,9 @@ restarts. `/echo-mode` in Claude Code, Pi, omp, Grok, Jcode, and OpenCode is the
 Codex and Empryo use the skill `$echo-mode`:
 
 ```bash
-cli/echo mode status     # Mode: speech|sounds
+cli/echo mode status     # Mode: speech|sounds|silent
 cli/echo mode sounds     # play notification sounds, no speech
+cli/echo mode silent     # banners only, no speech and no sounds
 cli/echo mode speech     # speak again (default)
 ```
 

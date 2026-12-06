@@ -1423,6 +1423,13 @@ export async function speakWithFallback(
   // Notification sounds: `mute tts` or sounds-only mode play the slot sound
   // instead of speaking. Decided here, at dequeue, so coalescing, age-out, the
   // capture guard, and a mode switch made while the line waited all apply.
+  // Silent mode: a notify line (it carries a slot) makes no sound at all; the
+  // banner already fired at accept. Slotless lines (converse questions,
+  // replays) are explicit asks to hear something and still speak.
+  if (soundSlot && readOutputMode() === "silent") {
+    return { success: true, provider: 'silent', voice: null, attempts: [], muted: true };
+  }
+
   if (soundSlot && (ttsMuted || readOutputMode() === "sounds")) {
     try {
       await playSlotSound(soundSlot);
@@ -2381,7 +2388,7 @@ export const server = serve({
         }
         const mode = typeof data === "object" && data !== null && "mode" in data ? data.mode : undefined;
         if (!isOutputMode(mode)) {
-          throw new Error("Invalid body: 'mode' must be speech or sounds");
+          throw new Error("Invalid body: 'mode' must be speech, sounds, or silent");
         }
         writeOutputMode(mode);
         log('info', `🔔 Output mode ${mode}`, { requestId: reqId });

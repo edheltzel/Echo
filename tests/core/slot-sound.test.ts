@@ -155,6 +155,48 @@ describe("dequeue gate", () => {
     expect(played()).toEqual([]);
   });
 
+  test("audio feedback in speech mode plays the slot sound, then speaks", async () => {
+    feedbackSwitch.write(true);
+    await notify({ slot: "done" });
+    expect(played().length).toBe(1);
+    expect(said()).toBe(true);
+    const afplay = spawns.findIndex(([cmd]) => cmd === "/usr/bin/afplay");
+    const say = spawns.findIndex(([cmd]) => cmd === "/usr/bin/say");
+    expect(afplay).toBeLessThan(say);
+  });
+
+  test("audio feedback off (the default) speaks with no sound", async () => {
+    await notify({ slot: "done" });
+    expect(played()).toEqual([]);
+    expect(said()).toBe(true);
+  });
+
+  test("audio feedback plays once, not twice, in sounds mode", async () => {
+    feedbackSwitch.write(true);
+    writeOutputMode("sounds");
+    await notify({ slot: "done" });
+    expect(played().length).toBe(1);
+    expect(said()).toBe(false);
+  });
+
+  test("silent mode: no speech and no sound, provider silent", async () => {
+    writeOutputMode("silent");
+    expect((await notify({ slot: "done" })).status).toBe(202);
+    expect(said()).toBe(false);
+    expect(played()).toEqual([]);
+    const row = lastRow(LIFECYCLE_LOG);
+    expect(row.provider).toBe("silent");
+    expect(row.muted).toBe(true);
+  });
+
+  test("silent mode wins over tts mute: still nothing audible", async () => {
+    writeOutputMode("silent");
+    writeMuteState({ muted: true, muted_until: null, scope: "tts" });
+    await notify({ slot: "request" });
+    expect(said()).toBe(false);
+    expect(played()).toEqual([]);
+  });
+
   test("mic mute leaves sounds mode playing sounds", async () => {
     writeMuteState({ muted: false, muted_until: null, scope: "mic" });
     writeOutputMode("sounds");

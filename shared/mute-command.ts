@@ -88,7 +88,7 @@ export function createEchoModeCommand(opts?: { cliPath?: string; run?: EchoCliRu
   const run = opts?.run ?? runEchoCli;
   return cliCommand(
     "mode",
-    "Switch Echo between speech and sounds for every session on this machine (speech/sounds/status)",
+    "Switch Echo between speech, sounds, and silent for every session on this machine (speech/sounds/silent/status)",
     tokenize,
     (args) => run(cliPath, "mode", args),
   );

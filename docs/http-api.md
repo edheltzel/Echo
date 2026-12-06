@@ -279,18 +279,21 @@ In Apple Shortcuts, use **Get Contents of URL** → Method `POST` → URL
 ## `POST /mode`
 
 Global output mode. `speech` (the default) speaks notifications as before. `sounds` plays
-each notification's slot sound and speaks nothing. Body `{"mode": "speech" | "sounds"}`;
+each notification's slot sound and speaks nothing. `silent` makes no sound at all: the
+notification is still accepted, logged, and shown as a banner or terminal toast, and the
+audio-lifecycle row records provider `silent` with `muted: true`.
+Body `{"mode": "speech" | "sounds" | "silent"}`;
 the response is `{"mode": …}`. Anything else is `400` and leaves the mode unchanged. The
 current mode is `mode` in `GET /health`.
 
 The choice is made when a line reaches the front of the play queue, so a switch applies to
 lines already waiting, and lines the queue coalesces or ages out never sound. Rules:
 
-- `mute all` is silent in either mode. `mute tts` plays the sound in either mode.
+- `mute all` is silent in every mode. `mute tts` plays the sound in `speech` and `sounds`; `silent` stays silent.
 - A capture in progress holds sounds the same way it holds speech.
 - `voice_enabled: false` and `speak_mode: think` stay silent.
 - Converse questions (`capture_reservation`) and `/replay` ignore the mode and keep the speech path, including its mute.
-- A line that played as a sound is not added to the replay ring.
+- A line that played as a sound, or was silenced by `silent`, is not added to the replay ring.
 
 Sounds per slot: Echo's bundled files under `core/sounds/`, overridden per slot by
 `ECHO_SOUND_REQUEST`, `ECHO_SOUND_DONE`, and `ECHO_SOUND_GENERIC` in `config.json`. A file

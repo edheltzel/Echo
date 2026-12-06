@@ -18,7 +18,7 @@ const stub = Bun.serve({
     hits.push({ method: req.method, path: url.pathname, body });
     if (url.pathname === "/mode" && req.method === "POST") {
       const parsed = JSON.parse(body) as { mode?: string };
-      if (parsed.mode === "speech" || parsed.mode === "sounds") mode = parsed.mode;
+      if (parsed.mode === "speech" || parsed.mode === "sounds" || parsed.mode === "silent") mode = parsed.mode;
       return Response.json({ mode });
     }
     if (url.pathname === "/health") {
@@ -73,6 +73,14 @@ describe("scripts/mode.sh", () => {
     expect(hits).toContainEqual({ method: "POST", path: "/mode", body: '{"mode":"sounds"}' });
     const health = await fetch(`http://127.0.0.1:${port}/health`).then((r) => r.json());
     expect(health.mode).toBe("sounds");
+  });
+
+  test("silent posts /mode", async () => {
+    hits.length = 0;
+    mode = "speech";
+    const result = await run("scripts/mode.sh", ["silent"]);
+    expect(result.exitCode).toBe(0);
+    expect(hits).toContainEqual({ method: "POST", path: "/mode", body: '{"mode":"silent"}' });
   });
 
   test("status prints the current mode from /health", async () => {

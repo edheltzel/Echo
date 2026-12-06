@@ -1,12 +1,12 @@
 ---
-description: Switch Echo between speech and sounds for every session on this machine (speech/sounds/status).
-argument-hint: [speech|sounds|status]
+description: Switch Echo between speech, sounds, and silent for every session on this machine (speech/sounds/silent/status).
+argument-hint: [speech|sounds|silent|status]
 allowed-tools: Bash
 ---
 
 Switch Echo's output mode through the existing CLI. Do not POST `/mode` yourself and do not invent a second mode path.
 
-Arguments: `$ARGUMENTS` (`speech`, `sounds`, or `status`). Empty prints usage.
+Arguments: `$ARGUMENTS` (`speech`, `sounds`, `silent`, or `status`). Empty prints usage.
 
 Resolve `cli/echo` from the installer symlink, then run it:
 

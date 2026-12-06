@@ -1,7 +1,8 @@
 # Mute, snooze, and the dashboard
 
 Someone sat down nearby, a call is starting, or you want a quiet hour. Echo has one mute switch for
-the whole machine, a snooze that ends on its own, a sounds-only mode, and a local control page.
+the whole machine, a snooze that ends on its own, sounds-only and silent modes, a banner switch, a
+menu bar app, and a local control page.
 Muting keeps the daemon running: notifications are still accepted and logged, they just make no
 sound. Taking the daemon down is a different thing; see
 [Mute vs daemon disable](operations.md#mute-vs-daemon-disable).
@@ -31,6 +32,7 @@ still makes sound while muted, is in [Silence and mute](what-echo-does.md#silenc
 
 ```bash
 cli/echo mode sounds   # a short sound for each notification, no speech
+cli/echo mode silent   # banners only, nothing audible
 cli/echo mode speech   # speak again (the default)
 cli/echo mode status
 ```
