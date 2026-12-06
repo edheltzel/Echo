@@ -7,11 +7,14 @@ SERVICE_NAME="com.ecko"
 # the original PAI-named service; com.atlas.voicesystem is the prior "Atlas" name.
 LEGACY_SERVICE_NAMES=("com.pai.voice-server" "com.atlas.voicesystem" "com.echo")
 # Pre-rename Echo locations. The installer copies config and state across (the
-# config dir is kept) and removes the old application-support dir only after
-# com.ecko answers /health.
+# config dir is kept), quarantines the com.echo.menu plist, and removes the old
+# application-support dir only after com.ecko answers /health.
+LEGACY_MENU_LABEL="com.echo.menu"
+LEGACY_MENU_PLIST="$HOME/Library/LaunchAgents/${LEGACY_MENU_LABEL}.plist"
 LEGACY_CONFIG_DIR="$HOME/.config/echo"
 LEGACY_SUPPORT_DIR="$HOME/Library/Application Support/echo"
 SUPPORT_DIR="$HOME/Library/Application Support/ecko"
+LEGACY_MENU_MIGRATED=0
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 PLIST_PATH="$HOME/Library/LaunchAgents/${SERVICE_NAME}.plist"
@@ -570,11 +573,56 @@ migrate_legacy_service() {
   done
 }
 
-# After com.ecko answers /health, remove the old dir (payload and staged source).
+# The Echo menu bar app (com.echo.menu) is a daemon client pinned to the old
+# label and port lookup. Stop it and quarantine its plist like a legacy service;
+# retire_legacy_support installs the Ecko app in its place after a healthy reload.
+migrate_legacy_menu() {
+  local migrated=0
+  if is_loaded "$LEGACY_MENU_LABEL"; then
+    echo "> Stopping legacy menu bar app ($LEGACY_MENU_LABEL)"
+    launchctl bootout "gui/$UID/$LEGACY_MENU_LABEL" >/dev/null 2>&1 || launchctl unload "$LEGACY_MENU_PLIST" 2>/dev/null || true
+    migrated=1
+  fi
+  if [ -f "$LEGACY_MENU_PLIST" ]; then
+    local backup
+    backup="${LEGACY_MENU_PLIST}.migrated-$(date +%Y%m%d%H%M%S)"
+    echo "> Quarantining legacy LaunchAgent plist: $backup"
+    mv "$LEGACY_MENU_PLIST" "$backup"
+    MIGRATED_BACKUPS+=("$backup")
+    migrated=1
+  fi
+  if [ "$migrated" -eq 1 ]; then
+    LEGACY_MENU_MIGRATED=1
+    MIGRATED_LEGACY+=("$LEGACY_MENU_LABEL")
+  fi
+}
+
+# After com.ecko answers /health: re-point a command line tool link that resolves
+# into the old dir, remove the old dir (payload, staged source, EchoMenu.app),
+# and bring the menu bar back as Ecko when Echo's was installed.
 retire_legacy_support() {
   if [ -d "$LEGACY_SUPPORT_DIR" ]; then
-    echo "> Removing the pre-rename Echo payload: $LEGACY_SUPPORT_DIR"
+    local shim_status link dest
+    shim_status="$(bash "$SCRIPT_DIR/cli-shim.sh" status 2>/dev/null || true)"
+    case "$shim_status" in
+      installed\ *)
+        link="${shim_status#installed }"
+        dest="${link#* -> }"
+        link="${link%% -> *}"
+        case "$dest" in
+          "$LEGACY_SUPPORT_DIR"/*)
+            bash "$SCRIPT_DIR/cli-shim.sh" install --prefix "$(dirname "$link")" --target "$REPO_ROOT/cli/agent-echo" \
+              || echo "WARN: could not re-point $link; run: cli/ecko cli install" >&2
+            ;;
+        esac
+        ;;
+    esac
+    echo "> Removing the pre-rename Echo payload and app: $LEGACY_SUPPORT_DIR"
     rm -rf "$LEGACY_SUPPORT_DIR"
+  fi
+  if [ "$LEGACY_MENU_MIGRATED" -eq 1 ]; then
+    echo "> Installing the Ecko menu bar app in place of Echo's"
+    bash "$SCRIPT_DIR/menubar.sh" install || echo "WARN: the Ecko menu bar app did not install; run: cli/ecko menubar install" >&2
   fi
 }
 
@@ -839,7 +887,7 @@ check_installation() {
   fi
 
   local legacy_item
-  for legacy_item in "$HOME/Library/LaunchAgents/com.echo.plist" "$LEGACY_SUPPORT_DIR"; do
+  for legacy_item in "$HOME/Library/LaunchAgents/com.echo.plist" "$LEGACY_MENU_PLIST" "$LEGACY_SUPPORT_DIR"; do
     if [ -e "$legacy_item" ]; then
       printf '      STALE pre-rename Echo install: %s (install migrates it)\n' "$legacy_item"
       stale=1
@@ -1056,6 +1104,7 @@ preflight
 stage_payload
 write_plist
 migrate_legacy_service
+migrate_legacy_menu
 if ! reload_core_service; then
   rollback_payload
   exit 1

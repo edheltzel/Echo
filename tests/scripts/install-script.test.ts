@@ -913,7 +913,7 @@ exit 0
     }
   });
 
-  test("migrates an Echo install: com.echo quarantined, config copied, state carried, old dir removed", async () => {
+  test("migrates an Echo install: com.echo and com.echo.menu quarantined, config copied, state carried, old dir removed", async () => {
     const root = mkdtempSync(join(tmpdir(), "ecko-install-echo-migration-"));
     try {
       const home = join(root, "home");
@@ -923,28 +923,40 @@ exit 0
       const oldSupport = join(home, "Library/Application Support/echo");
       const newSupport = join(home, "Library/Application Support/ecko");
       const launchctlLog = join(root, "launchctl.log");
-      for (const dir of [bin, state, launchAgents, join(oldSupport, "payload/current/core"), join(home, ".config/echo")]) {
+      for (const dir of [bin, state, launchAgents, join(oldSupport, "payload/current/core"), join(oldSupport, "EchoMenu.app/Contents/MacOS"), join(home, ".config/echo")]) {
         mkdirSync(dir, { recursive: true });
       }
       writeFileSync(join(launchAgents, "com.echo.plist"), "legacy-echo");
+      writeFileSync(join(launchAgents, "com.echo.menu.plist"), "legacy-echo-menu");
       writeFileSync(join(oldSupport, "mute.json"), '{"muted":true}');
       writeFileSync(join(oldSupport, "mode.json"), '{"mode":"sounds"}');
       writeFileSync(join(home, ".config/echo/config.json"), '{"ECHO_VOICE_TITLE":"Kept"}');
       writeFileSync(join(state, "echo-loaded"), "1");
+      writeFileSync(join(state, "echo-menu-loaded"), "1");
+      const built = join(root, "built");
+      mkdirSync(built, { recursive: true });
+      writeExecutable(join(built, "EckoMenu"), "#!/bin/bash\nexit 0\n");
 
       writeExecutable(join(bin, "bun"), "#!/bin/bash\nexit 0\n");
       writeExecutable(join(bin, "curl"), "#!/bin/bash\nexit 0\n");
+      writeExecutable(join(bin, "codesign"), "#!/bin/bash\nexit 0\n");
+      writeExecutable(join(bin, "swift"), `#!/bin/bash\ncase "$*" in *--show-bin-path*) echo ${JSON.stringify(built)} ;; esac\nexit 0\n`);
       writeExecutable(join(bin, "launchctl"), `#!/bin/bash
 echo "$@" >> ${JSON.stringify(launchctlLog)}
 case "$1" in
   list)
     [ -f ${JSON.stringify(join(state, "ecko-loaded"))} ] && echo "111 0 com.ecko"
     [ -f ${JSON.stringify(join(state, "echo-loaded"))} ] && echo "222 0 com.echo"
+    [ -f ${JSON.stringify(join(state, "echo-menu-loaded"))} ] && echo "333 0 com.echo.menu"
     ;;
   unload)
     case "$2" in
       *com.echo.plist) rm -f ${JSON.stringify(join(state, "echo-loaded"))} ;;
+      *com.echo.menu.plist) rm -f ${JSON.stringify(join(state, "echo-menu-loaded"))} ;;
     esac
+    ;;
+  bootout)
+    case "$2" in */com.echo.menu) rm -f ${JSON.stringify(join(state, "echo-menu-loaded"))} ;; esac
     ;;
   load) touch ${JSON.stringify(join(state, "ecko-loaded"))} ;;
 esac
@@ -956,8 +968,11 @@ exit 0
 
       const agents = readdirSync(launchAgents);
       expect(agents).toContain("com.ecko.plist");
+      expect(agents).toContain("com.ecko.menu.plist");
       expect(agents).not.toContain("com.echo.plist");
+      expect(agents).not.toContain("com.echo.menu.plist");
       expect(agents.some((name) => name.startsWith("com.echo.plist.migrated-"))).toBe(true);
+      expect(agents.some((name) => name.startsWith("com.echo.menu.plist.migrated-"))).toBe(true);
 
       expect(readFileSync(join(home, ".config/ecko/config.json"), "utf8")).toBe('{"ECHO_VOICE_TITLE":"Kept"}');
       expect(existsSync(join(home, ".config/echo/config.json"))).toBe(true);
@@ -965,11 +980,12 @@ exit 0
       expect(readFileSync(join(newSupport, "mute.json"), "utf8")).toBe('{"muted":true}');
       expect(readFileSync(join(newSupport, "mode.json"), "utf8")).toBe('{"mode":"sounds"}');
       expect(existsSync(join(newSupport, "payload/current"))).toBe(true);
+      expect(existsSync(join(newSupport, "Ecko.app/Contents/MacOS/EckoMenu"))).toBe(true);
       expect(existsSync(oldSupport)).toBe(false);
 
       const log = readFileSync(launchctlLog, "utf8");
       expect(log.indexOf("unload")).toBeLessThan(log.lastIndexOf("load "));
-      expect(result.stdout).toContain("Migrated com.echo onto com.ecko");
+      expect(result.stdout).toContain("Migrated com.echo com.echo.menu onto com.ecko");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
