@@ -60,10 +60,10 @@ afterAll(() => {
 
 describe("agent-echo npm package", () => {
   test("ships the runtime tree and nothing test- or tool-local", () => {
-    for (const path of ["cli/agent-echo", "cli/ecko", "core/server.ts", "core/switches.ts", "scripts/install.sh", "adapters/empryo/hook.ts", "shared/ecko-env.ts"]) {
+    for (const path of ["cli/agent-echo", "cli/ecko", "core/server.ts", "core/switches.ts", "scripts/install.sh", "scripts/menubar.sh", "menubar/Package.swift", "adapters/empryo/hook.ts", "shared/ecko-env.ts"]) {
       expect(existsSync(join(packageRoot, path))).toBe(true);
     }
-    for (const path of ["tests", "docs", "node_modules", "adapters/claudecode/.empryo", "todo.txt"]) {
+    for (const path of ["tests", "docs", "node_modules", "adapters/claudecode/.empryo", "todo.txt", "menubar/.build"]) {
       expect(existsSync(join(packageRoot, path))).toBe(false);
     }
   });

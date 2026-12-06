@@ -39,7 +39,7 @@ describe("ecko CLI dispatch", () => {
   test("no args prints usage listing every subcommand", async () => {
     const r = await runCli([], { HOME: "/tmp", PATH: `${bunDir}:/bin:/usr/bin` });
     expect(r.exitCode).toBe(0);
-    for (const cmd of ["install", "doctor", "status", "mute", "mode", "replay", "banner", "feedback", "logs", "notify", "why", "voice", "update", "uninstall"]) {
+    for (const cmd of ["install", "doctor", "status", "mute", "mode", "replay", "banner", "feedback", "menubar", "logs", "notify", "why", "voice", "update", "uninstall"]) {
       expect(r.stdout).toContain(cmd);
     }
   });
@@ -1090,7 +1090,7 @@ describe("ecko uninstall", () => {
       mkdirSync(bin, { recursive: true });
       writeExecutable(join(bin, "launchctl"), "#!/bin/bash\nexit 0\n");
       // PORT points at an unused port so uninstall.sh's lsof note stays quiet.
-      const env = { HOME: home, PATH: `${bin}:${bunDir}:/bin:/usr/bin`, PORT: "8991" };
+      const env = { HOME: home, PATH: `${bin}:${bunDir}:/bin:/usr/bin`, PORT: "8991", ECKO_SHIM_SYSTEM_PREFIX: join(root, "system") };
 
       // The payload lives in its own subdir under the case-insensitive `ecko`
       // state dir; mute.json is a SIBLING that must survive uninstall.
@@ -1132,7 +1132,7 @@ describe("ecko uninstall", () => {
       const bin = join(root, "bin");
       mkdirSync(bin, { recursive: true });
       writeExecutable(join(bin, "launchctl"), "#!/bin/bash\nexit 0\n");
-      const env = { HOME: home, PATH: `${bin}:${bunDir}:/bin:/usr/bin`, PORT: "8991" };
+      const env = { HOME: home, PATH: `${bin}:${bunDir}:/bin:/usr/bin`, PORT: "8991", ECKO_SHIM_SYSTEM_PREFIX: join(root, "system") };
       mkdirSync(join(home, "Library/Application Support/ecko/payload"), { recursive: true });
 
       // Every user who never ran `ecko voice` lands here; a clean uninstall is exit 0.

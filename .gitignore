@@ -24,6 +24,10 @@ banks/
 # Bundled notification sounds ship with the daemon payload.
 !core/sounds/*.wav
 
+# Swift build output for the menu bar app
+menubar/.build/
+menubar/.swiftpm/
+
 # Editor / OS
 .idea/
 .vscode/

@@ -48,6 +48,8 @@ cli/ecko mode speech|sounds|silent|status   # global: sounds plays request/done/
 cli/ecko replay [n]         # re-speak last n spoken lines (default 1, max 10)
 cli/ecko banner on|off|status               # global macOS banner switch
 cli/ecko feedback on|off|status             # speech mode plays the slot sound before speaking
+cli/ecko menubar install|uninstall|status   # Swift menu bar app (LaunchAgent com.ecko.menu)
+cli/ecko cli install|uninstall|status       # link the `ecko` command onto PATH (scripts/cli-shim.sh; the app's menu item runs the same script)
 cli/ecko voice <name> <edge-tts-voice-id>   # fallback persona for any harness without its own → ~/.config/ecko/config.json
 cli/ecko update [--check]    # re-stage payload + reload
 cli/ecko uninstall [--check]
@@ -107,6 +109,7 @@ bun build adapters/grok/hook.ts --target=bun --outdir /tmp/ecko-grok-build
 bun build adapters/codex/hook.ts --target=bun --outdir /tmp/ecko-codex-build
 bun build adapters/opencode/plugin.ts adapters/opencode/reconcile.ts --target=bun --outdir /tmp/ecko-opencode-build
 bun build adapters/empryo/hook.ts adapters/empryo/reconcile.ts --target=bun --outdir /tmp/ecko-empryo-build
+swift test --package-path menubar    # menu bar model; CI runs it on a macOS runner
 ```
 
 **`bun install` is a prerequisite, not an optimization.** Adapters resolve `@ecko/shared`
@@ -206,6 +209,7 @@ Essentials below; full layout in [ARCHITECTURE.md](ARCHITECTURE.md).
 | Neutral install/lifecycle · clone-independent payload staging · rollback on an unhealthy reload · harness catalog CLI | `scripts/` (`install.sh` `stage_payload`, `rollback_payload`, `harness-catalog.ts`) |
 | Port every lifecycle script + `cli/ecko` talks to (config.json, deprecated process PORT, then 3246; never parses dotenv files) | `scripts/ecko-port.sh` |
 | npm entry point `agent-echo` (stages a stable source copy, then delegates to `cli/ecko`) · stable `ecko` control/diagnostic CLI · default-persona writer · dotenv→JSON config migration | `cli/agent-echo`, `cli/ecko`, `scripts/set-default-voice.ts`, `scripts/migrate-config.ts` |
+| Menu bar app: Swift package, a daemon client only (`EckoMenuCore` model + `EckoMenu` AppKit) · build/install script · command line tool link (bundled into the app as Contents/Resources/cli-shim.sh + bin/agent-echo) | `menubar/`, `scripts/menubar.sh`, `scripts/cli-shim.sh` |
 | Isolated adapter e2e (never touches the running daemon) | `tests/e2e-adapters.sh` |
 | Isolated voice-ask e2e (own core + own coordinator, stand-in recorder) | `tests/e2e-converse.sh` |
 | Public website at ecko.edheltzel.codes: Nimbus/Astro landing + docs read from the repo's Markdown at build time (npm, isolated from Bun) | `site/` (contract: `site/AGENTS.md`) |

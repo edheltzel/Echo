@@ -94,3 +94,14 @@ jobs:
           name: smoke-core-log
           path: .smoke-core.log
           if-no-files-found: ignore
+  menubar:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Menu bar app tests
+        run: swift test --package-path menubar
+      - name: Menu bar app release build
+        run: swift build -c release --package-path menubar

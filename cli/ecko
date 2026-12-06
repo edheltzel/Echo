@@ -57,6 +57,12 @@ Every day:
   banner on|off|status Turn the macOS notification banner on or off for every session.
   feedback on|off|status
                        In speech mode, play the notification sound before speaking.
+  menubar install|uninstall|status
+                       Build and install the Ecko menu bar app (needs the Swift toolchain).
+  cli install|uninstall|status [--prefix DIR]
+                       Link the agent-echo command onto PATH (/usr/local/bin, else
+                       ~/.local/bin when on PATH). The menu bar app's "Install Command
+                       Line Tool…" runs the same script. Exit 77 means it needs sudo.
   logs [-n N]          Print the last N lines of the daemon log (default 40, max 200).
   notify "text"        Send one silent test notification (banner only, never speaks).
   why                  Show daemon, mute, mode, and the last banner outcome.
@@ -481,6 +487,8 @@ case "$cmd" in
   replay)     exec bash "$SCRIPTS/replay.sh" "$@" ;;
   banner)     cmd_switch banner Banners on "$@" ;;
   feedback)   cmd_switch feedback "Audio feedback" off "$@" ;;
+  menubar)    exec bash "$SCRIPTS/menubar.sh" "$@" ;;
+  cli)        exec bash "$SCRIPTS/cli-shim.sh" "$@" ;;
   logs)       cmd_logs "$@" ;;
   notify)     cmd_notify "$@" ;;
   why)        cmd_why "$@" ;;
